@@ -5,6 +5,18 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
 ## [1.1.0] - unreleased
 
 ### Added
+- **EERIE coupled initial conditions** (`ICS: eerie-fesom`, branch `ics/eerie-fesom`): the state of the EERIE coupled
+  simulations of IFS-FESOM2-SR (AWI; IFS CY48R1 Tco1279 + FESOM2 5 km) at 00 and 06 UTC, read from the DKRZ km-scale
+  cloud without an account: `hist-1950` (6-hourly from 1970) up to 2014, `highres-future-ssp245` (to 2099) after,
+  member `r1i1p1f1` by default (`r2i1p1f1`, `r3i1p1f1`: 1975–2050). Optional `MODEL.ICS_EXPERIMENT` /
+  `MODEL.ICS_MEMBER`. Only the 268 GRIB messages of the two states are fetched (about 550 MB per date) from the
+  service's `/kerchunk` endpoint and decoded with ecCodes in the EERIE image, at most four at a time with back-off on
+  HTTP 429/5xx; each collection's time axis is read once per experiment and every message is checked against its
+  validity date. All fields are published on 0.25° except surface geopotential and land-sea mask (constant fields of
+  the EERIE IFS AMIP Tco1279 run), `slt sdor slor` (static file) and `u100 v100 clwc ciwc` (ERA5 climatology).
+  NeuralGCM takes the SST and sea ice of the same simulation; the Launcher refuses AMIP runs and start dates outside
+  the 6-hourly coverage. No ocean-wave fields: AIFS ENS 2.0 is not supported. Every other checkpoint is "wip" in the
+  support matrix until a test run. Licence: CC BY 4.0 in the dataset metadata, CC BY-NC-SA 4.0 in the WDCC entry.
 - **Outputs stored while the experiment runs** (branch `workflow/rolling-archive`, FELIPE): a `STORE` job per start
   date (Autosubmit host, `templates/store.sh`) moves the outputs of that date to the output store as soon as its
   simulations are done and removes its initial conditions; `ARCHIVE` moves only what is left at the end. The jobs

@@ -142,7 +142,7 @@ Global attributes
    * - ``aiuq_model``, ``aiuq_checkpoint``
      - ``MODEL.NAME`` and ``MODEL.CHECKPOINT_NAME``.
    * - ``aiuq_initial_conditions``
-     - ``MODEL.ICS``; for ``ec-earth3`` also ``aiuq_ics_experiment`` and
+     - ``MODEL.ICS``; for ``ec-earth3`` and ``eerie-fesom`` also ``aiuq_ics_experiment`` and
        ``aiuq_ics_member``.
    * - ``aiuq_run_type``, ``aiuq_forcing``
      - ``hindcast`` or ``amip``, and the AMIP forcing.

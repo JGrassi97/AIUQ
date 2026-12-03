@@ -51,12 +51,17 @@ Model and initial conditions
    (``WeatherNext2_2025``, ``WeatherNextCyclones_Mini_2024``) holding one weights
    file per seed.
 ``MODEL.ICS``
-   Initial-condition source: ``era5``, ``eerie``, ``ecmwf-an`` or ``ec-earth3``.
+   Initial-condition source: ``era5``, ``eerie``, ``ecmwf-an``, ``ec-earth3`` or
+   ``eerie-fesom``.
    Availability varies by checkpoint; see :doc:`models`.
 ``MODEL.ICS_EXPERIMENT``, ``MODEL.ICS_MEMBER``
    ``ec-earth3`` only, optional: CMIP6 experiment (``historical``, ``ssp119`` …
    ``ssp585``) and member of EC-Earth3. By default dates up to 2014 use
    ``historical`` and later dates the scenario of ``conf/cards/ics/ec-earth3_card.yml``.
+   ``eerie-fesom``: experiment (``hist-1950``/``historical`` or
+   ``highres-future-ssp245``/``ssp245``) and member (``r1i1p1f1``, the default,
+   ``r2i1p1f1``, ``r3i1p1f1``) of IFS-FESOM2-SR; by default dates up to 2014 use
+   ``hist-1950`` and later dates ``highres-future-ssp245``.
 
 Latest ECMWF analysis (``ecmwf-an``)
 ------------------------------------
@@ -99,6 +104,37 @@ without credentials. It is a climate-model state, not an analysis.
 * **Derived.** ``sp`` (``msl`` reduced to the static orography), ``d2m``, ``tcwv``,
   ``tcw``, ``skt``, ``sot`` and the cloud layers; static fields and ``clwc``/``ciwc``
   come from the support files. No ocean-wave fields (AIFS ENS v2 is not supported).
+
+EERIE coupled simulations (``eerie-fesom``)
+-------------------------------------------
+
+``eerie-fesom`` initialises the models from the state of the EERIE coupled simulations
+of IFS-FESOM2-SR (AWI: IFS CY48R1 Tco1279 coupled to FESOM2) at 00 and 06 UTC of the
+start date, read from the `DKRZ km-scale cloud
+<https://easy.gems.dkrz.de/simulations/EERIE/eerie_data-access_online.html>`_ without
+an account. It is a climate-model state, not an analysis.
+
+* **Coverage.** ``hist-1950`` has 6-hourly states from 1970-01-01 06 UTC (member
+  ``r1i1p1f1``; 1975 for ``r2i1p1f1`` and ``r3i1p1f1``) to 2014;
+  ``highres-future-ssp245`` from 2015-01-01 06 UTC to 2099 (2050 for ``r2i1p1f1`` and
+  ``r3i1p1f1``). 2015-01-01 cannot be a start date (no 00 UTC state). The Launcher
+  checks the dates of member ``r1i1p1f1``.
+* **Access.** Each data chunk of the service's ``/kerchunk`` endpoint is one GRIB2
+  message of the original output: only the 268 messages of the two states are fetched
+  (about 550 MB), at most four at a time, with back-off when the service answers 429
+  (it allows 60 simultaneous requests per dataset). The time axis of each collection is
+  read once per experiment (cached under ``ics_temp/``) and every message is checked
+  against its validity date.
+* **Fields.** All published on 0.25°, in the standard units; the 19 pressure levels
+  are interpolated to the 37 standard levels in log-pressure. Surface geopotential and
+  land-sea mask come from the constant fields of the EERIE IFS AMIP Tco1279 simulation,
+  ``slt``/``sdor``/``slor`` from the static file and ``u100``/``v100``/``clwc``/``ciwc``
+  from the ERA5 climatology. No ocean-wave fields (AIFS ENS v2 is not supported).
+* **SST and sea ice.** NeuralGCM takes them from the same simulation, held at their
+  start-date values over the hindcast. AMIP runs are refused with these ICs, since
+  they would force the simulated state with observed SST and sea ice.
+* **Licence.** CC BY 4.0 in the dataset metadata (AWI); CC BY-NC-SA 4.0 in the WDCC
+  archive entry. Check the terms before redistributing outputs.
 
 Experiment controls
 -------------------

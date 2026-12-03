@@ -21,7 +21,10 @@ const L = {
   },
 };
 const ICS_LABEL = { era5: ["ERA5", "Google Cloud · from 1940"], eerie: ["EERIE", "MARS · ECMWF Web API"],
-  "ecmwf-an": ["ECMWF analysis", "Open Data · latest cycle"], "ec-earth3": ["EC-Earth3", "CMIP6 · ESGF · 1850-2100"] };
+  "ecmwf-an": ["ECMWF analysis", "Open Data · latest cycle"], "ec-earth3": ["EC-Earth3", "CMIP6 · ESGF · 1850-2100"],
+  "eerie-fesom": ["EERIE coupled", "IFS-FESOM2-SR · DKRZ · 1970-2099"] };
+// Climate-simulation states: an AMIP run would force them with observed SST (another climate).
+const HINDCAST_ONLY_ICS = new Set(["eerie-fesom"]);
 const SUP = { ok: ["ok", "supported"], wip: ["wip", "work in progress"], no: ["no", "not supported"] };
 
 async function lapi(path, body) {
@@ -235,6 +238,7 @@ function fixCfg() {  // keep the form consistent with what the branch offers
   const icsOk = (ic) => ckpt()?.support?.[ic] !== "no";        // 'not implemented' in the support matrix
   if (!o.ics.includes(c.ics) || !icsOk(c.ics)) c.ics = o.ics.find(icsOk) || o.ics[0];
   if (c.run_type === "amip" && !m.amip) c.run_type = "hindcast";
+  if (c.run_type === "amip" && HINDCAST_ONLY_ICS.has(c.ics)) c.run_type = "hindcast";
   const names = new Set(outVars().map((v) => v.name)), levels = outLevels();
   c.out_vars = c.out_vars.filter((v) => names.has(v));
   if (!c.out_vars.length) c.out_vars = ["t", "z"].filter((v) => names.has(v));
@@ -299,7 +303,7 @@ function buildForm() {
       <div class="ln-row">
         <div class="ln-field">Run type ${seg("run_type", [["hindcast", "Hindcast"], ["amip", "AMIP"]], c.run_type)}</div>
         ${c.run_type === "amip" ? `<label class="ln-field">Forcing <select data-k="forcing">${o.forcings.map((f) => `<option ${f === c.forcing ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></label>` : ""}
-      </div>${!m.amip ? `<div class="note">AMIP runs are available with NeuralGCM only.</div>` : ""}`)
+      </div>${!m.amip ? `<div class="note">AMIP runs are available with NeuralGCM only.</div>` : HINDCAST_ONLY_ICS.has(c.ics) ? `<div class="note">${esc((ICS_LABEL[c.ics] || [c.ics])[0])} initial conditions: hindcasts only. An AMIP run would replace the SST and sea ice of the simulation with observed ones, from another climate.</div>` : ""}`)
     + step(4, "Ensemble & start dates", "", `
       <div class="ln-row">
         <div class="ln-field">Members <div class="range-row"><input type="range" min="1" max="50" data-k="members" value="${c.members}"><input type="number" min="1" max="100" data-k="members" value="${c.members}" style="width:70px"></div></div>

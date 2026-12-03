@@ -50,6 +50,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <th>EERIE (AMIP)</th>
 <th>ECMWF analysis</th>
 <th>EC-Earth3 (CMIP6)</th>
+<th>EERIE coupled (IFS-FESOM2-SR)</th>
 </tr>
 <tr>
 <td rowspan="6"><b>NeuralGCM</b></td>
@@ -59,6 +60,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
+<td align="center">⚠️</td>
 </tr>
 <tr>
 <td><a href="https://neuralgcm.readthedocs.io/en/latest/checkpoints.html">stochastic_precip_2_8_deg.pkl</a></td>
@@ -66,6 +68,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
+<td align="center">⚠️</td>
 </tr>
 <tr>
 <td><a href="https://neuralgcm.readthedocs.io/en/latest/checkpoints.html">stochastic_evap_2_8_deg.pkl</a></td>
@@ -73,12 +76,14 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
+<td align="center">⚠️</td>
 </tr>
 <tr>
 <td><a href="https://neuralgcm.readthedocs.io/en/latest/checkpoints.html">deterministic_0_7_deg.pkl</a></td>
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
+<td align="center">⚠️</td>
 <td align="center">⚠️</td>
 </tr>
 <tr>
@@ -87,12 +92,14 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">⚠️</td>
+<td align="center">⚠️</td>
 </tr>
 <tr>
 <td><a href="https://neuralgcm.readthedocs.io/en/latest/checkpoints.html">deterministic_2_8_deg.pkl</a></td>
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
+<td align="center">⚠️</td>
 <td align="center">⚠️</td>
 </tr>
 <tr>
@@ -103,6 +110,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
+<td align="center">⚠️</td>
 </tr>
 <tr>
 <td><a href="https://huggingface.co/ecmwf/aifs-ens-1.0">aifs-ens-crps-1.0.ckpt</a></td>
@@ -110,12 +118,14 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
+<td align="center">⚠️</td>
 </tr>
 <tr>
 <td><a href="https://huggingface.co/ecmwf/aifs-ens-2.0">aifs-ens-crps-2.0.ckpt</a></td>
 <td align="center">✅</td>
 <td align="center">❌</td>
 <td align="center">✅</td>
+<td align="center">❌</td>
 <td align="center">❌</td>
 </tr>
 <tr>
@@ -126,6 +136,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
+<td align="center">⚠️</td>
 </tr>
 <tr>
 <td><a href="https://microsoft.github.io/aurora/models.html">aurora-0.25-finetuned.ckpt</a></td>
@@ -133,6 +144,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
+<td align="center">⚠️</td>
 </tr>
 <tr>
 <td><a href="https://microsoft.github.io/aurora/example_v1p5.html">aurora-0.25-v1.5.ckpt</a></td>
@@ -140,6 +152,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
+<td align="center">⚠️</td>
 </tr>
 <tr>
 <td><a href="https://microsoft.github.io/aurora/models.html#aurora-1-5-ensemble-0-25">aurora-0.25-v1.5-ensemble.ckpt</a></td>
@@ -147,11 +160,13 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
+<td align="center">⚠️</td>
 </tr>
 <tr>
 <td rowspan="2"><b>WeatherNext</b></td>
 <td rowspan="2">hindcast</td>
 <td><a href="https://github.com/google-deepmind/weathernext">WeatherNext2_2025</a></td>
+<td align="center">⚠️</td>
 <td align="center">⚠️</td>
 <td align="center">⚠️</td>
 <td align="center">⚠️</td>
@@ -163,11 +178,13 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">⚠️</td>
 <td align="center">⚠️</td>
 <td align="center">⚠️</td>
+<td align="center">⚠️</td>
 </tr>
 <tr>
 <td rowspan="1"><b>ACE</b></td>
 <td rowspan="1">amip (planned)</td>
 <td><a href="https://huggingface.co/allenai/ACE2-ERA5">ACE2-ERA5</a></td>
+<td align="center">❌</td>
 <td align="center">❌</td>
 <td align="center">❌</td>
 <td align="center">❌</td>
@@ -273,7 +290,7 @@ MODEL:
   # Main settings
   NAME: aifs                                        # aifs / neuralgcm / ms-aurora
   CHECKPOINT_NAME: aifs-single-mse-1.1.ckpt         # checkpoint name as written in the table above
-  ICS: eerie                                        # eerie / era5 / ecmwf-an / ec-earth3
+  ICS: eerie                                        # eerie / era5 / ecmwf-an / ec-earth3 / eerie-fesom
 
 EXPERIMENT:
   RUN_TYPE: "hindcast" # hindcast / amip
@@ -308,6 +325,7 @@ Note that some ICs require credentials to be retrieved:
 - EERIE -> MARS - ECMWF Web API credentials required ([read here](https://www.ecmwf.int/en/computing/software/ecmwf-web-api))
 - ECMWF analysis (`ecmwf-an`) -> [ECMWF Open Data](https://www.ecmwf.int/en/forecasts/datasets/open-data) - No credentials required
 - EC-Earth3 CMIP6 (`ec-earth3`) -> [ESGF](https://esgf.llnl.gov/) over OPeNDAP - No credentials required
+- EERIE coupled IFS-FESOM2-SR (`eerie-fesom`) -> [DKRZ km-scale cloud](https://easy.gems.dkrz.de/simulations/EERIE/eerie_data-access_online.html) - No credentials required
 
 #### Output store
 
@@ -397,6 +415,38 @@ EC-Earth3 publishes 6-hourly upper-air fields on 7 levels only (925-50 hPa), so:
   ERA5 climatology. There are no ocean-wave fields, so AIFS ENS v2 cannot start from EC-Earth3.
 
 Data: EC-Earth Consortium, CMIP6, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+#### Starting from the EERIE coupled simulations (IFS-FESOM2-SR)
+
+With `ICS: eerie-fesom`, `PREPARE_ICS` reads the state of the EERIE coupled simulations of IFS-FESOM2-SR (AWI: IFS
+CY48R1 at Tco1279, ~9 km, coupled to the FESOM2 ocean at 5 km) at `DATELIST` 00 and 06 UTC from the DKRZ km-scale
+cloud, without an account. Only the 268 GRIB messages of the two states are transferred (about 550 MB per start date),
+at most four requests at a time. Dates up to 2014 use `hist-1950`, later dates `highres-future-ssp245`; member
+`r1i1p1f1` is the default. Choose another member, or force the experiment, per experiment:
+
+```
+MODEL:
+  ICS: eerie-fesom
+  ICS_EXPERIMENT: ssp245     # hist-1950 (or historical), highres-future-ssp245 (or ssp245)
+  ICS_MEMBER: r2i1p1f1       # r1i1p1f1, r2i1p1f1, r3i1p1f1
+```
+
+The 6-hourly states exist from 1970-01-01 06 UTC to 2099-12-31 for `r1i1p1f1`, and from 1975 to 2050 for `r2i1p1f1`
+and `r3i1p1f1` (nothing at 6 hours before 1970; both experiments start at 06 UTC, so 2015-01-01 cannot be a start date).
+The ICs are a climate-model state: they follow the IFS-FESOM2-SR climate, including its warming under SSP2-4.5, not the
+observed weather of that date.
+- Every field of the standard is published by the simulation on 0.25° (upper air on 19 levels, interpolated to the 37
+  standard levels in log-pressure) except: surface geopotential and land-sea mask, taken from the constant fields of the
+  EERIE IFS AMIP Tco1279 simulation (same IFS family and resolution, consistent with the simulated surface pressure);
+  `slt`, `sdor`, `slor` from the static file; `u100`, `v100`, `clwc`, `ciwc` from the ERA5 climatology.
+- NeuralGCM takes the SST and sea ice of the same simulation, held at their start-date values over the hindcast.
+  AMIP runs are not allowed with these ICs: they would force the simulated state with observed SST and sea ice.
+- There are no ocean-wave fields, so AIFS ENS v2 cannot start from these ICs.
+
+Data: IFS-FESOM2-SR EERIE simulations, Alfred Wegener Institute (Ghosh et al., 2024,
+[WDCC](https://www.wdc-climate.de/ui/entry?acronym=DKRZ_LTA_1344_dsg0001)). The dataset metadata give
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the WDCC entry gives CC BY-NC-SA 4.0: check the terms before
+redistributing outputs.
 
 ## Dashboard
 

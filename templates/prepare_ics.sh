@@ -54,7 +54,13 @@ elif [ "$IC_SOURCE" = "ec-earth3" ]; then
     SIF_PATH=%PATHS.SIF_FOLDER%/image_eerie.sif
     prepare_ics_ec_earth3 $HPCROOTDIR $LOGS_DIR $CONFIGFILE $SIF_PATH
 
+elif [ "$IC_SOURCE" = "eerie-fesom" ]; then
+    # IFS-FESOM2-SR coupled state from the DKRZ km-scale cloud: GRIB messages over HTTP, decoded with
+    # ecCodes (EERIE image); no credentials.
+    SIF_PATH=%PATHS.SIF_FOLDER%/image_eerie.sif
+    prepare_ics_eerie_fesom $HPCROOTDIR $LOGS_DIR $CONFIGFILE $SIF_PATH
+
 else
-    echo "Invalid IC source specified. Please use 'era5' / 'eerie' / 'ecmwf-an' / 'ec-earth3'."
+    echo "Invalid IC source specified. Please use 'era5' / 'eerie' / 'ecmwf-an' / 'ec-earth3' / 'eerie-fesom'."
     exit 1
 fi

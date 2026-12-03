@@ -35,11 +35,11 @@ followed by `autosubmit create <expid> -np`. Always run `aiuq preview` first; fi
 | `description` | Required, one line, < 200 chars. Shows up in `aiuq list`. |
 | `model` | `neuralgcm`, `aifs`, `ms-aurora`, `weathernext` (ACE is not implemented). |
 | `checkpoint` | Must exist in `<support>/models/<model>/` on the HPC (`aiuq options` shows ON HPC / MISSING). |
-| `ics` | `era5`, `eerie`, `ecmwf-an`, `ec-earth3` (see below). |
-| `run_type` | `hindcast` (all models) or `amip` (NeuralGCM only). |
+| `ics` | `era5`, `eerie`, `ecmwf-an`, `ec-earth3`, `eerie-fesom` (see below). |
+| `run_type` | `hindcast` (all models) or `amip` (NeuralGCM only; not with `eerie-fesom`). |
 | `forcing` | AMIP only: `ESA-CCI-v3.0` or `AIMIP`. Keep the default for hindcasts (ignored). |
 | `members` | 1–100 → `MEMBERS: "1 2 … N"`. Member number = RNG seed for stochastic checkpoints. |
-| `dates` | `YYYYMMDD` list, ≤ 2000, compressed to Autosubmit notation (`202001[01 15] 20200201`). ERA5 ≥ 1940. |
+| `dates` | `YYYYMMDD` list, ≤ 2000, compressed to Autosubmit notation (`202001[01 15] 20200201`). ERA5 ≥ 1940; `eerie-fesom` 1970-01-02 … 2099-12-31, not 2015-01-01. |
 | `chunk_size`, `chunk_unit`, `num_chunks` | Forecast length = size × chunks (`day` or `month`). For hindcasts use `num_chunks: 1` and put the whole length in `chunk_size` (that is what every tested experiment does; multi-chunk restarts are meant for NeuralGCM AMIP). |
 | `out_vars` | AIUQ-st short names the **checkpoint** writes (`aiuq options` prints them per checkpoint; source: `checkpoints` block of `conf/cards/models/<model>_card.yml`). E.g. `t z u v q` on levels; AIFS also `w`, surface fields and diagnostics (`tp cp sf ro ssrd strd tcc lcc mcc hcc u100 v100 stl1 stl2`, ENS 2.0 waves `swh mwd mwp …`, `sd fscov`); Aurora 1.0 only `t2m u10 v10 msl`, Aurora 1.5 many more plus `i10fg blh avg_tprate avg_tsrwe avg_sdswrf avg_tnlwrf avg_sduvrf`; NeuralGCM `z t u v q clwc ciwc`, plus `tp avg_ie` with the `stochastic_precip`/`stochastic_evap` checkpoints. NeuralGCM has no surface atmospheric field (`sst`/`ci` are forcings, not outputs). |
 | `out_levs` | hPa levels from the model's level list, or `"original"` for all of them. |
@@ -96,7 +96,8 @@ Support status per IC lives in `docs/support-matrix.yml` (rendered in the README
 file from the experiment's branch, so `aiuq options` and `aiuq preview` agree with it. Since the tests of
 2026-11-21 every implemented combination is ✅ except the NeuralGCM **deterministic** checkpoints from EC-Earth3
 (⚠️: the run completes but the outputs have unphysical values at isolated tropical-ocean points). AIFS ENS 2.0
-needs wave fields and is ❌ with EERIE and EC-Earth3.
+needs wave fields and is ❌ with EERIE, EC-Earth3 and EERIE coupled. Every other checkpoint is ⚠️ (wip) with
+`eerie-fesom`: the ICs were checked (2026-12-02) but no model has run from them yet.
 
 ## Initial conditions
 
@@ -106,6 +107,7 @@ needs wave fields and is ❌ with EERIE and EC-Earth3.
 | `eerie` | MARS via ECMWF Web API | Needs `~/.ecmwfapirc` on the HPC (a key without MARS access still reads the public EERIE data). ECMWF accepts 5 queued requests per user: start EERIE experiments one at a time, or `PREPARE_ICS` fails with `USER_QUEUED_LIMIT_EXCEEDED`. PREPARE_ICS can sit in the MARS queue for a long time. |
 | `ecmwf-an` | ECMWF Open Data, IFS HRES step 0 | No credentials. `dates: [today]` → newest analysis cycle T with T-6h and T published (searched back 24 h). Past dates (0.25° archive from Feb 2024, Google mirror) use that day's 18 UTC. Output valid times follow the cycle picked when PREPARE_ICS ran and can start the **previous day** (e.g. DATELIST 20261117 → files `out-2026-11-16-…`). `slt lsm sdor slor orog` from the static file, `clwc ciwc` from climatology; 1–7 hPa extrapolated (NeuralGCM only uses them). |
 | `ec-earth3` | EC-Earth3 CMIP6 via ESGF OPeNDAP | No credentials. Not for NeuralGCM deterministic checkpoints (see above). A climate-model state at 00/06 UTC of the date, not observed weather. ≤ 2014 `historical`, later the card's scenario (`ssp585`); override with `MODEL.ICS_EXPERIMENT`/`ICS_MEMBER` in main.yml (the Launcher does not set them). No wave fields: not for AIFS ENS v2. |
+| `eerie-fesom` | EERIE coupled IFS-FESOM2-SR, DKRZ km-scale cloud | No credentials. A climate-model state at 00/06 UTC of the date (IFS-FESOM2-SR climate, SSP2-4.5 after 2014). ≤ 2014 `hist-1950`, later `highres-future-ssp245`; member `r1i1p1f1` (1970-01-02 … 2099). `r2i1p1f1`/`r3i1p1f1` only 1975–2050, via `MODEL.ICS_MEMBER`/`ICS_EXPERIMENT` in main.yml (the Launcher does not set them). 268 GRIB messages (~550 MB) per date, ≤ 4 requests at a time; HTTP 429 means the service is busy (back-off is automatic). Hindcast only (Launcher refuses AMIP). `orog`/`lsm` from the IFS AMIP Tco1279 constants, `u100 v100 clwc ciwc` from climatology. No wave fields: not for AIFS ENS v2. |
 
 ## The generated `conf/main.yml`
 

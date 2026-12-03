@@ -1,0 +1,178 @@
+ic_name: eerie-fesom
+ic_source: dkrz_km_scale_cloud
+
+# State of the EERIE coupled simulations of IFS-FESOM2-SR (AWI; IFS CY48R1 Tco1279 + FESOM2 5 km),
+# read from DKRZ's km-scale cloud without an account. Only the GRIB messages of START_TIME 00 and
+# 06 UTC are transferred (268 messages, ~550 MB), never whole years. See
+# runscripts/download_eerie_fesom.py.
+#
+# The ICs are a climate-model state, not an analysis: they follow the IFS-FESOM2-SR climate, not the
+# observed weather of START_TIME.
+#
+# Licence: the dataset metadata say CC BY 4.0 (AWI); the WDCC archive entry of the same simulations
+# says CC BY-NC-SA 4.0. Check the terms before redistributing outputs.
+dkrz:
+  base_url: https://km-scale-cloud.dkrz.de/datasets
+  source_id: ifs-fesom2-sr
+  grid: gr025
+  # Experiment for START_TIME after 'historical_until'; earlier dates use 'historical'.
+  # Override per experiment with MODEL.ICS_EXPERIMENT (an alias below or the full name).
+  historical: hist-1950
+  scenario: highres-future-ssp245
+  historical_until: "2014-12-31"
+  experiment_aliases:
+    historical: hist-1950
+    hist: hist-1950
+    ssp245: highres-future-ssp245
+  # Member (MODEL.ICS_MEMBER) -> label of the member in the dataset ids: r1 is published as v20240304.
+  member: r1i1p1f1
+  members:
+    r1i1p1f1: v20240304
+    r2i1p1f1: r2i1p1f1
+    r3i1p1f1: r3i1p1f1
+  # 6-hourly coverage read on 2026-12-02 (GRIB validity dates). It is only used in error messages:
+  # the time axis of every collection is read at run time.
+  #   r1: hist-1950 1970-01-01T06 - 2014-12-31T18, ssp245 2015-01-01T06 - 2099-12-31T18
+  #   r2: hist-1950 1975-01-01T06 - 2014-12-31T18, ssp245 2015-01-01T06 - 2050-12-31T18 (no 2031-01-01T00)
+  #   r3: hist-1950 1975-01-01T06 - 2014-12-31T18 (2D and soil: no 1999-11-01T00), ssp245 to 2050-12-31T18
+  # Nothing exists at 6 hours before 1970, nor at 2015-01-01T00 (both experiments start at 06 UTC).
+  # The service allows 200 simultaneous requests per client IP and 60 per dataset (HTTP 429 beyond).
+  max_parallel: 4
+  timeout: 120
+  retries: 6
+
+# Collections (dataset id suffix after '<source_id>.<experiment>.<member>.'). Each data chunk of the
+# /kerchunk endpoint is one GRIB2 message of the original output (one variable, time and level), decoded
+# here with ecCodes; the /zarr endpoint (zarr v3, server-side rechunking) is not used.
+collections:
+  pl: atmos.gr025.3D_6hourly
+  sfc: atmos.gr025.2D_6hourly_instant
+  soil: land.gr025.3D_6hourly
+
+# Surface geopotential and land-sea mask: the coupled output has no constant fields. Those of the EERIE IFS
+# AMIP Tco1279 simulation (same IFS family and resolution) fit the coupled surface pressure (orography
+# implied by sp/msl/2t: median difference over land 5 m, 0 over sea, against 14 m and 13 m with the static
+# support file). They replace 'orog' and 'lsm' of the static file; slt, sdor and slor still come from it.
+static_fields:
+  dataset: ifs-amip-tco1279.hist.v20240901.atmos.gr025.2D_const
+  variables:
+    orog: z
+    lsm: lsm
+
+pressure_levels:
+  name : level
+  units : hPa
+  values : [
+    1, 5, 10, 20, 30, 50, 70, 100, 150, 200, 250, 300, 400, 500, 600, 700, 850, 925, 1000
+  ]
+
+# Soil layers of the 'soil' collection kept in the ICs (IFS layers 1 and 2, 0-7 and 7-28 cm, as ERA5).
+soil_levels: [1, 2]
+
+# Standard ID -> field. 'collection': key of 'collections'; 'param': variable of the collection (ecCodes
+# short name); 'soil_level': one layer exposed as its own variable. All fields are published by the
+# simulation in the standard units. Variables not listed (slt, lsm, sdor, slor, orog; u100, v100, clwc,
+# ciwc; the ocean-wave fields) come from 'static_fields', the static file and the ERA5 climatology.
+variables:
+  31  :
+    name : ci
+    collection : sfc
+    param : ci
+  34  :
+    name : sst
+    collection : sfc
+    param : sst
+  39  :
+    name : swvl1
+    collection : soil
+    param : vsw
+    soil_level : 1
+  40  :
+    name : swvl2
+    collection : soil
+    param : vsw
+    soil_level : 2
+  129 :
+    name : z
+    collection : pl
+    param : z
+  130 :
+    name : t
+    collection : pl
+    param : t
+  131 :
+    name : u
+    collection : pl
+    param : u
+  132 :
+    name : v
+    collection : pl
+    param : v
+  133 :
+    name : q
+    collection : pl
+    param : q
+  134 :
+    name : sp
+    collection : sfc
+    param : sp
+  135 :
+    name : w
+    collection : pl
+    param : w
+  136 :
+    name : tcw
+    collection : sfc
+    param : tcw
+  137 :
+    name : tcwv
+    collection : sfc
+    param : tcwv
+  141 :
+    name : sd
+    collection : sfc
+    param : sd
+  151 :
+    name : msl
+    collection : sfc
+    param : msl
+  164 :
+    name : tcc
+    collection : sfc
+    param : tcc
+  165 :
+    name : u10
+    collection : sfc
+    param : 10u
+  166 :
+    name : v10
+    collection : sfc
+    param : 10v
+  167 :
+    name : t2m
+    collection : sfc
+    param : 2t
+  168 :
+    name : d2m
+    collection : sfc
+    param : 2d
+  186 :
+    name : lcc
+    collection : sfc
+    param : lcc
+  187 :
+    name : mcc
+    collection : sfc
+    param : mcc
+  188 :
+    name : hcc
+    collection : sfc
+    param : hcc
+  235 :
+    name : skt
+    collection : sfc
+    param : skt
+  260360 :
+    name : sot
+    collection : soil
+    param : sot
