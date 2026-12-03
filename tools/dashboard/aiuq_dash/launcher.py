@@ -35,7 +35,8 @@ AS_BIN = os.path.join(os.path.dirname(settings.AS_PYTHON), "autosubmit")
 MODEL_NAMES = {"aifs": "AIFS", "ms-aurora": "Aurora", "neuralgcm": "NeuralGCM", "weathernext": "WeatherNext", "ace": "ACE"}
 # Support status per checkpoint and IC source (ok / wip / no), read from docs/support-matrix.yml of the chosen
 # branch (the file behind the README table), so the Launcher never disagrees with the documentation.
-MATRIX_ICS = {"ERA5": "era5", "EERIE (AMIP)": "eerie", "ECMWF analysis": "ecmwf-an", "EC-Earth3 (CMIP6)": "ec-earth3"}
+MATRIX_ICS = {"ERA5": "era5", "EERIE (AMIP)": "eerie", "ECMWF analysis": "ecmwf-an", "EC-Earth3 (CMIP6)": "ec-earth3",
+              "EERIE coupled (IFS-FESOM2-SR)": "eerie-fesom"}
 MATRIX_STATUS = {"available": "ok", "wip": "wip", "not_implemented": "no"}
 
 
@@ -70,6 +71,13 @@ def support_matrix(branch):
 
 
 AMIP_MODELS = {"neuralgcm"}
+# Climate-simulation states: an AMIP run would force them with observed SST and sea ice, from another climate.
+HINDCAST_ONLY_ICS = {"eerie-fesom"}
+# 6-hourly states of IFS-FESOM2-SR member r1 (the default; conf/cards/ics/eerie-fesom_card.yml): from
+# 1970-01-01 06 UTC (hist-1950) to 2099-12-31 (highres-future-ssp245); both experiments start at 06 UTC, so
+# a start date needs its 00 UTC state: not on 1970-01-01 nor on 2015-01-01.
+EERIE_FESOM_DATES = ("19700102", "20991231")
+EERIE_FESOM_MISSING = {"20150101"}
 FORCINGS = ["ESA-CCI-v3.0", "AIMIP"]
 RESOLUTIONS = ["original", "0.25", "0.5", "1", "1.5", "2"]
 FREQS = ["original", "daily"]
@@ -548,6 +556,9 @@ def validate(cfg):
         errors.append("Run type must be hindcast or amip.")
     elif run_type == "amip" and not model["amip"]:
         errors.append(f"AMIP runs are only supported by NeuralGCM, not {model['label']}.")
+    elif run_type == "amip" and ics in HINDCAST_ONLY_ICS:
+        errors.append(f"{ics.upper()} initial conditions are for hindcasts only: an AMIP run would force the "
+                      "simulation's state with observed SST and sea ice, from another climate.")
     forcing = cfg.get("forcing") or FORCINGS[0]
     if forcing not in FORCINGS:
         errors.append("Unknown forcing version.")
@@ -574,6 +585,12 @@ def validate(cfg):
         errors.append("At most 2000 start dates.")
     if ics == "era5" and dates and dates[0] < "19400101":
         errors.append("ERA5 starts in 1940.")
+    if ics == "eerie-fesom" and dates:
+        outside = [d for d in dates if not EERIE_FESOM_DATES[0] <= d <= EERIE_FESOM_DATES[1]
+                   or d in EERIE_FESOM_MISSING]
+        if outside:
+            errors.append(f"IFS-FESOM2-SR has 6-hourly states from 1970-01-02 to 2099-12-31 (member r1), except "
+                          f"2015-01-01: {', '.join(sorted(set(outside))[:5])}.")
     try:
         chunk_size, num_chunks = int(cfg.get("chunk_size") or 0), int(cfg.get("num_chunks") or 0)
     except (TypeError, ValueError):

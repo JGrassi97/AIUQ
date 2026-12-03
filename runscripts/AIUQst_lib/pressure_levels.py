@@ -90,7 +90,7 @@ def check_pressure_levels(in_dataset: xr.Dataset, ic_card: dict, pressure_levels
     return in_dataset
 
 
-# Interpolation to the standard levels (shared by the ECMWF Open Data and EC-Earth3 ICs) ---------
+# Interpolation to the standard levels (shared by the ECMWF Open Data, EC-Earth3 and EERIE coupled ICs) ---------
 
 # US Standard Atmosphere 1976 layers: (base pressure Pa, base temperature K, lapse rate dT/dh K/m)
 _STD_ATMOSPHERE = [

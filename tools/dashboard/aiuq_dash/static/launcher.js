@@ -26,7 +26,10 @@ const L = {
   cfg: lnDefaults(),
 };
 const ICS_LABEL = { era5: ["ERA5", "Google Cloud · from 1940"], eerie: ["EERIE", "MARS · ECMWF Web API"],
-  "ecmwf-an": ["ECMWF analysis", "Open Data · latest cycle"], "ec-earth3": ["EC-Earth3", "CMIP6 · ESGF · 1850-2100"] };
+  "ecmwf-an": ["ECMWF analysis", "Open Data · latest cycle"], "ec-earth3": ["EC-Earth3", "CMIP6 · ESGF · 1850-2100"],
+  "eerie-fesom": ["EERIE coupled", "IFS-FESOM2-SR · DKRZ · 1970-2099"] };
+// Climate-simulation states: an AMIP run would force them with observed SST (another climate).
+const HINDCAST_ONLY_ICS = new Set(["eerie-fesom"]);
 const SUP = { ok: ["ok", "supported"], wip: ["wip", "work in progress"], no: ["no", "not supported"] };
 const PRODUCER = { ecmwf: "ECMWF", microsoft: "Microsoft", google: "Google", "google-deepmind": "Google DeepMind", nvidia: "NVIDIA" };
 const STEP_NAMES = ["Start from", "Model", "Initial conditions", "Ensemble & dates", "Outputs"];
@@ -354,6 +357,7 @@ function fixCfg() {  // keep the form consistent with what the branch offers
   const icsOk = (ic) => ckpt()?.support?.[ic] !== "no";        // 'not implemented' in the support matrix
   if (!o.ics.includes(c.ics) || !icsOk(c.ics)) c.ics = o.ics.find(icsOk) || o.ics[0];
   if (c.run_type === "amip" && !m.amip) c.run_type = "hindcast";
+  if (c.run_type === "amip" && HINDCAST_ONLY_ICS.has(c.ics)) c.run_type = "hindcast";
   // drop what the new model or checkpoint does not write; propose the usual ones only if that leaves nothing
   const names = new Set(outVars().map((v) => v.name)), levels = outLevels();
   const hadVars = c.out_vars.length;
@@ -393,6 +397,8 @@ function buildForm() {
   const tplExp = L.tpl ? S.list.find((e) => e.expid === L.tpl) : null;
   const anySupport = m.checkpoints.some((kk) => Object.keys(kk.support || {}).length);
   const hasStore = !!o.store_by_ics?.[c.ics];
+  const noAmip = !m.amip ? "AMIP runs are available with NeuralGCM only"
+    : HINDCAST_ONLY_ICS.has(c.ics) ? `${icsName(c.ics)} initial conditions: hindcasts only (an AMIP run would replace the simulation's SST and sea ice with observed ones)` : "";
 
   $("#ln-form").innerHTML =
     step(1, "Start from", "a blank form, or the settings of an experiment you already ran", `
@@ -427,8 +433,8 @@ function buildForm() {
         `<span class="ch-top"><b>${esc(icsName(ic))}</b></span><small>${esc((ICS_LABEL[ic] || ["", ""])[1])}</small>${icsSup(ic) ? tag(SUP[icsSup(ic)]?.[0], SUP[icsSup(ic)]?.[1]) : ""}`,
         icsSup(ic) === "no", icsSup(ic) === "no" ? `${k.name} does not support these initial conditions` : "")).join("")}</div>
       <div class="ln-row">
-        <div class="ln-field">Run type ${lnSeg("run_type", [["hindcast", "Hindcast"], ["amip", "AMIP", m.amip ? "" : "AMIP runs are available with NeuralGCM only"]], c.run_type)}
-          <small class="note">${c.run_type === "amip" ? "the ocean surface is prescribed from observations" : m.amip ? "a free forecast from the initial conditions" : "AMIP runs are available with NeuralGCM only"}</small></div>
+        <div class="ln-field">Run type ${lnSeg("run_type", [["hindcast", "Hindcast"], ["amip", "AMIP", noAmip]], c.run_type)}
+          <small class="note">${c.run_type === "amip" ? "the ocean surface is prescribed from observations" : noAmip || "a free forecast from the initial conditions"}</small></div>
         ${c.run_type === "amip" ? `<label class="ln-field">Forcing <select data-k="forcing">${o.forcings.map((f) => `<option ${f === c.forcing ? "selected" : ""}>${esc(f)}</option>`).join("")}</select><small class="note">sea surface temperature and sea ice</small></label>` : ""}
       </div>`)
     + step(4, "Ensemble & start dates", "how many simulations, how long, and when they start", `

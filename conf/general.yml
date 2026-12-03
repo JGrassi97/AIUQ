@@ -3,9 +3,10 @@ DIRS:
   OUTPUT_DIR: "%HPCROOTDIR%/output"
   INI_DATA_PATH: "%HPCROOTDIR%/ics/%MODEL.ICS%"
 
-# ICS: ec-earth3 only - CMIP6 experiment and member of EC-Earth3 (empty: the defaults of
-# conf/cards/ics/ec-earth3_card.yml, historical up to 2014 and the card's scenario after).
-# Set them in the experiment's conf/main.yml, e.g. MODEL: {ICS_EXPERIMENT: ssp245, ICS_MEMBER: r4i1p1f1}.
+# ICS: ec-earth3 and eerie-fesom only - experiment and member of the climate simulation (empty: the defaults
+# of conf/cards/ics/<ics>_card.yml, the historical experiment up to 2014 and the card's scenario after).
+# Set them in the experiment's conf/main.yml, e.g. MODEL: {ICS_EXPERIMENT: ssp245, ICS_MEMBER: r4i1p1f1}
+# (ec-earth3) or MODEL: {ICS_EXPERIMENT: ssp245, ICS_MEMBER: r2i1p1f1} (eerie-fesom).
 MODEL:
   ICS_EXPERIMENT: ""
   ICS_MEMBER: ""

@@ -71,6 +71,26 @@ prepare_ics_ec_earth3() {
 }
 
 
+# Function to prepare ICs from the EERIE coupled simulations of IFS-FESOM2-SR (DKRZ km-scale cloud)
+prepare_ics_eerie_fesom() {
+    local hpc_rootdir="$1"
+    local logs_dir="$2"
+    local configfile="$3"
+    local sif_path="$4"
+
+    aiuq_root=$(dirname "$(dirname "$sif_path")")
+
+    echo "Reading the IFS-FESOM2-SR (EERIE) state from the DKRZ km-scale cloud..."
+    singularity exec \
+        --bind "$hpc_rootdir","$logs_dir" \
+        --bind "$aiuq_root:$aiuq_root:ro" \
+        --env HPCROOTDIR="$hpc_rootdir" \
+        --env configfile="$configfile" \
+        "$sif_path" \
+        python3 "$hpc_rootdir/runscripts/download_eerie_fesom.py" --config "$configfile"
+}
+
+
 # Function to prepare ICs from EERIE source
 # a) From mars
 prepare_ics_eerie_mars() {

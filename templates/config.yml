@@ -1,6 +1,7 @@
 MODEL_NAME: "%MODEL.NAME%"
 IC_NAME: "%MODEL.ICS%"
-# ICS ec-earth3 only (optional): CMIP6 experiment and member; the card's defaults apply when unset.
+# ICS ec-earth3 and eerie-fesom only (optional): experiment and member of the climate simulation; the card's
+# defaults apply when unset.
 IC_EXPERIMENT: "%MODEL.ICS_EXPERIMENT%"
 IC_MEMBER: "%MODEL.ICS_MEMBER%"
 STD_VERSION: "v100"
