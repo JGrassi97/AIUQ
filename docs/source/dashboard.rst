@@ -89,13 +89,19 @@ Launcher
 --------
 
 The Launcher has four views: **New experiment**, **Launch & stop**, **Delete** and
-**Activity**. New experiment is a five-step form (model and checkpoint, initial conditions and run type, members and
-start dates, outputs) that builds ``conf/main.yml`` from the selected Git branch: models and
+**Activity**. Launch & stop and Delete list the experiments grouped by state, with a text
+filter and a chip for each state; Activity lists the actions of the dashboard since it
+started, each with its steps and the output of its commands. New experiment is a five-step
+form (start from a blank form or from an existing experiment, model and checkpoint, initial
+conditions and run type, members and start dates, outputs) that is kept in the browser
+across reloads and builds ``conf/main.yml`` from the selected Git branch: models and
 initial conditions with a job configuration for the platform, model cards and the
 AIUQ-st standard. The checkpoints offered are those of the support matrix
 (``docs/support-matrix.yml``), checked on the HPC: one missing there cannot be chosen.
 The matrix is shown next to each choice; initial conditions marked as not implemented
-for the chosen checkpoint cannot be selected (work in progress gives a warning).
+for the chosen checkpoint cannot be selected (work in progress gives a warning). A summary
+next to the form shows the number of simulations, the estimated time and output size, and
+what is still to fix: each message leads to the field it is about.
 
 .. list-table::
    :header-rows: 1

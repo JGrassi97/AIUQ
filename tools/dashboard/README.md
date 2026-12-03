@@ -85,18 +85,24 @@ The page polls the server every 30, 45 or 60 s (selectable) and always shows whe
 ## AIUQ Launcher
 
 Four views in the tab bar (kept in the URL as `&view=runs|delete|activity`): **New experiment**, **Launch & stop**,
-**Delete** and **Activity** (the actions of this dashboard session). The experiment tables have the same filter as the
-Monitor, and "Manage in Launcher" on an experiment page opens Launch & stop on that experiment.
+**Delete** and **Activity** (the actions of this dashboard session). Launch & stop and Delete list the experiments
+grouped by state as in the Monitor, with the same text filter (`/` moves to it) and a chip for each state; the id of an
+experiment opens it in the Monitor, and "Manage in Launcher" on an experiment page opens Launch & stop on that
+experiment. An action shows its steps and the output of its commands in a window; hidden while it runs, it stays one
+click away (a pill at the bottom right, on every page) and can be reopened from Activity at any time.
 
-New experiment is a five-step form (start from blank or from an existing experiment · model & checkpoint · initial conditions & run type ·
-members & start dates · outputs). Choices come from the selected Git branch (a blob-less clone kept in
+New experiment is a five-step form (start from blank or from an existing experiment, chosen in a searchable list ·
+model & checkpoint · initial conditions & run type · members & start dates · outputs). The form is kept in the browser
+(`localStorage`), so a reload does not lose it; Reset puts every setting back to its default. Choices come from the selected Git branch (a blob-less clone kept in
 `~/.local/share/aiuq-dashboard/repo.git`): models and ICS with a job configuration for the platform `AIUQ_LAUNCH_PLATFORM`, the model cards (variables,
 levels) and the AIUQ-st standard. The checkpoints offered are those of `docs/support-matrix.yml` (other files in the
 folder, such as download logs or copies, are ignored), checked on the HPC (`<support folder>/models/<model>/`): one
-missing there cannot be chosen. The matrix is shown as badges; initial conditions marked `not_implemented` for the
-chosen checkpoint are disabled and rejected, `wip` ones give a warning. The side panel shows the number of simulations, a recap of the five steps (click
-one to jump to it), a time estimate from finished experiments with the same model, errors/warnings, the exact
-`conf/main.yml` and the commands.
+missing there cannot be chosen. The matrix is shown next to each checkpoint (a coloured dot for each kind of initial conditions); initial conditions marked `not_implemented` for the
+chosen checkpoint are disabled and rejected, `wip` ones give a warning. The side panel shows the number of simulations, a time
+estimate from finished experiments with the same model, the size of the outputs, a recap of the five steps (ticked
+when valid; click one to jump to it), errors and warnings (click one to go to the field it is about), the exact
+`conf/main.yml` and the commands. On a narrow screen the outcome and the Create button follow the page in a bar at
+the bottom.
 
 **Output compression** (step 5): the six presets of `EXPERIMENT.OUT_COMPRESSION` with a size estimate for the
 experiment being configured, the storage of each selected variable, advanced options (significant bits, chunks,
