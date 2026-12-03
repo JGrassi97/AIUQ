@@ -6,29 +6,95 @@ function launcherViewFromUrl() {
   const v = new URLSearchParams(location.search).get("view");
   return ["new", "runs", "delete", "activity"].includes(v) ? v : "new";
 }
+const lnDefaults = () => ({
+  branch: "main", model: null, checkpoint: null, ics: "era5", run_type: "hindcast", forcing: "ESA-CCI-v3.0",
+  members: 10, dates: ["19890101"], chunk_size: 30, chunk_unit: "day", num_chunks: 1,
+  out_vars: ["t", "z"], out_levs: [1000, 850, 500], out_res: "1", out_freq: "daily", description: "",
+  output_store: null,
+  out_compression: null,          // null: the default for the initial conditions (mixed for ecmwf-an, else lossless)
+  out_compression_opts: {},       // keepbits, chunks, complevel, custom: {variable: {step, offset} | {keepbits} | {mode}}
+});
+const lnRegDefaults = () => ({ from: "1989-01-01", to: "1989-12-31", every: 10 });
 const L = {
   view: launcherViewFromUrl(),   // which of the four views is shown: new | runs | delete | activity
-  q: "",                         // filter of the experiment tables
-  built: false, opts: null, branches: [], preview: null, pending: null, task: null, poll: null,
-  dateMode: "single", reg: { from: "1989-01-01", to: "1989-12-31", every: 10 }, listText: "",
-  cfg: {
-    branch: "main", model: null, checkpoint: null, ics: "era5", run_type: "hindcast", forcing: "ESA-CCI-v3.0",
-    members: 10, dates: ["19890101"], chunk_size: 30, chunk_unit: "day", num_chunks: 1,
-    out_vars: ["t", "z"], out_levs: [1000, 850, 500], out_res: "1", out_freq: "daily", description: "",
-    output_store: null,
-    out_compression: null,          // null: the default for the initial conditions (mixed for ecmwf-an, else lossless)
-    out_compression_opts: {},       // keepbits, chunks, complevel, custom: {variable: {step, offset} | {keepbits} | {mode}}
-  },
+  q: "", state: "all",           // filters of the experiment lists: text, and one state (or all)
+  built: false, opts: null, branches: [], preview: null, issues: [], task: null, poll: null, taskHidden: false,
+  tpl: null,                     // experiment the form was filled from, if any
+  spy: 1,                        // step of the form in view (highlighted in the summary)
+  pk: { q: "", i: 0 },           // "copy an experiment" picker: search text and highlighted row
+  dateMode: "single", reg: lnRegDefaults(), listText: "",
+  cfg: lnDefaults(),
 };
 const ICS_LABEL = { era5: ["ERA5", "Google Cloud · from 1940"], eerie: ["EERIE", "MARS · ECMWF Web API"],
   "ecmwf-an": ["ECMWF analysis", "Open Data · latest cycle"], "ec-earth3": ["EC-Earth3", "CMIP6 · ESGF · 1850-2100"] };
 const SUP = { ok: ["ok", "supported"], wip: ["wip", "work in progress"], no: ["no", "not supported"] };
+const PRODUCER = { ecmwf: "ECMWF", microsoft: "Microsoft", google: "Google", "google-deepmind": "Google DeepMind", nvidia: "NVIDIA" };
+const STEP_NAMES = ["Start from", "Model", "Initial conditions", "Ensemble & dates", "Outputs"];
+const LI = {
+  play: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg>',
+  stop: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  copy: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+  ext: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16l8-8M9 8h7v7"/></svg>',
+  blank: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+  check: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  cross: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  bang: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v9M12 18v.5"/></svg>',
+  trash: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
+  plus: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  reset: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.3 5.7M4 4v7h7"/></svg>',
+  search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+};
+const icsName = (ic) => (ICS_LABEL[ic] || [ic || "?"])[0];
+const lnWhat = (c) => `${esc(MODEL_NAMES[c.model] || c.model || "?")} · ${esc(icsName(c.ics))}`;
+function fmtEst(sec) {   // an estimate: no seconds once it is minutes
+  if (sec == null || !isFinite(sec)) return "—";
+  if (sec < 90) return `${Math.max(1, Math.round(sec))} s`;
+  if (sec < 3600) return `${Math.round(sec / 60)} min`;
+  if (sec < 172800) { const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return m ? `${h} h ${m} min` : `${h} h`; }
+  return `${Math.floor(sec / 86400)} d ${Math.round((sec % 86400) / 3600)} h`;
+}
 
 async function lapi(path, body) {
   const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-AIUQ-Launcher": "1" }, body: JSON.stringify(body ?? {}) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.detail || `${r.status}`);
   return d;
+}
+
+// ------------------------------------------------------------------ draft (the form survives a reload)
+const LN_DRAFT = "aiuq-launcher-draft";
+function saveDraft() {
+  try { localStorage.setItem(LN_DRAFT, JSON.stringify({ cfg: L.cfg, dateMode: L.dateMode, reg: L.reg, listText: L.listText, tpl: L.tpl })); } catch { /* ignore */ }
+}
+function loadDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(LN_DRAFT) || "null");
+    if (!d || typeof d.cfg !== "object" || !d.cfg) return;
+    const def = lnDefaults();
+    for (const k of Object.keys(def)) {   // only known settings, and only values of the kind the form expects
+      const v = d.cfg[k], dv = def[k];
+      if (v === undefined) continue;
+      const ok = dv === null ? (v === null || typeof v === "string")
+        : Array.isArray(dv) ? (Array.isArray(v) || (k === "out_levs" && v === "original"))
+        : typeof dv === "object" ? (!!v && typeof v === "object" && !Array.isArray(v)) : typeof v === typeof dv;
+      if (ok) L.cfg[k] = v;
+    }
+    if (["single", "regular", "list"].includes(d.dateMode)) L.dateMode = d.dateMode;
+    if (d.reg && typeof d.reg === "object") L.reg = { from: String(d.reg.from || L.reg.from), to: String(d.reg.to || L.reg.to), every: +d.reg.every || L.reg.every };
+    if (typeof d.listText === "string") L.listText = d.listText;
+    if (typeof d.tpl === "string") L.tpl = d.tpl;
+  } catch { /* a broken draft is ignored */ }
+}
+loadDraft();
+
+function resetForm() {
+  const branch = L.cfg.branch;
+  L.cfg = lnDefaults(); L.cfg.branch = branch;
+  L.dateMode = "single"; L.reg = lnRegDefaults(); L.listText = ""; L.tpl = null;
+  if ($("#ln-banner")) $("#ln-banner").innerHTML = "";
+  fixCfg(); renderForm(); updatePreview();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  toast("Form back to the default settings");
 }
 
 // ------------------------------------------------------------------ dates
@@ -58,6 +124,17 @@ function syncDates() {
   if (L.dateMode === "regular") L.cfg.dates = regularDates(L.reg);
   else if (L.dateMode === "list") L.cfg.dates = expandDatelist(L.listText);
 }
+function datesInfoHTML() {
+  const d = L.cfg.dates;
+  if (!d.length) return `<div class="bad">No valid start date yet.</div>`;
+  const shown = 10;
+  return `<div><b>${d.length}</b> start date${d.length === 1 ? "" : "s"} · ${fmtDate(d[0])}${d.length > 1 ? ` → ${fmtDate(d[d.length - 1])}` : ""}</div>
+    ${d.length > 1 ? `<div class="date-chips">${d.slice(0, shown).map((x) => `<span>${fmtDate(x)}</span>`).join("")}${d.length > shown ? `<span class="more">+${d.length - shown} more</span>` : ""}</div>` : ""}`;
+}
+function leadText() {
+  const c = L.cfg, n = c.chunk_size * c.num_chunks;
+  return `${n} ${c.chunk_unit}${n === 1 ? "" : "s"} of forecast${c.num_chunks > 1 ? `, in ${c.num_chunks} consecutive jobs` : ""}`;
+}
 
 // ------------------------------------------------------------------ page
 function setLauncherView(view) {
@@ -68,14 +145,17 @@ function setLauncherView(view) {
   const main = $("#main");
   if (main.dataset.view) main.dataset.view = view;
   renderTabs();
+  if (view === "runs") renderExpList();
   if (view === "activity") renderTasks();
   if (view === "delete") renderDeleteList();
   window.scrollTo({ top: 0 });
 }
 
-const filterBox = (id) => `<div class="side-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-  <input type="search" id="${id}" data-filter="1" placeholder="Filter experiments" aria-label="Filter experiments" autocomplete="off" spellcheck="false" value="${esc(L.q)}"></div>`;
-const lnList = () => groupedExps(L.q).flatMap((g) => g[2]);   // same order as the Monitor panel: running first, newest ids first
+const filterBox = (id) => `<div class="side-search">${LI.search}
+  <input type="search" id="${id}" data-filter="1" placeholder="Filter by id, model, initial conditions, description" aria-label="Filter experiments" autocomplete="off" spellcheck="false" value="${esc(L.q)}"><kbd>/</kbd></div>`;
+const toolbar = (n) => `<div class="ln-toolbar">${filterBox(`ln-q${n}`)}<div class="state-chips" id="ln-chips${n}" role="group" aria-label="Filter by state"></div></div>`;
+// same order as the Monitor panel (running first, newest ids first), narrowed to one state when a chip is on
+const lnGroups = () => groupedExps(L.q).filter((g) => L.state === "all" || g[0] === L.state);
 
 function renderLauncher() {
   const main = $("#main");
@@ -84,30 +164,47 @@ function renderLauncher() {
     main.removeAttribute("data-tab");
     main._html = null;
     main.innerHTML = `
-      <div class="page-head"><h2>AIUQ Launcher</h2><span class="lede">Create AIUQ experiments and start or stop their runs. Every action asks for confirmation and is logged.</span></div>
+      <div class="ln-head" data-view="new"><h2>New experiment</h2>
+        <span class="lede">Five steps on one page. Creating registers the experiment in Autosubmit and builds its workflow: <b>nothing runs until you launch it</b>.</span></div>
       <div id="ln-banner" data-view="new"></div>
       <div class="ln-grid" data-view="new">
         <div id="ln-form">${'<div class="skeleton block" style="margin-bottom:16px"></div>'.repeat(3)}</div>
-        <aside class="ln-side" id="ln-side"><div class="skeleton block"></div></aside>
+        <aside class="ln-side" id="ln-side" aria-label="Summary of the new experiment"><div class="skeleton block"></div></aside>
       </div>
-      <section class="card" id="ln-exps" data-view="runs"><div class="card-head"><h3>Experiments</h3><span class="sub">launch, resume, stop or reuse an existing experiment</span></div>
-        <div class="ln-toolbar">${filterBox("ln-q1")}<span class="note" id="ln-count1"></span></div><div id="ln-exp-list"></div></section>
-      <section class="card danger-zone" id="ln-delete" data-view="delete"><div class="card-head"><h3>Delete experiments</h3>
-        <span class="sub">removes the experiment from Autosubmit and its working folder on the HPC · cannot be undone</span></div>
-        <div class="ln-toolbar">${filterBox("ln-q2")}<span class="note" id="ln-count2"></span></div><div id="ln-del-list"></div></section>
-      <section class="card" id="ln-tasks" data-view="activity"><div class="card-head"><h3>Recent actions</h3><span class="sub">this dashboard session · full history in ~/.local/share/aiuq-dashboard/launcher.log</span></div><div id="ln-task-list"></div></section>
-      <dialog id="ln-dialog"></dialog>`;
+      <div class="ln-bar" id="ln-bar" data-view="new"></div>
+
+      <div class="ln-head" data-view="runs"><h2>Launch &amp; stop</h2>
+        <span class="lede">Start, resume or stop the run of an experiment, or reuse its settings for a new one. Every action asks for confirmation and is logged.</span></div>
+      <section class="card ln-list" id="ln-exps" data-view="runs">${toolbar(1)}<div id="ln-exp-list"></div></section>
+
+      <div class="ln-head danger" data-view="delete"><h2>Delete experiments</h2>
+        <span class="lede">Removes an experiment from Autosubmit, its working folder on the HPC and its archived outputs. <b>It cannot be undone.</b></span></div>
+      <section class="card ln-list danger-zone" id="ln-delete" data-view="delete">${toolbar(2)}<div id="ln-del-list"></div></section>
+
+      <div class="ln-head" data-view="activity"><h2>Activity</h2>
+        <span class="lede">What this dashboard did since it started. The full history is in <span class="mono">~/.local/share/aiuq-dashboard/launcher.log</span>.</span></div>
+      <section class="card ln-list" id="ln-tasks" data-view="activity"><div id="ln-task-list"></div></section>`;
     $("#ln-form").addEventListener("click", onFormClick);
     $("#ln-form").addEventListener("change", onFormChange);
     $("#ln-form").addEventListener("input", onFormInput);
     $("#ln-side").addEventListener("click", onSideClick);
-    $("#ln-exp-list").addEventListener("click", onExpClick);
-    $("#ln-del-list").addEventListener("click", onDeleteClick);
+    $("#ln-bar").addEventListener("click", onSideClick);
+    $("#ln-exps").addEventListener("click", onExpClick);
+    $("#ln-delete").addEventListener("click", onDeleteClick);
+    $("#ln-task-list").addEventListener("click", (e) => { const b = e.target.closest("[data-task]"); if (b) openTask(b.dataset.task); });
     main.addEventListener("input", (e) => {
       if (!e.target.dataset?.filter) return;
       L.q = e.target.value;
       main.querySelectorAll("input[data-filter]").forEach((x) => { if (x !== e.target) x.value = L.q; });
       renderExpList(); renderDeleteList(false);
+    });
+    main.addEventListener("keydown", (e) => {
+      if (!e.target.dataset?.filter || e.key !== "Escape") return;
+      if (e.target.value) { e.target.value = ""; e.target.dispatchEvent(new Event("input", { bubbles: true })); } else e.target.blur();
+    });
+    main.addEventListener("click", (e) => {
+      const chip = e.target.closest(".state-chips button[data-state]");
+      if (chip) { L.state = chip.dataset.state; renderExpList(); renderDeleteList(false); }
     });
     // coming back to the Launcher: show the form as it was left at once, and re-read the repository behind it
     if (L.opts && model()) { renderForm(); renderSide(); }
@@ -116,8 +213,8 @@ function renderLauncher() {
   main.dataset.view = L.view;
   main.querySelectorAll("input[data-filter]").forEach((x) => { if (x !== document.activeElement && x.value !== L.q) x.value = L.q; });
   renderExpList();
-  renderDeleteList();
-  renderTasks();
+  renderDeleteList(L.view === "delete");
+  if (L.view === "activity") renderTasks();
 }
 
 async function loadBranches(quiet = false) {
@@ -125,7 +222,7 @@ async function loadBranches(quiet = false) {
     L.branches = (await api("/api/launcher/branches")).branches;
     if (!L.branches.includes(L.cfg.branch)) L.cfg.branch = L.branches.includes("main") ? "main" : L.branches[0];
     await loadOptions(quiet);
-  } catch (e) { $("#ln-form").innerHTML = `<div class="err-banner"><b>Cannot read the AIUQ repository</b><br>${esc(e.message)}</div>`; }
+  } catch (e) { if ($("#ln-form")) $("#ln-form").innerHTML = `<div class="err-banner"><b>Cannot read the AIUQ repository</b><br>${esc(e.message)}</div>`; }
 }
 
 async function loadOptions(quiet = false) {
@@ -150,6 +247,14 @@ function outVars() {
   return k.variables.map((n) => by[n]).filter(Boolean);
 }
 function outLevels() { return ckpt()?.levels || model().levels; }
+const VAR_GROUPS = { pl: "On pressure levels", sfc: "At the surface", soil: "At the surface",
+  period: "Totals and means over a period", wave: "Ocean waves (sea points only)" };
+function varGroups() {   // [[title, variables]] in the order they are shown
+  const by = {};
+  for (const g of Object.values(VAR_GROUPS)) by[g] = [];
+  for (const v of outVars()) (by[VAR_GROUPS[v.group || v.type] || "Other"] ||= []).push(v);
+  return Object.entries(by).filter(([, vs]) => vs.length);
+}
 
 // ------------------------------------------------------------------ output compression
 const cmp = () => L.opts?.compression || { supported: false, presets: [], defaults: {} };
@@ -189,43 +294,57 @@ function cmpStorageText(v) {              // how one variable is stored with the
   return step ? `step ${cmpStepText(v, step, v.pack.offset)}` : `${cmpBits()} significant bits`;
 }
 function compressionBlock() {
-  const info = cmp(), c = L.cfg, o = c.out_compression_opts;
-  if (!info.supported) return `<div class="ln-sub">Output compression</div><div class="note">Branch <span class="mono">${esc(c.branch)}</span> does not have this setting: the outputs are written as its code does.</div>`;
+  const cinfo = cmp(), c = L.cfg, o = c.out_compression_opts;
+  if (!cinfo.supported) return `<div class="ln-sub"><span>Compression</span></div><div class="note">Branch <span class="mono">${esc(c.branch)}</span> does not have this setting: the outputs are written as its code does.</div>`;
   const preset = cmpPreset(), sizes = L.preview?.compression?.sizes || {};
-  const isDefault = !c.out_compression, def = info.defaults?.[c.ics] || "lossless";
+  const isDefault = !c.out_compression, def = cinfo.defaults?.[c.ics] || "lossless";
   const selected = outVars().filter((v) => c.out_vars.includes(v.name));
   const chunks = Array.isArray(o.chunks) ? "custom" : (o.chunks || "point");
   const custom = preset !== "custom" ? "" : `
-      <div class="ln-sub">A rule for each output variable</div>
+      <div class="ln-sub"><span>A rule for each output variable</span></div>
       <div class="tbl-wrap"><table class="cmp-rules"><thead><tr><th>Variable</th><th>Store as</th><th>Step or bits</th><th>Offset</th><th>Which is</th></tr></thead><tbody>
       ${selected.map((v) => { const r = o.custom?.[v.name] || cmpDefaultRule(v.name), mode = cmpRuleMode(r);
         return `<tr><td><b class="mono">${esc(v.name)}</b> <span class="note">${esc(v.long)}${v.units ? ` [${esc(v.units)}]` : ""}</span></td>
           <td><select data-k="cr.${esc(v.name)}.mode">${[["step", "integers with a step"], ["bits", "significant bits"], ["lossless", "lossless"]].map(([m, t]) => `<option value="${m}" ${m === mode ? "selected" : ""}>${t}</option>`).join("")}</select></td>
           <td>${mode === "step" ? `<input type="number" step="any" min="0" data-k="cr.${esc(v.name)}.step" value="${r.step}" style="width:120px">`
-            : mode === "bits" ? `<input type="number" min="${info.keepbits.min}" max="${info.keepbits.max}" data-k="cr.${esc(v.name)}.keepbits" value="${r.keepbits}" style="width:120px">` : "—"}</td>
+            : mode === "bits" ? `<input type="number" min="${cinfo.keepbits.min}" max="${cinfo.keepbits.max}" data-k="cr.${esc(v.name)}.keepbits" value="${r.keepbits}" style="width:120px">` : "—"}</td>
           <td>${mode === "step" ? `<input type="number" step="any" data-k="cr.${esc(v.name)}.offset" value="${r.offset ?? 0}" style="width:100px">` : "—"}</td>
           <td class="note" data-cmp-text="${esc(v.name)}">${esc(cmpStorageText(v))}</td></tr>`; }).join("")}
       </tbody></table></div>
       <div class="note">A step is in the units of the variable; the offset is subtracted first (273.15 stores a temperature in °C). The error is at most half a step.</div>`;
   return `
-      <div class="ln-sub">Output compression</div>
-      <div class="choice-grid">${info.presets.map((p) => choice("out_compression", p.name, p.name === preset,
-        `<b>${esc(p.label)}</b><small>${esc(p.description)}</small>${sizes[p.name] ? `<span class="tag">~${fmtBytes(sizes[p.name])}</span>` : ""}${p.name === def ? tag("ok", "default here") : ""}`)).join("")}</div>
-      <div class="note">${isDefault ? `Proposed for ${esc((ICS_LABEL[c.ics] || [c.ics])[0])} initial conditions.` : `<a href="#" data-k="out_compression" data-v="">Back to the default (${esc(def)})</a>`}
-        Sizes are estimates for this experiment, from forecasts compressed with each scheme.</div>
-      ${["integer", "mixed"].includes(preset) && selected.length ? `<div class="note">${selected.map((v) => `<span class="mono">${esc(v.name)}</span> ${esc(cmpStorageText(v))}`).join(" · ")}</div>` : ""}
+      <div class="ln-sub"><span>Compression</span><span class="cnt">${isDefault ? `proposed for ${esc(icsName(c.ics))}` : "your choice"}</span><span class="spacer"></span>
+        ${isDefault ? "" : `<a href="#" class="link" data-k="out_compression" data-v="">Back to the default (${esc(def)})</a>`}</div>
+      <div class="choice-grid cmp-grid">${cinfo.presets.map((p) => choice("out_compression", p.name, p.name === preset,
+        `<span class="ch-top"><b>${esc(p.label)}</b>${p.name === def ? tag("ok", "default") : ""}</span><small>${esc(p.description)}</small>
+         <span class="size" data-size="${esc(p.name)}" ${sizes[p.name] ? "" : "hidden"}>${sizes[p.name] ? `~${fmtBytes(sizes[p.name])}` : ""}</span>`)).join("")}</div>
+      <div class="note">Sizes are estimates for this experiment, from forecasts compressed with each scheme.</div>
+      ${["integer", "mixed"].includes(preset) && selected.length ? `<div class="cmp-how">${selected.map((v) => `<span><b class="mono">${esc(v.name)}</b> ${esc(cmpStorageText(v))}</span>`).join("")}</div>` : ""}
       ${custom}
       <details class="ln-adv" data-k="cmpadv" ${L.cmpAdvOpen ? "open" : ""}><summary>Advanced: bits, chunks, zlib level</summary>
         <div class="ln-row">
-          <label class="ln-field">Significant bits <input type="number" min="${info.keepbits.min}" max="${info.keepbits.max}" data-k="cmp.keepbits" value="${cmpBits()}" style="width:80px" ${["none", "lossless"].includes(preset) ? "disabled" : ""}>
+          <label class="ln-field">Significant bits <input type="number" min="${cinfo.keepbits.min}" max="${cinfo.keepbits.max}" data-k="cmp.keepbits" value="${cmpBits()}" style="width:80px" ${["none", "lossless"].includes(preset) ? "disabled" : ""}>
             <small class="note">${preset === "bits" ? "for every variable" : "for the variables without a step"}</small></label>
-          <div class="ln-field">Chunks ${seg("cmp.chunks", [["point", "points and small maps"], ["map", "whole maps"]].concat(chunks === "custom" ? [["custom", o.chunks.join(" × ")]] : []), chunks)}
+          <div class="ln-field">Chunks ${lnSeg("cmp.chunks", [["point", "points and small maps"], ["map", "whole maps"]].concat(chunks === "custom" ? [["custom", o.chunks.join(" × ")]] : []), chunks)}
             <small class="note">${chunks === "map" ? "one global map per chunk: fastest for maps, slow for a time series at a point" : "4 times × 45 latitudes × 90 longitudes: a point in milliseconds, about 5 % larger files"}</small></div>
           <label class="ln-field">zlib level <input type="number" min="1" max="9" data-k="cmp.complevel" value="${o.complevel ?? 1}" style="width:70px" ${preset === "none" ? "disabled" : ""}>
             <small class="note">1 is as small as higher levels, and faster</small></label>
         </div></details>`;
 }
+function updateSizes() {   // the size of each scheme arrives with the preview: write it on the cards without rebuilding the form
+  const sizes = L.preview?.compression?.sizes || {};
+  document.querySelectorAll("#ln-form [data-size]").forEach((el) => {
+    const b = sizes[el.dataset.size];
+    el.hidden = !b; el.textContent = b ? `~${fmtBytes(b)}` : "";
+  });
+}
 
+function fixCmp() {
+  const c = L.cfg;
+  if (!c.out_compression_opts || typeof c.out_compression_opts !== "object") c.out_compression_opts = {};
+  if (c.out_compression && !cmp().presets.some((p) => p.name === c.out_compression)) c.out_compression = null;
+  if (cmpPreset() === "custom") cmpFixCustom(); else delete c.out_compression_opts.custom;
+}
 function fixCfg() {  // keep the form consistent with what the branch offers
   const o = L.opts, c = L.cfg;
   if (!model()) c.model = (o.models.find((m) => m.on_platform) || o.models[0])?.name;
@@ -235,28 +354,32 @@ function fixCfg() {  // keep the form consistent with what the branch offers
   const icsOk = (ic) => ckpt()?.support?.[ic] !== "no";        // 'not implemented' in the support matrix
   if (!o.ics.includes(c.ics) || !icsOk(c.ics)) c.ics = o.ics.find(icsOk) || o.ics[0];
   if (c.run_type === "amip" && !m.amip) c.run_type = "hindcast";
+  // drop what the new model or checkpoint does not write; propose the usual ones only if that leaves nothing
   const names = new Set(outVars().map((v) => v.name)), levels = outLevels();
+  const hadVars = c.out_vars.length;
   c.out_vars = c.out_vars.filter((v) => names.has(v));
-  if (!c.out_vars.length) c.out_vars = ["t", "z"].filter((v) => names.has(v));
+  if (hadVars && !c.out_vars.length) c.out_vars = ["t", "z"].filter((v) => names.has(v));
   if (c.out_levs !== "original") {
+    const hadLevs = c.out_levs.length;
     c.out_levs = c.out_levs.filter((l) => !levels.length || levels.includes(l));
-    if (!c.out_levs.length) c.out_levs = [1000, 850, 500].filter((l) => levels.includes(l));
+    if (hadLevs && !c.out_levs.length) c.out_levs = [1000, 850, 500].filter((l) => levels.includes(l));
   }
-  if (!c.out_compression_opts || typeof c.out_compression_opts !== "object") c.out_compression_opts = {};
-  if (c.out_compression && !cmp().presets.some((p) => p.name === c.out_compression)) c.out_compression = null;
-  if (cmpPreset() === "custom") cmpFixCustom(); else delete c.out_compression_opts.custom;
+  fixCmp();
 }
 
 // ------------------------------------------------------------------ form
-const step = (n, title, sub, body) => `<section class="card ln-step" id="ln-s${n}"><div class="card-head"><span class="step-n">${n}</span><h3>${title}</h3>${sub ? `<span class="sub">${sub}</span>` : ""}</div>${body}</section>`;
-const choice = (k, v, on, inner, disabled, title) => `<button type="button" class="choice ${on ? "on" : ""}" data-k="${k}" data-v="${esc(v)}" ${disabled ? "disabled" : ""} ${title ? `title="${esc(title)}"` : ""} aria-pressed="${on}">${inner}</button>`;
+const step = (n, title, sub, body) => `<section class="card ln-step" id="ln-s${n}" aria-labelledby="ln-h${n}"><div class="card-head"><span class="step-n" data-step="${n}">${n}</span><h3 id="ln-h${n}">${title}</h3>${sub ? `<span class="sub">${sub}</span>` : ""}</div>${body}</section>`;
+const choice = (k, v, on, inner, disabled, title, cls = "") => `<button type="button" class="choice ${cls} ${on ? "on" : ""}" data-k="${k}" data-v="${esc(v)}" ${disabled ? "disabled" : ""} ${title ? `title="${esc(title)}"` : ""} aria-pressed="${on}">${inner}</button>`;
 const tag = (cls, t) => `<span class="tag ${cls}">${esc(t)}</span>`;
+// segmented control; an item may carry a third value: why it cannot be chosen
+const lnSeg = (k, items, cur) => `<div class="seg" data-k="${k}">${items.map(([v, t, why]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${v === cur}" ${why ? `disabled title="${esc(why)}"` : ""}>${esc(t)}</button>`).join("")}</div>`;
 
 function renderForm() {
   const form = $("#ln-form"), act = document.activeElement;
   L.cmpAdvOpen = !!form.querySelector('details[data-k="cmpadv"]')?.open;
   const focusKey = form.contains(act) ? [act.dataset.k || act.closest("[data-k]")?.dataset.k, act.dataset.v, act.tagName] : null;
   buildForm();
+  markSteps();
   if (focusKey?.[0]) {   // the form was rebuilt: put the focus back where it was
     const same = [...form.querySelectorAll(`[data-k="${focusKey[0]}"]`)].flatMap((x) => (x.matches("button, input, select, textarea") ? [x] : [...x.querySelectorAll("button")]))
       .find((x) => x.tagName === focusKey[2] && (focusKey[1] === undefined || x.dataset.v === focusKey[1]));
@@ -265,73 +388,89 @@ function renderForm() {
 }
 function buildForm() {
   const o = L.opts, c = L.cfg, m = model(), k = ckpt();
-  const exps = S.list.map((e) => e.expid);
   const icsSup = (ics) => k?.support?.[ics];
-  const datesInfo = c.dates.length ? `<b>${c.dates.length}</b> start date${c.dates.length === 1 ? "" : "s"} · ${fmtDate(c.dates[0])}${c.dates.length > 1 ? ` → ${fmtDate(c.dates[c.dates.length - 1])}` : ""}` : `<span style="color:var(--st-failed)">no valid dates</span>`;
-  const leadDays = c.chunk_unit === "day" ? c.chunk_size * c.num_chunks : null;
-  const byType = {}, levels = outLevels();
-  const GROUPS = { pl: "On pressure levels", sfc: "At the surface", soil: "At the surface",
-    period: "Totals and means over a period (precipitation, radiation, …)", wave: "Ocean waves (sea points only)" };
-  for (const g of Object.values(GROUPS)) byType[g] = [];
-  for (const v of outVars()) (byType[GROUPS[v.group || v.type] || "Other"] ||= []).push(v);
-  for (const g of Object.keys(byType)) if (!byType[g].length) delete byType[g];
+  const levels = outLevels(), groups = varGroups();
+  const tplExp = L.tpl ? S.list.find((e) => e.expid === L.tpl) : null;
+  const anySupport = m.checkpoints.some((kk) => Object.keys(kk.support || {}).length);
+  const hasStore = !!o.store_by_ics?.[c.ics];
 
   $("#ln-form").innerHTML =
-    step(1, "Start from", "a blank form or the settings of an existing experiment", `
-      <div class="chips-sel">${choice("tpl", "", false, "Blank")}${exps.map((x) => choice("tpl", x, false, esc(x), false, S.list.find((e) => e.expid === x)?.description)).join("")}</div>
+    step(1, "Start from", "a blank form, or the settings of an experiment you already ran", `
+      <div class="from-grid">
+        ${choice("tpl", "", !L.tpl, `<span class="from-ico">${LI.blank}</span><span class="from-t"><b>Blank form</b><small>The default settings</small></span>`, false, "", "from")}
+        ${choice("pick", "", !!L.tpl, `<span class="from-ico">${LI.copy}</span><span class="from-t">${L.tpl
+          ? `<b>Settings of ${esc(L.tpl)}</b><small>${tplExp ? `${lnWhat(tplExp.conf)}${tplExp.description ? ` · ${esc(tplExp.description)}` : ""}` : "copied into the form"}</small>`
+          : `<b>Copy an experiment…</b><small>${S.list.length ? `Search the ${S.list.length} experiments and start from one of them` : "Start from an experiment you already ran"}</small>`}</span>
+          ${L.tpl ? `<span class="from-change">Change</span>` : ""}`, false, "", "from")}
+      </div>
       <div class="ln-row">
-        <label class="ln-field">Code branch <select data-k="branch">${L.branches.map((b) => `<option ${b === c.branch ? "selected" : ""}>${esc(b)}</option>`).join("")}</select></label>
-        <label class="ln-field grow">Description <input type="text" data-k="description" maxlength="200" value="${esc(c.description)}" placeholder="e.g. Aurora ensemble, ERA5, winter 1989"></label>
+        <label class="ln-field grow">Description <input type="text" data-k="description" maxlength="200" value="${esc(c.description)}" placeholder="e.g. Aurora ensemble, ERA5, winter 1989" aria-required="true">
+          <small class="note">One line that tells this experiment from the others: it is shown next to its id everywhere.</small></label>
+        <label class="ln-field">Code branch <select data-k="branch">${L.branches.map((b) => `<option ${b === c.branch ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>
+          <small class="note">of the AIUQ repository</small></label>
       </div>`)
-    + step(2, "Model", `models with a ${esc(o.platform)} configuration on <span class="mono">${esc(c.branch)}</span>`, `
+    + step(2, "Model", `with a ${esc(o.platform)} configuration on branch <span class="mono">${esc(c.branch)}</span>`, `
       <div class="choice-grid">${o.models.map((mm) => choice("model", mm.name, mm.name === c.model,
-        `<b>${esc(mm.label)}</b><small>${esc(mm.producer || "")} · up to ${mm.variables.length} variables · ${mm.levels.length} levels</small>${mm.on_platform ? "" : tag("no", `not on ${o.platform}`)}`, !mm.on_platform)).join("")}</div>
-      <div class="ln-sub">Checkpoint</div>
-      <div class="ck-list">${m.checkpoints.map((kk) => choice("checkpoint", kk.name, kk.name === c.checkpoint,
-        `<span class="mono">${esc(kk.name)}</span><span class="tags">${kk.ensemble ? tag("ens", "ensemble") : tag("det", "deterministic")}
-          ${o.checkpoints_checked ? (kk.present ? tag("ok", "on the HPC") : tag("no", "missing on the HPC")) : ""}
-          ${Object.entries(kk.support || {}).map(([ic, s]) => tag(SUP[s]?.[0] || "", `${(ICS_LABEL[ic] || [ic])[0]}: ${SUP[s]?.[1] || s}`)).join("")}</span>`,
-        o.checkpoints_checked && !kk.present)).join("")}</div>`)
-    + step(3, "Initial conditions & run type", "", `
+        `<span class="ch-top"><b>${esc(mm.label)}</b></span><small>${esc(PRODUCER[mm.producer] || mm.producer || "")}</small>
+         <small class="ch-facts">${mm.variables.length} variables · ${mm.levels.length} levels</small>${mm.on_platform ? "" : tag("no", `not on ${o.platform}`)}`,
+        !mm.on_platform, mm.on_platform ? "" : `${mm.label} has no job configuration for ${o.platform} on this branch`)).join("")}</div>
+      <div class="ln-sub"><span>Checkpoint</span><span class="cnt">${o.checkpoints_checked ? `checked on ${esc(o.platform)}` : `${m.checkpoints.length} in the support matrix`}</span></div>
+      <div class="ck-list">${m.checkpoints.map((kk) => { const missing = o.checkpoints_checked && !kk.present;
+        return choice("checkpoint", kk.name, kk.name === c.checkpoint,
+          `<span class="ck-name mono">${esc(kk.name)}</span>
+           <span class="tags">${kk.ensemble ? tag("ens", "ensemble") : tag("det", "deterministic")}${missing ? tag("no", "missing on the HPC") : ""}</span>
+           <span class="sup-list">${Object.entries(kk.support || {}).map(([ic, s]) => `<span class="sup ${SUP[s]?.[0] || ""}" title="${esc(icsName(ic))}: ${esc(SUP[s]?.[1] || s)}">${esc(icsName(ic))}</span>`).join("")}</span>`,
+          missing, missing ? "This checkpoint is not in the support folder on the HPC" : "", "ck"); }).join("")}</div>
+      ${anySupport ? `<div class="sup-legend note">Initial conditions each checkpoint works with: <span class="sup ok">supported</span><span class="sup wip">work in progress</span><span class="sup no">not supported</span></div>` : ""}`)
+    + step(3, "Initial conditions & run type", `where the simulations start from${k ? ` · support for <span class="mono">${esc(k.name)}</span>` : ""}`, `
       <div class="choice-grid">${o.ics.map((ic) => choice("ics", ic, ic === c.ics,
-        `<b>${esc((ICS_LABEL[ic] || [ic])[0])}</b><small>${esc((ICS_LABEL[ic] || ["", ""])[1])}</small>${icsSup(ic) ? tag(SUP[icsSup(ic)]?.[0], SUP[icsSup(ic)]?.[1]) : ""}`,
+        `<span class="ch-top"><b>${esc(icsName(ic))}</b></span><small>${esc((ICS_LABEL[ic] || ["", ""])[1])}</small>${icsSup(ic) ? tag(SUP[icsSup(ic)]?.[0], SUP[icsSup(ic)]?.[1]) : ""}`,
         icsSup(ic) === "no", icsSup(ic) === "no" ? `${k.name} does not support these initial conditions` : "")).join("")}</div>
       <div class="ln-row">
-        <div class="ln-field">Run type ${seg("run_type", [["hindcast", "Hindcast"], ["amip", "AMIP"]], c.run_type)}</div>
-        ${c.run_type === "amip" ? `<label class="ln-field">Forcing <select data-k="forcing">${o.forcings.map((f) => `<option ${f === c.forcing ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></label>` : ""}
-      </div>${!m.amip ? `<div class="note">AMIP runs are available with NeuralGCM only.</div>` : ""}`)
-    + step(4, "Ensemble & start dates", "", `
-      <div class="ln-row">
-        <div class="ln-field">Members <div class="range-row"><input type="range" min="1" max="50" data-k="members" value="${c.members}"><input type="number" min="1" max="100" data-k="members" value="${c.members}" style="width:70px"></div></div>
-        <div class="ln-field">Each forecast <div class="ln-inline"><input type="number" min="1" data-k="chunk_size" value="${c.chunk_size}" style="width:70px">
-          <select data-k="chunk_unit">${o.chunk_units.map((u) => `<option ${u === c.chunk_unit ? "selected" : ""}>${u}</option>`).join("")}</select> ×
-          <input type="number" min="1" data-k="num_chunks" value="${c.num_chunks}" style="width:60px"> chunk${c.num_chunks === 1 ? "" : "s"}</div>
-          <small class="note">${leadDays ? `${leadDays} days of forecast` : `${c.chunk_size * c.num_chunks} ${c.chunk_unit}s of forecast`}</small></div>
+        <div class="ln-field">Run type ${lnSeg("run_type", [["hindcast", "Hindcast"], ["amip", "AMIP", m.amip ? "" : "AMIP runs are available with NeuralGCM only"]], c.run_type)}
+          <small class="note">${c.run_type === "amip" ? "the ocean surface is prescribed from observations" : m.amip ? "a free forecast from the initial conditions" : "AMIP runs are available with NeuralGCM only"}</small></div>
+        ${c.run_type === "amip" ? `<label class="ln-field">Forcing <select data-k="forcing">${o.forcings.map((f) => `<option ${f === c.forcing ? "selected" : ""}>${esc(f)}</option>`).join("")}</select><small class="note">sea surface temperature and sea ice</small></label>` : ""}
+      </div>`)
+    + step(4, "Ensemble & start dates", "how many simulations, how long, and when they start", `
+      <div class="ln-cols">
+        <div class="ln-field">Members
+          <div class="stepper"><button type="button" data-k="mem" data-v="-1" aria-label="One member less">−</button><input type="number" min="1" max="100" data-k="members" value="${c.members}" aria-label="Members"><button type="button" data-k="mem" data-v="1" aria-label="One member more">+</button>
+            <input type="range" min="1" max="50" data-k="members" value="${c.members}" aria-label="Members" tabindex="-1"></div>
+          <small class="note">${k && !k.ensemble ? "this checkpoint is deterministic: its members would be identical" : "simulations for each start date"}</small></div>
+        <div class="ln-field">Each simulation
+          <div class="ln-inline"><input type="number" min="1" data-k="chunk_size" value="${c.chunk_size}" style="width:76px" aria-label="Chunk size">
+            <select data-k="chunk_unit" aria-label="Chunk unit">${o.chunk_units.map((u) => `<option value="${u}" ${u === c.chunk_unit ? "selected" : ""}>${u}s</option>`).join("")}</select><span>×</span>
+            <input type="number" min="1" data-k="num_chunks" value="${c.num_chunks}" style="width:64px" aria-label="Number of chunks"><span>chunks</span></div>
+          <small class="note" id="ln-lead">${leadText()}</small></div>
       </div>
-      <div class="ln-sub">Start dates</div>
-      ${seg("dateMode", [["single", "One date"], ["regular", "Regular dates"], ["list", "List"]], L.dateMode)}
-      <div class="ln-row" style="margin-top:10px">${
+      <div class="ln-sub"><span>Start dates</span></div>
+      ${lnSeg("dateMode", [["single", "One date"], ["regular", "Regular dates"], ["list", "List"]], L.dateMode)}
+      <div class="ln-row">${
         L.dateMode === "single" ? `<label class="ln-field">Date <input type="date" data-k="single" value="${c.dates[0] ? iso(c.dates[0]) : ""}"></label>`
         : L.dateMode === "regular" ? `<label class="ln-field">From <input type="date" data-k="reg.from" value="${L.reg.from}"></label>
             <label class="ln-field">To <input type="date" data-k="reg.to" value="${L.reg.to}"></label>
-            <label class="ln-field">Every <span class="ln-inline"><input type="number" min="1" data-k="reg.every" value="${L.reg.every}" style="width:70px"> days</span></label>`
-        : `<label class="ln-field grow">Dates <textarea data-k="list" rows="3" placeholder="19890101 19890201 … or 198901[01 11 21]">${esc(L.listText || compress(c.dates))}</textarea></label>`}</div>
-      <div class="note" id="ln-dates-info">${datesInfo}</div>`)
+            <label class="ln-field">Every <span class="ln-inline"><input type="number" min="1" data-k="reg.every" value="${L.reg.every}" style="width:76px"> days</span></label>`
+        : `<label class="ln-field grow">Dates <textarea data-k="list" rows="3" spellcheck="false" placeholder="19890101 19890201 …   or   198901[01 11 21]">${esc(L.listText || compress(c.dates))}</textarea>
+            <small class="note">YYYYMMDD or YYYY-MM-DD, separated by spaces; <span class="mono">198901[01 11 21]</span> is three dates of January 1989.</small></label>`}</div>
+      <div class="dates-info" id="ln-dates-info">${datesInfoHTML()}</div>`)
     + step(5, "Outputs", `what the simulations write · ${outVars().length} variables available with <span class="mono">${esc(c.checkpoint || "")}</span>`, `
-      ${Object.entries(byType).map(([t, vs]) => `<div class="ln-sub">${t}</div><div class="chips-sel">${vs.map((v) =>
-        `<button type="button" data-k="var" data-v="${esc(v.name)}" aria-pressed="${c.out_vars.includes(v.name)}" title="${esc(v.long)}${v.units ? ` [${esc(v.units)}]` : ""}${v.period ? ` · ${esc(v.period)}` : ""}">${esc(v.name)}<span class="sub">${esc(v.long.length > 22 ? v.long.slice(0, 21) + "…" : v.long)}</span></button>`).join("")}</div>`).join("")}
-      <div class="ln-sub">Pressure levels <label class="switch" style="display:inline-flex;margin-left:12px"><input type="checkbox" data-k="alllev" ${c.out_levs === "original" ? "checked" : ""}><span class="track"></span>all levels of the model</label></div>
-      ${c.out_levs === "original" ? `<div class="note">All ${levels.length} levels: ${levels.join(", ")} hPa.</div>`
+      ${groups.map(([t, vs], gi) => { const n = vs.filter((v) => c.out_vars.includes(v.name)).length;
+        return `<div class="ln-sub"><span>${esc(t)}</span><span class="cnt">${n} of ${vs.length}</span><span class="spacer"></span>
+          <button type="button" class="link" data-k="vargroup" data-v="all:${gi}" ${n === vs.length ? "disabled" : ""}>All</button><button type="button" class="link" data-k="vargroup" data-v="none:${gi}" ${n ? "" : "disabled"}>None</button></div>
+        <div class="var-grid">${vs.map((v) => `<button type="button" class="var" data-k="var" data-v="${esc(v.name)}" aria-pressed="${c.out_vars.includes(v.name)}" title="${esc(v.long)}${v.units ? ` [${esc(v.units)}]` : ""}${v.period ? ` · ${esc(v.period)}` : ""}"><b>${esc(v.name)}</b><span>${esc(v.long)}</span></button>`).join("")}</div>`; }).join("")}
+      <div class="ln-sub"><span>Pressure levels</span><span class="cnt">${c.out_levs === "original" ? `all ${levels.length}` : `${c.out_levs.length} of ${levels.length}`} · hPa</span><span class="spacer"></span>
+        <label class="switch"><input type="checkbox" data-k="alllev" ${c.out_levs === "original" ? "checked" : ""}><span class="track"></span>all the levels of the model</label></div>
+      ${c.out_levs === "original" ? `<div class="chips-sel lev-all">${levels.map((l) => `<span>${l}</span>`).join("")}</div>`
         : `<div class="chips-sel">${levels.map((l) => `<button type="button" data-k="lev" data-v="${l}" aria-pressed="${c.out_levs.includes(l)}">${l}</button>`).join("")}</div>`}
-      <div class="ln-row" style="margin-top:12px">
-        <div class="ln-field">Resolution ${seg("out_res", o.resolutions.map((r) => [r, r === "original" ? "native" : `${r}°`]), c.out_res)}</div>
-        <div class="ln-field">Frequency ${seg("out_freq", o.freqs.map((f) => [f, f === "original" ? "every step" : f]), c.out_freq)}</div>
+      <div class="ln-sub"><span>Grid and time</span></div>
+      <div class="ln-row" style="margin-top:0">
+        <div class="ln-field">Resolution ${lnSeg("out_res", o.resolutions.map((r) => [r, r === "original" ? "native" : `${r}°`]), c.out_res)}</div>
+        <div class="ln-field">Frequency ${lnSeg("out_freq", o.freqs.map((f) => [f, f === "original" ? "every step" : f]), c.out_freq)}</div>
       </div>
       ${compressionBlock()}
-      <div class="ln-row" style="margin-top:12px">
-        <label class="ln-field grow">Output store <input type="text" class="mono" data-k="output_store" value="${esc(c.output_store || "")}" placeholder="${esc(o.store_by_ics?.[c.ics] || "no output store on this branch")}" spellcheck="false"></label>
-      </div>
-      <div class="note">${o.store_by_ics?.[c.ics] ? `As soon as the simulations of a start date have finished, the STORE job of that date moves its outputs from the HPC to <span class="mono">&lt;output store&gt;/&lt;expid&gt;_&lt;time&gt;/outputs</span> on the Autosubmit host and removes them from the HPC; the ARCHIVE job moves the logs and the rest at the end. Choose the folder here, or leave it empty for the default of branch <span class="mono">${esc(c.branch)}</span> (shown in grey).` : `Branch <span class="mono">${esc(c.branch)}</span> has no ARCHIVE job: outputs stay on the HPC.`}</div>`);
+      <div class="ln-sub"><span>Output store</span>${hasStore ? info("As soon as the simulations of a start date have finished, the STORE job of that date moves its outputs from the HPC to <output store>/<expid>_<time>/outputs on the Autosubmit host and removes them from the HPC; the ARCHIVE job moves the logs and the rest at the end.") : ""}</div>
+      <label class="ln-field"><input type="text" class="mono" data-k="output_store" value="${esc(c.output_store || "")}" placeholder="${esc(o.store_by_ics?.[c.ics] || "no output store on this branch")}" spellcheck="false" aria-label="Output store">
+        <small class="note">${hasStore ? `Folder on the Autosubmit host where finished outputs are moved, one start date at a time. Leave it empty for the default of branch <span class="mono">${esc(c.branch)}</span> (shown in grey).` : `Branch <span class="mono">${esc(c.branch)}</span> has no ARCHIVE job: outputs stay on the HPC.`}</small></label>`);
 }
 
 function onFormClick(e) {
@@ -343,13 +482,24 @@ function onFormClick(e) {
   const v = b.dataset.v;
   const c = L.cfg;
   switch (k) {
-    case "tpl": if (v) useTemplate(v); else { c.description = ""; renderForm(); updatePreview(); } return;
+    case "tpl": if (L.tpl) resetForm(); return;
+    case "pick": openPicker(); return;
     case "model": c.model = v; c.checkpoint = null; fixCfg(); break;
     case "checkpoint": c.checkpoint = v; fixCfg(); break;
     case "ics": c.ics = v; fixCfg(); break;
     case "out_compression": c.out_compression = v || null; fixCfg(); break;
-    case "var": c.out_vars = c.out_vars.includes(v) ? c.out_vars.filter((x) => x !== v) : [...c.out_vars, v]; fixCfg(); break;
+    case "var": c.out_vars = c.out_vars.includes(v) ? c.out_vars.filter((x) => x !== v) : [...c.out_vars, v]; fixCmp(); break;
+    case "vargroup": {
+      const [what, gi] = v.split(":"), names = (varGroups()[+gi]?.[1] || []).map((x) => x.name);
+      c.out_vars = what === "all" ? [...new Set([...c.out_vars, ...names])] : c.out_vars.filter((x) => !names.includes(x));
+      fixCmp(); break;
+    }
     case "lev": { const l = +v; c.out_levs = c.out_levs.includes(l) ? c.out_levs.filter((x) => x !== l) : [...c.out_levs, l].sort((a, b2) => b2 - a); break; }
+    case "mem": {   // − and + next to the number: no need to rebuild the form
+      c.members = Math.max(1, Math.min(100, c.members + +v));
+      document.querySelectorAll('#ln-form input[data-k="members"]').forEach((x) => { x.value = c.members; });
+      updatePreview(); return;
+    }
     default: {
       const sk = b.closest(".seg[data-k]")?.dataset.k;
       if (!sk) return;
@@ -366,7 +516,7 @@ function onFormChange(e) {
   if (k === "branch") { c.branch = t.value; loadOptions(); return; }
   if (k === "forcing") c.forcing = t.value;
   if (k === "chunk_unit") c.chunk_unit = t.value;
-  if (k === "alllev") c.out_levs = t.checked ? "original" : [1000, 850, 500].filter((l) => model().levels.includes(l));
+  if (k === "alllev") c.out_levs = t.checked ? "original" : [1000, 850, 500].filter((l) => outLevels().includes(l));
   if (k === "single") c.dates = t.value ? [t.value.replace(/-/g, "")] : [];
   if (k.startsWith("cr.") && k.endsWith(".mode")) {   // a custom rule changes kind: start from a sensible value
     const name = k.slice(3, -5), base = cmpDefaultRule(name);
@@ -374,7 +524,7 @@ function onFormChange(e) {
       : t.value === "bits" ? { keepbits: cmpBits() } : { mode: "lossless" };
   }
   if (k.startsWith("cmp.") || (k.startsWith("cr.") && !k.endsWith(".mode"))) return;   // handled on input
-  if (["members", "chunk_size", "num_chunks", "reg.every", "reg.from", "reg.to"].includes(k)) return;  // handled on input
+  if (["members", "chunk_size", "num_chunks", "reg.every", "reg.from", "reg.to", "description", "output_store", "list"].includes(k)) return;  // handled on input
   renderForm(); updatePreview();
 }
 function onFormInput(e) {
@@ -394,33 +544,77 @@ function onFormInput(e) {
     updatePreview(); return;
   }
   if (k === "output_store") { c.output_store = t.value.trim() || null; updatePreview(); return; }
-  if (k === "members") { c.members = Math.max(1, Math.min(100, +t.value || 1)); document.querySelectorAll('[data-k="members"]').forEach((x) => { if (x !== t) x.value = c.members; }); updatePreview(); return; }
-  if (k === "chunk_size" || k === "num_chunks") { c[k] = Math.max(1, +t.value || 1); updatePreview(); return; }
+  if (k === "members") { c.members = Math.max(1, Math.min(100, +t.value || 1)); document.querySelectorAll('#ln-form input[data-k="members"]').forEach((x) => { if (x !== t) x.value = c.members; }); updatePreview(); return; }
+  if (k === "chunk_size" || k === "num_chunks") { c[k] = Math.max(1, +t.value || 1); if ($("#ln-lead")) $("#ln-lead").textContent = leadText(); updatePreview(); return; }
   if (k?.startsWith("reg.")) { L.reg[k.slice(4)] = t.value; syncDates(); updateDatesInfo(); updatePreview(); return; }
   if (k === "list") { L.listText = t.value; syncDates(); updateDatesInfo(); updatePreview(); }
 }
 function updateDatesInfo() {
-  const c = L.cfg, el = $("#ln-dates-info");
-  if (el) el.innerHTML = c.dates.length ? `<b>${c.dates.length}</b> start date${c.dates.length === 1 ? "" : "s"} · ${fmtDate(c.dates[0])}${c.dates.length > 1 ? ` → ${fmtDate(c.dates[c.dates.length - 1])}` : ""}` : `<span style="color:var(--st-failed)">no valid dates</span>`;
+  const el = $("#ln-dates-info");
+  if (el) el.innerHTML = datesInfoHTML();
+}
+
+// ------------------------------------------------------------------ copy an experiment (picker)
+function lnDialog(id) {   // dialogs live on <body>: an action keeps its window when the page behind it changes
+  let d = document.getElementById(id);
+  if (!d) { d = document.createElement("dialog"); d.id = id; document.body.append(d); }
+  return d;
+}
+const pickerItems = () => groupedExps(L.pk.q).flatMap((g) => g[2]);
+function drawPicker() {
+  const items = pickerItems(), list = $("#pk-list");
+  L.pk.i = Math.max(0, Math.min(items.length - 1, L.pk.i));
+  list.innerHTML = items.length ? items.map((e, i) => { const c = e.conf, nm = (c.members || []).length;
+    return `<button type="button" role="option" class="pk-row ${i === L.pk.i ? "cur" : ""}" data-exp="${e.expid}" aria-selected="${i === L.pk.i}">${ring(e)}
+      <span class="pk-main"><span class="pk-t"><b>${e.expid}</b><span>${lnWhat(c)}</span><span class="note">${nm ? plural(nm, "member") : ""}${c.first_date ? ` · ${expWhen(c)}` : ""}</span></span>
+        <span class="pk-d">${esc(e.description || "no description")}</span></span></button>`; }).join("")
+    : `<div class="empty">${S.list.length ? "No experiment matches this search." : "No experiments yet."}</div>`;
+  list.querySelector(".cur")?.scrollIntoView({ block: "nearest" });
+}
+function openPicker() {
+  const d = lnDialog("ln-pick");
+  if (!d.dataset.built) {
+    d.dataset.built = "1";
+    d.setAttribute("aria-label", "Copy the settings of an experiment");
+    d.innerHTML = `<div class="pk-head"><div class="side-search">${LI.search}<input type="search" id="pk-q" placeholder="Search by id, model, initial conditions, description…" aria-label="Search experiments" autocomplete="off" spellcheck="false"></div>
+        <button type="button" class="small ghost" data-act="close">Close</button></div>
+      <div class="pk-list" id="pk-list" role="listbox" aria-label="Experiments"></div>
+      <div class="pk-foot note"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> copy its settings into the form</span><span><kbd>Esc</kbd> close</span></div>`;
+    d.addEventListener("input", (e) => { if (e.target.id === "pk-q") { L.pk.q = e.target.value; L.pk.i = 0; drawPicker(); } });
+    d.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); L.pk.i += e.key === "ArrowDown" ? 1 : -1; drawPicker(); }
+      else if (e.key === "Enter") { e.preventDefault(); const x = pickerItems()[L.pk.i]; if (x) { d.close(); useTemplate(x.expid); } }
+    });
+    d.addEventListener("click", (e) => {
+      if (e.target === d || e.target.closest('[data-act="close"]')) { d.close(); return; }   // the backdrop, or Close
+      const row = e.target.closest(".pk-row");
+      if (row) { d.close(); useTemplate(row.dataset.exp); }
+    });
+  }
+  L.pk = { q: "", i: 0 };
+  $("#pk-q").value = "";
+  drawPicker();
+  d.showModal();
+  $("#pk-q").focus();
 }
 
 async function useTemplate(expid) {
   try {
     const t = await api(`/api/launcher/template/${encodeURIComponent(expid)}`);
-    $("#ln-banner").innerHTML = "";
+    if ($("#ln-banner")) $("#ln-banner").innerHTML = "";
     if (!L.branches.includes(t.branch)) {
-      $("#ln-banner").innerHTML = `<div class="finding f-warn" style="margin-bottom:14px">${ICONS.warn}<div>${esc(expid)} used the branch <span class="mono">${esc(t.branch)}</span>, which no longer exists: the form keeps <span class="mono">${esc(L.cfg.branch)}</span>. Check that the model options below still match.</div></div>`;
+      if ($("#ln-banner")) $("#ln-banner").innerHTML = `<div class="finding f-warn" style="margin-bottom:14px">${ICONS.warn}<div>${esc(expid)} used the branch <span class="mono">${esc(t.branch)}</span>, which no longer exists: the form keeps <span class="mono">${esc(L.cfg.branch)}</span>. Check that the model options below still match.</div></div>`;
       t.branch = L.cfg.branch;
-    } else {
-      $("#ln-banner").innerHTML = `<div class="finding f-info" style="margin-bottom:14px">${ICONS.info}<div>Form filled with the settings of <b>${esc(expid)}</b>. Change what you need, then create.</div></div>`;
     }
     const branchChanged = t.branch !== L.cfg.branch;
     Object.assign(L.cfg, t);
+    L.tpl = expid;
     L.dateMode = t.dates.length === 1 ? "single" : "list";
     L.listText = compress(t.dates);
-    if (branchChanged && L.branches.includes(t.branch)) await loadOptions();
-    else { fixCfg(); renderForm(); updatePreview(); }
     if (L.view !== "new") setLauncherView("new");
+    if (branchChanged && L.branches.includes(t.branch)) await loadOptions();
+    else if (L.opts) { fixCfg(); renderForm(); updatePreview(); }
+    toast(`Form filled with the settings of ${expid}: change what you need, then create`);
   } catch (e) { toast(`Cannot read ${expid}: ${e.message}`, true); }
 }
 
@@ -428,102 +622,200 @@ async function useTemplate(expid) {
 let previewTimer = null;
 function updatePreview() {
   clearTimeout(previewTimer);
+  saveDraft();
+  $("#ln-side")?.classList.add("stale");
   previewTimer = setTimeout(async () => {
     try { L.preview = await lapi("/api/launcher/preview", L.cfg); } catch (e) { L.preview = { ok: false, errors: [e.message], warnings: [] }; }
     renderSide();
   }, 250);
 }
 
+// Which step a message of the server is about, and the field to go to (first match wins).
+const ISSUE_WHERE = [
+  [/output store/i, 5, '[data-k="output_store"]'],
+  [/compress|significant bits|Chunks must|Per-variable/i, 5, '[data-k="out_compression"].on'],
+  [/description/i, 1, '[data-k="description"]'],
+  [/job configuration|Choose a model/i, 2, '[data-k="model"].on'],
+  [/^Checkpoint|Choose a checkpoint/i, 2, '[data-k="checkpoint"].on'],
+  [/is deterministic|Members|simulation jobs/i, 4, 'input[type=number][data-k="members"]'],
+  [/start date|ERA5 starts|IFS-FESOM|round-trip/i, 4, '[data-k="single"], [data-k="reg.from"], [data-k="list"]'],
+  [/Chunk/i, 4, '[data-k="chunk_size"]'],
+  [/initial conditions|work in progress|support information|AMIP|Run type|forcing/i, 3, '[data-k="ics"].on'],
+  [/output variable|does not produce/i, 5, '[data-k="var"]'],
+  [/level/i, 5, '[data-k="lev"], [data-k="alllev"]'],
+  [/resolution|frequency/i, 5, '.seg[data-k="out_res"] button'],
+];
+function issueWhere(text) {
+  for (const [re, n, sel] of ISSUE_WHERE) if (re.test(text)) return { n, sel };
+  return { n: 0, sel: "" };
+}
+function gotoStep(n, sel) {
+  const sec = document.getElementById(`ln-s${n}`);
+  if (!sec) return;
+  const target = (sel && sec.querySelector(sel)) || sec;
+  if (target === sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  else {
+    (target.closest(".ln-field, .choice-grid, .var-grid, .chips-sel, .ck-list") || target).scrollIntoView({ behavior: "smooth", block: "center" });
+    target.focus({ preventScroll: true });
+  }
+  sec.classList.remove("flash"); void sec.offsetWidth; sec.classList.add("flash");
+}
+function markSteps() {   // the number of a step turns red where the server found an error
+  const bad = new Set(L.issues.filter((x) => x.err).map((x) => x.n));
+  document.querySelectorAll("#ln-form .step-n").forEach((el) => el.classList.toggle("bad", bad.has(+el.dataset.step)));
+}
+function markSpy() {
+  document.querySelectorAll("#ln-side .ln-recap li").forEach((li, i) => li.classList.toggle("cur", i + 1 === L.spy));
+}
+let spyRaf = 0;
+addEventListener("scroll", () => {
+  if (spyRaf || S.app !== "launcher" || L.view !== "new") return;
+  spyRaf = requestAnimationFrame(() => {
+    spyRaf = 0;
+    let cur = 1;
+    for (let n = 1; n <= 5; n++) { const el = document.getElementById(`ln-s${n}`); if (el && el.getBoundingClientRect().top <= innerHeight * 0.4) cur = n; }
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = 5;   // at the end of the page the last step is the one in view
+    if (cur !== L.spy) { L.spy = cur; markSpy(); }
+  });
+}, { passive: true });
+
 function renderSide() {
   const p = L.preview, c = L.cfg, m = model(), side = $("#ln-side");
   if (!p || !m || !side) return;   // no side panel: the user left the Launcher while the preview was computed
-  const est = p.estimate;
-  const levs = c.out_levs === "original" ? "all levels" : `${c.out_levs.join(", ")} hPa`;
+  side.classList.remove("stale");
+  const est = p.estimate, sm = p.summary;
+  const levs = c.out_levs === "original" ? "all levels" : c.out_levs.length ? `${c.out_levs.join(", ")} hPa` : "no levels";
   const lead = c.chunk_size * c.num_chunks;
+  L.issues = [...(p.errors || []).map((t) => ({ t, err: true, ...issueWhere(t) })), ...(p.warnings || []).map((t) => ({ t, err: false, ...issueWhere(t) }))];
+  const errs = L.issues.filter((x) => x.err);
+  const badSteps = new Set(errs.map((x) => x.n)), warnSteps = new Set(L.issues.filter((x) => !x.err).map((x) => x.n));
   const recap = [
-    ["Start from", `branch ${c.branch}${c.description ? ` · ${c.description}` : " · no description yet"}`, !c.description.trim()],
-    ["Model", `${m.label} · ${c.checkpoint || "no checkpoint"}`, !c.checkpoint],
-    ["Initial conditions", `${(ICS_LABEL[c.ics] || [c.ics])[0]} · ${c.run_type === "amip" ? `AMIP, ${c.forcing}` : "hindcast"}`, false],
-    ["Ensemble", `${c.members} member${c.members === 1 ? "" : "s"} × ${c.dates.length} start date${c.dates.length === 1 ? "" : "s"} · ${lead} ${c.chunk_unit}${lead === 1 ? "" : "s"}`, !c.dates.length],
-    ["Outputs", `${c.out_vars.join(", ") || "no variables"} · ${levs} · ${c.out_res === "original" ? "native" : c.out_res + "°"} · ${c.out_freq === "original" ? "every step" : c.out_freq}${p.compression?.preset ? ` · ${p.compression.preset} compression` : ""}`, !c.out_vars.length],
+    `${c.description.trim() || "no description yet"} · branch ${c.branch}${L.tpl ? ` · from ${L.tpl}` : ""}`,
+    `${m.label} · ${c.checkpoint || "no checkpoint"}`,
+    `${icsName(c.ics)} · ${c.run_type === "amip" ? `AMIP, ${c.forcing}` : "hindcast"}`,
+    `${c.members} member${c.members === 1 ? "" : "s"} × ${c.dates.length} start date${c.dates.length === 1 ? "" : "s"} · ${lead} ${c.chunk_unit}${lead === 1 ? "" : "s"}`,
+    `${c.out_vars.join(", ") || "no variables"} · ${levs} · ${c.out_res === "original" ? "native" : c.out_res + "°"} · ${c.out_freq === "original" ? "every step" : c.out_freq}${p.compression?.preset ? ` · ${p.compression.preset}` : ""}`,
   ];
   const size = p.compression?.preset ? p.compression.sizes?.[p.compression.preset] : null;
+  const raw = p.compression?.sizes?.none;
   const openKeys = new Set([...side.querySelectorAll("details[open]")].map((d) => d.dataset.k));
+  const stat = (v, label, title = "") => `<div class="st" ${title ? `title="${esc(title)}"` : ""}><b>${v}</b><span>${label}</span></div>`;
+  const issue = (x) => (x.n
+    ? `<button type="button" class="finding ${x.err ? "f-err" : "f-warn"}" data-goto="${x.n}" data-sel="${esc(x.sel)}" title="Go to step ${x.n}: ${STEP_NAMES[x.n - 1]}">${ICONS.warn}<span>${esc(x.t)}</span><span class="go">Step ${x.n}</span></button>`
+    : `<div class="finding ${x.err ? "f-err" : "f-warn"}">${ICONS.warn}<span>${esc(x.t)}</span></div>`);
   side.innerHTML = `
     <div class="ln-summary">
-      <div class="note">New experiment</div>
-      <div class="ln-what">${esc(m.label)} · ${esc((ICS_LABEL[c.ics] || [c.ics])[0])}</div>
-      <div class="note mono">${esc(c.checkpoint || "")}</div>
-      ${p.summary ? `<div class="ln-big"><b>${p.summary.sims}</b> simulation${p.summary.sims === 1 ? "" : "s"}</div>
-        <div class="note">${p.summary.n_dates} start date${p.summary.n_dates === 1 ? "" : "s"} × ${p.summary.members} member${p.summary.members === 1 ? "" : "s"} × ${p.summary.num_chunks} chunk${p.summary.num_chunks === 1 ? "" : "s"} of ${p.summary.chunk_size} ${p.summary.chunk_unit}${p.summary.chunk_size === 1 ? "" : "s"}</div>` : ""}
-      <ol class="ln-recap">${recap.map(([k, v, bad], i) => `<li class="${bad ? "bad" : ""}"><a href="#ln-s${i + 1}" data-scroll="ln-s${i + 1}" title="${esc(v)}"><span class="n">${i + 1}</span><span class="k">${k}</span><span class="v">${esc(v)}</span></a></li>`).join("")}</ol>
-      ${est ? `<div class="ln-est"><div><span class="note">GPU time</span><b>~${fmtDur(est.gpu_s)}</b></div><div><span class="note">Prepare ICs</span><b>~${fmtDur(est.prep_s)}</b></div>
-        <div><span class="note">Wall time (${est.gpus} GPUs free)</span><b>~${fmtDur(est.wall_s)}</b></div></div>
-        <div class="note">Estimate based on ${esc(est.based_on.join(", ") || "—")}. Queue waits are not included.</div>` : `<div class="note">No finished experiment with this model yet, so no time estimate.</div>`}
-      ${size ? `<div class="ln-est"><div><span class="note">Outputs (${esc(p.compression.preset)})</span><b>~${fmtBytes(size)}</b></div>${p.compression.sizes.none && p.compression.preset !== "none" ? `<div><span class="note">Not compressed</span><b>~${fmtBytes(p.compression.sizes.none)}</b></div>` : ""}</div>` : ""}
-      ${(p.errors || []).map((x) => `<div class="finding f-err">${ICONS.warn}<div>${esc(x)}</div></div>`).join("")}
-      ${(p.warnings || []).map((x) => `<div class="finding f-warn">${ICONS.warn}<div>${esc(x)}</div></div>`).join("")}
-      <div class="ln-cta"><button type="button" class="primary ln-create" data-act="create" ${p.ok ? "" : "disabled"}>Create experiment</button>
+      <div class="sm-head"><div class="sm-title"><span class="eyebrow2">New experiment</span>
+          <div class="ln-what">${esc(m.label)} · ${esc(icsName(c.ics))}</div><div class="note mono sm-ck">${esc(c.checkpoint || "")}</div></div>
+        <button type="button" class="small ghost btn-ico" data-act="reset" title="Put every setting back to its default">${LI.reset}Reset</button></div>
+      <div class="ln-stats">
+        ${stat(sm ? sm.sims.toLocaleString() : "—", `simulation${sm?.sims === 1 ? "" : "s"}`, sm ? `${sm.n_dates} start date${sm.n_dates === 1 ? "" : "s"} × ${sm.members} member${sm.members === 1 ? "" : "s"} × ${sm.num_chunks} chunk${sm.num_chunks === 1 ? "" : "s"}` : "")}
+        ${stat(est ? `~${fmtEst(est.wall_s)}` : "—", est ? `wall time · ${est.gpus} GPU${est.gpus === 1 ? "" : "s"} free` : "wall time", est ? "Queue waits are not included" : "No finished experiment with this model yet, so no time estimate")}
+        ${stat(est ? `~${fmtEst(est.gpu_s)}` : "—", "GPU time", est ? `plus about ${fmtEst(est.prep_s)} to prepare the initial conditions` : "")}
+        ${stat(size ? `~${fmtBytes(size)}` : "—", p.compression?.preset ? `outputs · ${esc(p.compression.preset)}` : "outputs", raw && p.compression.preset !== "none" ? `about ${fmtBytes(raw)} without compression` : "")}
+      </div>
+      <div class="note sm-note">${est
+        ? `Times from <span class="dotted" title="${esc(est.based_on.join(", "))}">${plural(est.based_on.length, "finished experiment")}</span> with this model, queue waits not included; preparing the initial conditions adds about ${fmtEst(est.prep_s)}.`
+        : "No finished experiment with this model yet, so no time estimate."}</div>
+      <ol class="ln-recap">${recap.map((v, i) => { const n = i + 1, st = badSteps.has(n) ? "bad" : warnSteps.has(n) ? "warn" : "ok";
+        return `<li class="${st} ${n === L.spy ? "cur" : ""}"><a href="#ln-s${n}" data-goto="${n}" title="${esc(v)}"><span class="n">${st === "ok" ? LI.check : LI.bang}</span><span class="k">${STEP_NAMES[i]}</span><span class="v">${esc(v)}</span></a></li>`; }).join("")}</ol>
+      ${L.issues.length ? `<div class="ln-issues">${L.issues.map(issue).join("")}</div>` : ""}
+      <div class="ln-cta"><button type="button" class="primary ln-create" data-act="create" ${p.ok ? "" : "disabled"}>${p.ok ? "Create experiment" : `${plural(errs.length, "thing")} to fix before creating`}</button>
         <div class="note" style="text-align:center">Registers it in Autosubmit and builds the workflow. It does not start the run.</div></div>
     </div>
     ${p.yaml ? `<details data-k="yaml" ${openKeys.has("yaml") ? "open" : ""}><summary>conf/main.yml that will be written</summary><pre class="log">${esc(p.yaml)}</pre></details>
       <details data-k="cmd" ${openKeys.has("cmd") ? "open" : ""}><summary>Commands that will run</summary><pre class="log">${esc(p.commands.join("\n"))}</pre></details>` : ""}`;
+  // on narrow screens the summary is below the form: keep the outcome and the action at hand
+  setHTML($("#ln-bar"), `<div class="lb-main"><b>${sm ? `${sm.sims.toLocaleString()} simulation${sm.sims === 1 ? "" : "s"}` : esc(m.label)}</b>
+      <span class="note">${[est ? `~${fmtEst(est.wall_s)}` : "", size ? `~${fmtBytes(size)}` : ""].filter(Boolean).join(" · ") || esc(icsName(c.ics))}</span></div>
+    ${p.ok ? `<button type="button" class="primary" data-act="create">Create experiment</button>`
+      : `<button type="button" class="danger-ghost" data-goto="${errs[0]?.n || 1}" data-sel="${esc(errs[0]?.sel || "")}">${plural(errs.length, "thing")} to fix</button>`}`);
+  markSteps();
+  updateSizes();
 }
 
+function askCreate() {
+  const p = L.preview, c = L.cfg, est = p.estimate, size = p.compression?.sizes?.[p.compression?.preset];
+  confirmDialog({
+    title: "Create this experiment?", icon: LI.plus,
+    body: `<dl class="dlg-facts"><dt>Description</dt><dd>${esc(c.description)}</dd>
+        <dt>Model</dt><dd>${esc(model().label)} · <span class="mono">${esc(c.checkpoint)}</span></dd>
+        <dt>Initial conditions</dt><dd>${esc(icsName(c.ics))} · ${c.run_type === "amip" ? `AMIP, ${esc(c.forcing)}` : "hindcast"}</dd>
+        <dt>Simulations</dt><dd><b>${p.summary.sims.toLocaleString()}</b> · ${plural(p.summary.n_dates, "start date")} × ${plural(p.summary.members, "member")}</dd>
+        ${est ? `<dt>Estimated time</dt><dd>~${fmtEst(est.wall_s)} with ${plural(est.gpus, "GPU")} free</dd>` : ""}
+        ${size ? `<dt>Outputs</dt><dd>~${fmtBytes(size)} · ${esc(p.compression.preset)}</dd>` : ""}</dl>
+      <p class="note">This runs <span class="mono">autosubmit expid</span>, writes <span class="mono">conf/main.yml</span> and runs <span class="mono">autosubmit create</span> on this host. Nothing is submitted to the HPC yet.</p>`,
+    ok: "Create experiment", onOk: async () => startTask(await lapi("/api/launcher/create", L.cfg)),
+  });
+}
 function onSideClick(e) {
-  const sc = e.target.closest("a[data-scroll]");
-  if (sc) { e.preventDefault(); document.getElementById(sc.dataset.scroll)?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  const go = e.target.closest("[data-goto]");
+  if (go) { e.preventDefault(); gotoStep(+go.dataset.goto, go.dataset.sel); return; }
   const b = e.target.closest("button[data-act]");
-  if (b?.dataset.act === "create" && L.preview?.ok) {
-    confirmDialog({
-      title: "Create this experiment?",
-      body: `<p>${esc(model().label)} · ${esc(L.cfg.checkpoint)} · ${esc(L.cfg.ics.toUpperCase())} · <b>${L.preview.summary.sims} simulations</b>.</p>
-        <p class="note">This runs <span class="mono">autosubmit expid</span>, writes <span class="mono">conf/main.yml</span> and runs <span class="mono">autosubmit create</span> on this host. Nothing is submitted to the HPC yet.</p>`,
-      ok: "Create", onOk: async () => startTask(await lapi("/api/launcher/create", L.cfg)),
-    });
-  }
+  if (b?.dataset.act === "reset") { resetForm(); return; }
+  if (b?.dataset.act === "create" && L.preview?.ok) askCreate();
 }
 
 // ------------------------------------------------------------------ experiments & runs
+const STATE_CHIPS = [["all", "All"], ["running", "Running"], ["failed", "Needs attention"], ["stopped", "Not finished"], ["done", "Completed"]];
+function renderChips(n) {
+  const by = Object.fromEntries(groupedExps(L.q).map((g) => [g[0], g[2].length]));
+  const total = Object.values(by).reduce((a, b) => a + b, 0);
+  setHTML($(`#ln-chips${n}`), STATE_CHIPS.map(([k, t]) => { const cnt = k === "all" ? total : by[k] || 0;
+    return `<button type="button" class="st-${k}" data-state="${k}" aria-pressed="${k === L.state}" ${cnt || k === L.state || k === "all" ? "" : "disabled"}>${k === "all" ? "" : "<i></i>"}${t}<span>${cnt}</span></button>`; }).join(""));
+}
+function expRow(e, actions) {
+  const c = e.conf, s = e.summary, nm = (c.members || []).length, lead = (c.chunk_size || 0) * (c.num_chunks || 0);
+  const facts = [nm ? plural(nm, "member") : "", c.first_date ? expWhen(c) : "", lead ? `${lead} ${c.chunk_unit}${lead === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
+  return `<li class="xr">${ring(e)}
+    <div class="xr-main"><div class="xr-t"><a href="?exp=${e.expid}" data-open="${e.expid}" title="Open ${e.expid} in the Monitor"><b>${e.expid}</b></a><span class="xr-what">${lnWhat(c)}</span><span class="xr-facts">${facts}</span></div>
+      <div class="xr-d" title="${esc(e.description || "")}">${esc(e.description || "no description")}</div></div>
+    <div class="xr-prog">${s.total ? `${miniBar(e.counts, s.total)}<span class="note"><b>${Math.floor(s.pct)}%</b> · ${statusLine(e)}</span>` : `<span class="note">no workflow yet</span>`}</div>
+    <div class="xr-act">${actions}</div></li>`;
+}
+function expListHTML(actions) {
+  if (!S.meta) return `<div class="xl-skel">${'<div class="skeleton"></div>'.repeat(6)}</div>`;
+  const groups = lnGroups();
+  if (!groups.length) return `<div class="empty">${!S.list.length ? "No experiments yet. Create the first one in New experiment." : L.q.trim() ? `No experiment matches “${esc(L.q.trim())}”${L.state !== "all" ? " in this state" : ""}.` : "No experiment in this state."}</div>`;
+  return groups.map(([k, t, es]) => `<div class="xg-h st-${k}"><i></i>${t}<span>${es.length}</span></div><ul class="xl">${es.map((e) => expRow(e, actions(e))).join("")}</ul>`).join("");
+}
+
 function renderExpList() {
   const el = $("#ln-exp-list");
   if (!el) return;
-  const list = lnList();
-  setHTML($("#ln-count1"), L.q.trim() ? `${list.length} of ${S.list.length} experiments` : `${S.list.length} experiments`);
-  setHTML(el, !S.meta ? `<div class="skeleton block"></div>` : !list.length ? `<div class="empty">${S.list.length ? "No experiment matches this filter." : "No experiments yet."}</div>`
-    : `<div class="tbl-wrap"><table><thead><tr><th>Experiment</th><th>Model · ICS</th><th>Description</th><th>Progress</th><th>State</th><th></th></tr></thead><tbody>
-    ${list.map((e) => `<tr><td><span style="display:inline-flex;align-items:center;gap:9px">${ring(e)}<b>${e.expid}</b></span></td><td>${what(e.conf)}</td><td class="note wrap">${esc(e.description || "")}</td>
-      <td style="min-width:130px">${miniBar(e.counts, e.summary.total)}<span class="note">${e.summary.pct.toFixed(0)}% · ${statusLine(e)}</span></td>
-      <td>${stateBadge(e)}</td>
-      <td class="ln-actions">${e.active
-        ? `<button type="button" class="small danger-ghost" data-act="stop" data-exp="${e.expid}">Stop…</button>`
-        : e.summary.total && e.summary.completed === e.summary.total ? ""
-          : `<button type="button" class="small primary" data-act="run" data-exp="${e.expid}" ${e.summary.total ? "" : "disabled title=\"no workflow yet\""}>${e.summary.completed ? "Resume…" : "Launch…"}</button>`}
-        <button type="button" class="small ghost" data-act="tpl" data-exp="${e.expid}" title="Fill the form with this experiment's settings">Use as template</button>
-        <button type="button" class="small ghost" data-act="open" data-exp="${e.expid}">Monitor →</button></td></tr>`).join("")}
-    </tbody></table></div>`);
+  renderChips(1);
+  setHTML(el, expListHTML((e) => { const s = e.summary;
+    return `${e.active ? `<button type="button" class="small danger-ghost btn-ico" data-act="stop" data-exp="${e.expid}">${LI.stop}Stop…</button>`
+        : s.total && s.completed === s.total ? ""
+          : `<button type="button" class="small primary btn-ico" data-act="run" data-exp="${e.expid}" ${s.total ? "" : 'disabled title="No workflow yet"'}>${LI.play}${s.completed ? "Resume…" : "Launch…"}</button>`}
+      <button type="button" class="small ghost btn-ico" data-act="tpl" data-exp="${e.expid}" title="Fill the New experiment form with the settings of ${e.expid}">${LI.copy}Reuse</button>
+      <button type="button" class="small ghost icon" data-act="open" data-exp="${e.expid}" title="Open ${e.expid} in the Monitor" aria-label="Open ${e.expid} in the Monitor">${LI.ext}</button>`; }));
 }
 
+function openInMonitor(x) { switchApp("monitor"); selectExp(x); }
 function onExpClick(e) {
+  const a = e.target.closest("a[data-open]");
+  if (a) { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openInMonitor(a.dataset.open); return; }
   const b = e.target.closest("button[data-act]");
   if (!b) return;
   const x = b.dataset.exp, ex = S.list.find((q) => q.expid === x);
-  if (b.dataset.act === "open") { switchApp("monitor"); selectExp(x); return; }
+  if (b.dataset.act === "open") { openInMonitor(x); return; }
   if (b.dataset.act === "tpl") { useTemplate(x); return; }
   if (b.dataset.act === "run") {
     const left = ex.summary.total - ex.summary.completed;
     confirmDialog({
-      title: `Launch ${x}?`,
-      body: `<p>${what(ex.conf)} · ${left} of ${ex.summary.total} jobs still to do${ex.summary.failed ? ` · <b>${ex.summary.failed} failed</b> (Autosubmit will retry them only if you reset them)` : ""}.</p>
+      title: `${ex.summary.completed ? "Resume" : "Launch"} ${x}?`, icon: LI.play,
+      body: `<dl class="dlg-facts"><dt>Experiment</dt><dd>${lnWhat(ex.conf)}${ex.description ? ` · ${esc(ex.description)}` : ""}</dd>
+          <dt>Jobs</dt><dd><b>${left}</b> of ${ex.summary.total} still to do${ex.summary.failed ? ` · <b class="bad">${ex.summary.failed} failed</b> (Autosubmit retries them only if you reset them)` : ""}</dd></dl>
         <p class="note">Runs <span class="mono">autosubmit run ${x}</span> in its own systemd user unit on this host; output goes to <span class="mono">~/autosubmit/${x}_run.out</span>. Jobs will be submitted to the HPC.</p>`,
-      ok: "Launch", onOk: async () => startTask(await lapi(`/api/launcher/run/${x}`)),
+      ok: ex.summary.completed ? "Resume" : "Launch", onOk: async () => startTask(await lapi(`/api/launcher/run/${x}`)),
     });
   }
   if (b.dataset.act === "stop") {
     confirmDialog({
-      title: `Stop ${x}?`,
+      title: `Stop ${x}?`, icon: LI.stop,
       body: `<p>Runs <span class="mono">autosubmit stop ${x}</span>: Autosubmit finishes its current loop and exits. Jobs already submitted keep running on the HPC unless you also cancel them.</p>
-        <label class="switch"><input type="checkbox" id="dlg-cancel"><span class="track"></span><span>Also cancel queued and running jobs<span class="hint">autosubmit stop -c</span></span></label>`,
+        <label class="switch dlg-switch"><input type="checkbox" id="dlg-cancel"><span class="track"></span><span>Also cancel queued and running jobs<span class="hint">autosubmit stop -c</span></span></label>`,
       ok: "Stop", danger: true,
       onOk: async () => startTask(await lapi(`/api/launcher/stop/${x}?cancel=${$("#dlg-cancel").checked}`)),
     });
@@ -531,95 +823,127 @@ function onExpClick(e) {
 }
 
 // ------------------------------------------------------------------ dialogs & tasks
-function confirmDialog({ title, body, ok, onOk, danger }) {
-  const d = $("#ln-dialog");
-  d.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3>${body}<div class="dlg-err" id="dlg-err"></div>
+function confirmDialog({ title, body, ok, onOk, danger, icon }) {
+  const d = lnDialog("ln-dialog");
+  d.oncancel = null;
+  d.innerHTML = `<form method="dialog"><div class="dlg-head"><span class="dlg-ico ${danger ? "bad" : ""}">${icon || LI.check}</span><h3>${esc(title)}</h3></div>${body}<div class="dlg-err" id="dlg-err"></div>
     <div class="dlg-actions"><button value="cancel" type="submit">Cancel</button><button type="button" id="dlg-ok" class="${danger ? "danger" : "primary"}">${esc(ok)}</button></div></form>`;
-  d.showModal();
+  if (!d.open) d.showModal();
+  $("#dlg-ok").focus();
   $("#dlg-ok").onclick = async () => {
     $("#dlg-ok").disabled = true;
-    try { await onOk(); } catch (e) { $("#dlg-err").textContent = e.message; $("#dlg-ok").disabled = false; }
+    try { await onOk(); } catch (e) { $("#dlg-err").textContent = e.message; if ($("#dlg-ok")) $("#dlg-ok").disabled = false; }
   };
 }
 
+const taskTitle = (t) => ({ create: `Creating the experiment${t.expid ? ` · ${t.expid}` : ""}`, run: `Launching ${t.expid}`, stop: `Stopping ${t.expid}`,
+  delete: `Deleting ${t.expid}`, cleanup: `Cleaning up the folders of ${t.expid}` }[t.kind] || t.kind);
+const taskDone = (t) => ({ create: `${t.expid || "Experiment"} created`, run: `${t.expid} launched`, stop: `${t.expid} stopped`,
+  delete: `${t.expid} deleted`, cleanup: `Folders of ${t.expid} cleaned up` }[t.kind] || t.kind);
+
 function startTask(t) {
-  L.task = t;
+  L.task = t; L.taskHidden = false;
   showTask();
+  renderTabs();
   clearInterval(L.poll);
+  if (t.status !== "running") return;
   L.poll = setInterval(async () => {
     try { L.task = await api(`/api/launcher/tasks/${L.task.id}`); } catch { return; }
     showTask();
-    if (L.task.status !== "running") { clearInterval(L.poll); load(); renderTasks(); renderDeleteList(); }
+    if (L.task.status !== "running") {
+      clearInterval(L.poll);
+      if (L.taskHidden) toast(L.task.status === "done" ? taskDone(L.task) : `${taskTitle(L.task)}: failed (see Activity in the Launcher)`, L.task.status !== "done");
+      load(); renderTasks(); renderDeleteList(); renderTabs();
+    }
   }, 1000);
+}
+async function openTask(id) {   // from Activity: the steps and the output of an action, live if it is still running
+  try { startTask(await api(`/api/launcher/tasks/${id}`)); } catch (e) { toast(`Cannot read this action: ${e.message}`, true); }
 }
 
 function showTask() {
-  const t = L.task, d = $("#ln-dialog");
-  const title = { create: "Creating the experiment", run: `Launching ${t.expid}`, stop: `Stopping ${t.expid}`,
-    delete: `Deleting ${t.expid}`, cleanup: `Cleaning up the HPC folder of ${t.expid}` }[t.kind];
-  const icon = (s) => (s === "done" ? "✓" : s === "failed" ? "✕" : "…");
-  const done = t.status === "done", failed = t.status === "failed";
-  d.innerHTML = `<div><h3>${esc(title)}${t.expid && t.kind === "create" ? ` · ${esc(t.expid)}` : ""}</h3>
-    <ol class="steps">${t.steps.map((s) => `<li class="${s.state}"><span>${icon(s.state)}</span>${esc(s.name)}</li>`).join("")}</ol>
-    <pre class="log" id="task-log">${esc(t.lines.join("\n"))}</pre>
+  const t = L.task, d = lnDialog("ln-dialog");
+  syncPill();
+  if (L.taskHidden) return;   // hidden by the user: it keeps running; the pill and Activity bring it back
+  const done = t.status === "done", failed = t.status === "failed", running = t.status === "running";
+  const mark = (s) => (s === "done" ? LI.check : s === "failed" ? LI.cross : '<span class="spinner"></span>');
+  const old = $("#task-log"), stick = !old || old.scrollHeight - old.scrollTop - old.clientHeight < 24, top = old?.scrollTop || 0;
+  d.innerHTML = `<div class="task"><div class="dlg-head"><span class="dlg-ico ${failed ? "bad" : done ? "ok" : "run"}">${running ? '<span class="spinner"></span>' : failed ? LI.cross : LI.check}</span>
+      <div><h3>${esc(done ? taskDone(t) : taskTitle(t))}</h3><div class="note">${failed ? "Failed" : done ? "Done" : "Running"} · started at ${fmtTime(t.started, false)} · ${fmtDur((t.finished || Date.now() / 1000) - t.started)}</div></div></div>
+    <ol class="steps">${t.steps.map((s) => `<li class="${s.state}"><span>${mark(s.state)}</span>${esc(s.name)}</li>`).join("")}</ol>
+    <pre class="log" id="task-log" tabindex="0" aria-label="Output of the commands">${esc(t.lines.join("\n"))}</pre>
     ${failed ? `<div class="dlg-err">${esc(t.error)}</div>` : ""}
     <div class="dlg-actions">
-      ${done && t.kind === "create" ? `<button type="button" class="primary" id="t-launch">Launch ${esc(t.expid)} now</button><button type="button" id="t-open">Open in monitor</button>` : ""}
-      ${done && (t.kind === "run" || t.kind === "stop") ? `<button type="button" id="t-open">Open in monitor</button>` : ""}
-      <button type="button" id="t-close">${t.status === "running" ? "Hide (keeps running)" : "Close"}</button></div></div>`;
+      ${done && t.kind === "create" ? `<button type="button" id="t-open">Open in the Monitor</button><button type="button" class="primary btn-ico" id="t-launch">${LI.play}Launch ${esc(t.expid)} now</button>` : ""}
+      ${done && (t.kind === "run" || t.kind === "stop") ? `<button type="button" id="t-open">Open in the Monitor</button>` : ""}
+      <button type="button" id="t-close">${running ? "Hide (keeps running)" : "Close"}</button></div></div>`;
   if (!d.open) d.showModal();
-  const lg = $("#task-log"); lg.scrollTop = lg.scrollHeight;
-  $("#t-close").onclick = () => d.close();
-  if ($("#t-open")) $("#t-open").onclick = () => { d.close(); switchApp("monitor"); selectExp(t.expid); };
+  const lg = $("#task-log"); lg.scrollTop = stick ? lg.scrollHeight : top;
+  $("#t-close").onclick = () => { L.taskHidden = true; d.close(); syncPill(); };
+  d.oncancel = () => { L.taskHidden = true; requestAnimationFrame(syncPill); };   // Esc
+  if ($("#t-open")) $("#t-open").onclick = () => { L.taskHidden = true; d.close(); openInMonitor(t.expid); };
   if ($("#t-launch")) $("#t-launch").onclick = async () => {
     try { startTask(await lapi(`/api/launcher/run/${t.expid}`)); } catch (e) { toast(e.message, true); }
   };
 }
+function syncPill() {   // an action hidden while it runs stays one click away, on any page of the dashboard
+  const t = L.task, show = !!t && t.status === "running" && L.taskHidden;
+  let p = $("#ln-pill");
+  if (!show) { p?.remove(); return; }
+  if (!p) {
+    p = document.createElement("button"); p.id = "ln-pill"; p.type = "button"; p.className = "task-pill";
+    p.onclick = () => { L.taskHidden = false; showTask(); };
+    document.body.append(p);
+  }
+  const last = t.steps[t.steps.length - 1]?.name || "";
+  setHTML(p, `<span class="spinner"></span><span class="tp-main"><b>${esc(taskTitle(t))}</b><span>${esc(last)}</span></span><span class="tp-show">Show</span>`);
+}
 
+const TASK_VERB = { create: "Create", run: "Launch", stop: "Stop", delete: "Delete", cleanup: "Clean up the folders of" };
 async function renderTasks() {
-  const el = $("#ln-task-list");
-  if (!el) return;
-  let ts = [];
-  try { ts = (await api("/api/launcher/tasks")).tasks; } catch { /* ignore */ }
-  setHTML(el, ts.length ? `<ul class="recent">${ts.map((t) => `<li><i style="background:${stColor(t.status === "done" ? "COMPLETED" : t.status === "failed" ? "FAILED" : "RUNNING")}"></i>
-      <b>${esc(t.kind)}</b> ${esc(t.expid || "")} <span class="note grow" title="${esc(t.error || t.lines[t.lines.length - 1] || "")}">${esc(t.error || t.lines[t.lines.length - 1] || "")}</span><span class="note">${fmtAgo(t.started)}</span></li>`).join("")}</ul>`
-    : `<div class="empty">No actions yet in this session.</div>`);
+  if (!$("#ln-task-list")) return;
+  let ts = L.tasks || [];
+  try { ts = L.tasks = (await api("/api/launcher/tasks")).tasks; } catch { /* keep what was shown */ }
+  setHTML($("#ln-task-list"), ts.length ? `<ul class="act-list">${ts.map((t) => { const last = t.error || t.lines[t.lines.length - 1] || "";
+    return `<li><button type="button" class="act-row" data-task="${esc(t.id)}" title="Show the steps and the output of this action">
+      <span class="act-ico ${esc(t.status)}">${t.status === "done" ? LI.check : t.status === "failed" ? LI.cross : '<span class="spinner"></span>'}</span>
+      <span class="act-main"><span class="act-t"><b>${TASK_VERB[t.kind] || esc(t.kind)}</b> ${esc(t.expid || "a new experiment")}<span class="badge ${t.status === "done" ? "done" : t.status === "failed" ? "bad" : "active"}">${t.status === "done" ? "done" : t.status === "failed" ? "failed" : "running"}</span></span>
+        <span class="act-d mono">${esc(last)}</span></span>
+      <span class="act-when"><b>${fmtAgo(t.started)}</b><span>${fmtTime(t.started)}${t.finished ? ` · took ${fmtDur(t.finished - t.started)}` : ""}</span></span></button></li>`; }).join("")}</ul>`
+    : `<div class="big-empty"><span class="be-ico">${TAB_ICON.activity}</span><b>Nothing yet</b><span>Experiments created, launched, stopped or deleted from this page are listed here, each with its steps and the output of the commands.</span></div>`);
 }
 
 
 // ------------------------------------------------------------------ delete experiments
 async function renderDeleteList(refetch = true) {
-  let el = $("#ln-del-list");
-  if (!el) return;
+  if (!$("#ln-del-list")) return;
   if (refetch || !L.leftovers) { try { L.leftovers = (await api("/api/launcher/leftovers")).leftovers; } catch { L.leftovers = L.leftovers || []; } }
-  const left = L.leftovers;
-  el = $("#ln-del-list");
+  const left = L.leftovers, el = $("#ln-del-list");
   if (!el) return;
-  const list = lnList();
-  setHTML($("#ln-count2"), L.q.trim() ? `${list.length} of ${S.list.length} experiments` : `${S.list.length} experiments`);
+  renderChips(2);
   setHTML(el, `
     ${left.length ? `<div class="finding f-warn" style="margin-bottom:12px">${ICONS.warn}<div><b>Leftover folders</b> — these experiments were removed from Autosubmit but a folder could not be deleted:
       <ul class="recent" style="margin-top:6px">${left.map((x) => `<li><b>${esc(x.expid)}</b><span class="note">${x.kind === "store" ? "output store" : "HPC"}</span><span class="mono note">${esc(x.path)}</span>
         <button type="button" class="small" data-act="retry" data-exp="${esc(x.expid)}" style="margin-left:auto">Retry cleanup</button></li>`).join("")}</ul></div></div>` : ""}
-    ${!S.meta ? `<div class="skeleton block"></div>` : !list.length ? `<div class="empty">${S.list.length ? "No experiment matches this filter." : "No experiments yet."}</div>`
-    : `<div class="tbl-wrap"><table><thead><tr><th>Experiment</th><th>Model · ICS</th><th>Description</th><th>State</th><th></th></tr></thead><tbody>
-    ${list.map((e) => `<tr><td><span style="display:inline-flex;align-items:center;gap:9px">${ring(e)}<b>${e.expid}</b></span></td><td>${what(e.conf)}</td><td class="note wrap">${esc(e.description || "")}</td>
-      <td>${stateBadge(e)}</td>
-      <td class="ln-actions"><button type="button" class="small danger-ghost" data-act="delete" data-exp="${e.expid}" ${e.active ? 'disabled title="Stop the run first"' : ""}>Delete…</button></td></tr>`).join("")}
-    </tbody></table></div>`}`);
+    ${expListHTML((e) => (e.active ? `<span class="note xr-why">running · stop it first</span>`
+      : `<button type="button" class="small danger-ghost btn-ico" data-act="delete" data-exp="${e.expid}">${LI.trash}Delete…</button>`))}`);
 }
 
 async function onDeleteClick(e) {
+  const a = e.target.closest("a[data-open]");
+  if (a) { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openInMonitor(a.dataset.open); return; }
   const b = e.target.closest("button[data-act]");
   if (!b || b.disabled) return;
   const x = b.dataset.exp;
   if (b.dataset.act === "retry") {
-    confirmDialog({ title: `Retry deleting the leftover folders of ${x}?`, body: `<p class="note">The folders were recorded when the deletion started; each is checked again before removing it.</p>`,
+    confirmDialog({ title: `Retry deleting the leftover folders of ${x}?`, icon: LI.trash, body: `<p class="note">The folders were recorded when the deletion started; each is checked again before removing it.</p>`,
       ok: "Retry", danger: true, onOk: async () => startTask(await lapi(`/api/launcher/leftovers/${x}/retry`)) });
     return;
   }
-  const d = $("#ln-dialog");
-  d.innerHTML = `<div><h3>Delete ${esc(x)}?</h3><div class="series-empty"><div class="spinner"></div>Checking what would be deleted on this host and on the HPC…</div>
+  const d = lnDialog("ln-dialog");
+  const head = (t) => `<div class="dlg-head"><span class="dlg-ico bad">${LI.trash}</span><h3>${t}</h3></div>`;
+  d.oncancel = null;
+  d.innerHTML = `<div>${head(`Delete ${esc(x)}?`)}<div class="series-empty"><div class="spinner"></div>Checking what would be deleted on this host and on the HPC…</div>
     <div class="dlg-actions"><button type="button" id="dl-cancel">Cancel</button></div></div>`;
   d.showModal();
   $("#dl-cancel").onclick = () => d.close();
@@ -640,8 +964,8 @@ async function onDeleteClick(e) {
     : `<li><span class="mono">${esc(s.path)}</span><br><b>${fmtBytes(s.bytes)}</b> in ${s.files.toLocaleString()} files
         ${s.nc_files ? `<br><b style="color:var(--st-failed)">including ${s.nc_files.toLocaleString()} NetCDF outputs (${fmtBytes(s.nc_bytes)})</b>` : ""}
         <br><span class="note">contains: ${esc((s.top || []).join(", "))}</span></li>`;
-  d.innerHTML = `<form method="dialog"><h3>Delete ${esc(x)} forever?</h3>
-    <p>${esc(MODEL_NAMES[p.model] || p.model || "")} · ${esc((p.ics || "").toUpperCase())}${p.description ? ` · ${esc(p.description)}` : ""}</p>
+  d.innerHTML = `<form method="dialog">${head(`Delete ${esc(x)} forever?`)}
+    <p>${esc(MODEL_NAMES[p.model] || p.model || "")} · ${esc(icsName(p.ics))}${p.description ? ` · ${esc(p.description)}` : ""}</p>
     ${p.blockers.length ? p.blockers.map((m) => `<div class="finding f-warn">${ICONS.warn}<div>${esc(m)}</div></div>`).join("") : ""}
     <div class="del-plan">
       <div><div class="chart-title">On this host — <span class="mono">autosubmit delete -f ${esc(x)}</span></div>
@@ -650,8 +974,8 @@ async function onDeleteClick(e) {
       ${s.path ? `<div><div class="chart-title">On this host — output store (archived experiment)</div><ul>${storeHtml}</ul></div>` : ""}
     </div>
     <p class="note">Deletion runs in this order: Autosubmit first, then the HPC folder, then the output-store folder of an archived experiment. If a folder cannot be removed, it is listed as a leftover you can retry. If other tools (e.g. AIUQ-store) catalogue these outputs, re-sync them afterwards.</p>
-    ${p.blockers.length ? "" : `<label class="ln-field" style="margin-top:10px"><span>Type <span class="mono">${esc(x)}</span> to confirm</span>
-      <input type="text" id="dl-confirm" autocomplete="off" spellcheck="false" style="max-width:200px"></label>`}
+    ${p.blockers.length ? "" : `<label class="ln-field dl-confirm"><span>Type <b class="mono">${esc(x)}</b> to confirm</span>
+      <input type="text" id="dl-confirm" class="mono" autocomplete="off" spellcheck="false"></label>`}
     <div class="dlg-err" id="dlg-err"></div>
     <div class="dlg-actions"><button value="cancel" type="submit">Cancel</button>
       ${p.blockers.length ? "" : `<button type="button" class="danger" id="dl-ok" disabled>Delete forever</button>`}</div></form>`;
@@ -659,6 +983,7 @@ async function onDeleteClick(e) {
   const inp = $("#dl-confirm"), ok = $("#dl-ok");
   inp.focus();
   inp.addEventListener("input", () => { ok.disabled = inp.value.trim() !== x; });
+  inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") ev.preventDefault(); });   // Enter neither closes the window nor deletes: the button does
   ok.onclick = async () => {
     ok.disabled = true;
     try { startTask(await lapi(`/api/launcher/delete/${encodeURIComponent(x)}`, { confirm: inp.value.trim() })); }

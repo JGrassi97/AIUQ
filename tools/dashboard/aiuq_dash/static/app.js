@@ -323,8 +323,8 @@ function renderTabs() {
     html = TABS.map(([k, t, sub, ico], i) => `<button role="tab" data-tab="${k}" aria-selected="${k === S.tab}" title="${t}: ${sub}  [${i + 1}]">${ico}${t}${k === "live" ? count : ""}</button>`).join("")
       + `<span class="tab-tools"><button type="button" class="small ghost" data-act="collapse">Collapse all</button><button type="button" class="small ghost" data-act="expand">Expand all</button></span>`;
   } else if (S.app === "launcher") {
-    const run = S.list.filter((e) => e.active).length;
-    html = LN_TABS.map(([k, t], i) => `<button role="tab" class="${k === "delete" ? "danger" : ""}" data-view="${k}" aria-selected="${k === L.view}" title="${t}  [${i + 1}]">${TAB_ICON[k]}${t}${k === "runs" && run ? `<span class="count run" title="${plural(run, "experiment")} running">${run}</span>` : ""}</button>`).join("");
+    const run = S.list.filter((e) => e.active).length, busy = L.task?.status === "running";
+    html = LN_TABS.map(([k, t], i) => `<button role="tab" class="${k === "delete" ? "danger" : ""}" data-view="${k}" aria-selected="${k === L.view}" title="${t}  [${i + 1}]">${TAB_ICON[k]}${t}${k === "runs" && run ? `<span class="count run" title="${plural(run, "experiment")} running">${run}</span>` : ""}${k === "activity" && busy ? `<span class="count run" title="An action is running">1</span>` : ""}</button>`).join("");
   }
   nav.hidden = !html;
   setHTML(nav, html);
@@ -1139,7 +1139,7 @@ document.addEventListener("click", (e) => {
   if (g) { e.preventDefault(); setTab(g.dataset.gotab); requestAnimationFrame(() => $(g.getAttribute("href"))?.scrollIntoView({ behavior: "smooth" })); return; }
   const j = e.target.closest("a[data-job]");
   if (j) { e.preventDefault(); openJob(j.dataset.job); return; }
-  if (e.target.closest('[data-act="to-launcher"]')) { L.view = "runs"; L.q = S.exp || ""; switchApp("launcher"); }
+  if (e.target.closest('[data-act="to-launcher"]')) { L.view = "runs"; L.q = S.exp || ""; L.state = "all"; switchApp("launcher"); }
 });
 $("#viewtabs").addEventListener("click", (e) => {
   const b = e.target.closest("button");
@@ -1204,6 +1204,8 @@ document.addEventListener("keydown", (e) => {
   else if (k === "r" || k === "R") load(true);
   else if (k === "/") {
     e.preventDefault();
+    const lq = S.app === "launcher" && document.querySelector(`#main[data-view="${L.view}"] [data-view="${L.view}"] input[data-filter]`);
+    if (lq) { lq.focus(); lq.select(); return; }   // the Launcher lists have their own filter
     if (S.app !== "monitor") switchApp("monitor");
     if (sideHidden()) setSidebar(false);
     $("#side-q")?.focus();
