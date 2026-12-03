@@ -97,7 +97,9 @@ model & checkpoint · initial conditions & run type · members & start dates · 
 `~/.local/share/aiuq-dashboard/repo.git`): models and ICS with a job configuration for the platform `AIUQ_LAUNCH_PLATFORM`, the model cards (variables,
 levels) and the AIUQ-st standard. The checkpoints offered are those of `docs/support-matrix.yml` (other files in the
 folder, such as download logs or copies, are ignored), checked on the HPC (`<support folder>/models/<model>/`): one
-missing there cannot be chosen. The matrix is shown next to each checkpoint (a coloured dot for each kind of initial conditions); initial conditions marked `not_implemented` for the
+missing there cannot be chosen. Each checkpoint is shown with the `title` and `about` of its matrix entry; the chosen one
+also with `developer`, `released`, `training`, `grid`, `licence` and `paper`, its name linked to `url` (the Monitor shows the
+same on an experiment's page, from the matrix of `main`: `GET /api/checkpoints`). The matrix is shown next to each checkpoint (a coloured dot for each kind of initial conditions); initial conditions marked `not_implemented` for the
 chosen checkpoint are disabled and rejected, `wip` ones give a warning. The side panel shows the number of simulations, a time
 estimate from finished experiments with the same model, the size of the outputs, a recap of the five steps (ticked
 when valid; click one to jump to it), errors and warnings (click one to go to the field it is about), the exact
@@ -180,7 +182,7 @@ charts and maps are semantic and kept independent of the brand.
 
 ```
 aiuq_dash/
-  app.py             FastAPI app and JSON API (/api/experiments, /api/exp/<id>, /api/preview, /api/health)
+  app.py             FastAPI app and JSON API (/api/experiments, /api/exp/<id>, /api/preview, /api/checkpoints, /api/health)
   collector.py       refresh loop, incremental merge, derived views (grid, Gantt, durations, ETA)
   local.py           reads on the Autosubmit host
   remote.py          ssh ControlMaster wrapper

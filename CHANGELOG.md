@@ -5,6 +5,11 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
 ## [1.1.0] - unreleased
 
 ### Added
+- **Checkpoint names and facts in the dashboard**: every checkpoint in `docs/support-matrix.yml` has a `title` and a
+  one-line `about`, plus standard facts taken from the model cards and papers (`developer`, `released` when stated,
+  `training` data and years, `grid`, `licence`, `paper` with link). The Launcher and the Monitor show the name instead
+  of the file name, linked to the checkpoint's page, with the facts of the chosen checkpoint; the Monitor also names
+  every kind of initial conditions (EC-Earth3, ECMWF analysis, EERIE coupled).
 - **EERIE coupled initial conditions** (`ICS: eerie-fesom`, branch `ics/eerie-fesom`): the state of the EERIE coupled
   simulations of IFS-FESOM2-SR (AWI; IFS CY48R1 Tco1279 + FESOM2 5 km) at 00 and 06 UTC, read from the DKRZ km-scale
   cloud without an account: `hist-1950` (6-hourly from 1970) up to 2014, `highres-future-ssp245` (to 2099) after,

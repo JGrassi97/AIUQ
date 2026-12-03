@@ -375,6 +375,31 @@ function fixCfg() {  // keep the form consistent with what the branch offers
 const step = (n, title, sub, body) => `<section class="card ln-step" id="ln-s${n}" aria-labelledby="ln-h${n}"><div class="card-head"><span class="step-n" data-step="${n}">${n}</span><h3 id="ln-h${n}">${title}</h3>${sub ? `<span class="sub">${sub}</span>` : ""}</div>${body}</section>`;
 const choice = (k, v, on, inner, disabled, title, cls = "") => `<button type="button" class="choice ${cls} ${on ? "on" : ""}" data-k="${k}" data-v="${esc(v)}" ${disabled ? "disabled" : ""} ${title ? `title="${esc(title)}"` : ""} aria-pressed="${on}">${inner}</button>`;
 const tag = (cls, t) => `<span class="tag ${cls}">${esc(t)}</span>`;
+
+// ------------------------------------------------------------------ checkpoint names and facts
+// From docs/support-matrix.yml: the Launcher form gets them with each checkpoint of the chosen branch (k.info), the
+// Monitor and the experiment lists from GET /api/checkpoints (main). Without them a checkpoint is its file name.
+const CK_INFO = { byFile: {}, loaded: false };
+const httpUrl = (u) => (/^https?:\/\/[^\s"'<>]+$/i.test(u || "") ? u : "");
+const ckInfo = (file, info) => (info && Object.keys(info).length ? info : CK_INFO.byFile[file]) || {};
+const ckTitle = (file, info) => ckInfo(file, info).title || file || "";
+const extLink = (url, inner, cls = "", title = "") => `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer"${title ? ` title="${esc(title)}"` : ""}>${inner}</a>`;
+function ckName(file, info) {   // the checkpoint's name, linked to its page when it has one
+  const i = ckInfo(file, info), url = httpUrl(i.url), t = esc(ckTitle(file, info));
+  return url ? extLink(url, `${t}<span class="ext" aria-hidden="true">↗</span>`, "ck-title", `${file}: open the checkpoint's page`)
+    : `<span class="ck-title" title="${esc(file || "")}">${t}</span>`;
+}
+const CK_FACTS = [["developer", "Developer"], ["released", "Released"], ["training", "Training"], ["grid", "Grid"], ["licence", "Licence"]];
+function ckFacts(file, info) {  // <dl> of the standard facts, "" when the matrix has none
+  const i = ckInfo(file, info);
+  const rows = CK_FACTS.filter(([k]) => i[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(i[k])}</dd>`);
+  if (i.paper) rows.push(`<dt>Paper</dt><dd>${httpUrl(i.paper_url) ? extLink(httpUrl(i.paper_url), esc(i.paper)) : esc(i.paper)}</dd>`);
+  return rows.length ? `<dl class="ck-facts">${rows.join("")}</dl>` : "";
+}
+async function loadCheckpointInfo() {
+  try { CK_INFO.byFile = (await api("/api/checkpoints")) || {}; } catch { /* older server or no repository: file names */ }
+  CK_INFO.loaded = true;
+}
 // segmented control; an item may carry a third value: why it cannot be chosen
 const lnSeg = (k, items, cur) => `<div class="seg" data-k="${k}">${items.map(([v, t, why]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${v === cur}" ${why ? `disabled title="${esc(why)}"` : ""}>${esc(t)}</button>`).join("")}</div>`;
 
@@ -422,16 +447,21 @@ function buildForm() {
         !mm.on_platform, mm.on_platform ? "" : `${mm.label} has no job configuration for ${o.platform} on this branch`)).join("")}</div>
       <div class="ln-sub"><span>Checkpoint</span><span class="cnt">${o.checkpoints_checked ? `checked on ${esc(o.platform)}` : `${m.checkpoints.length} in the support matrix`}</span></div>
       <div class="ck-list">${m.checkpoints.map((kk) => { const missing = o.checkpoints_checked && !kk.present;
+        const ki = ckInfo(kk.name, kk.info);
         return choice("checkpoint", kk.name, kk.name === c.checkpoint,
-          `<span class="ck-name mono">${esc(kk.name)}</span>
+          `<span class="ck-main"><span class="ck-head"><b class="ck-title">${esc(ckTitle(kk.name, kk.info))}</b>${ki.title ? `<span class="ck-name mono">${esc(kk.name)}</span>` : ""}</span>
+           ${ki.about ? `<small class="ck-about">${esc(ki.about)}</small>` : ""}</span>
            <span class="tags">${kk.ensemble ? tag("ens", "ensemble") : tag("det", "deterministic")}${missing ? tag("no", "missing on the HPC") : ""}</span>
            <span class="sup-list">${Object.entries(kk.support || {}).map(([ic, s]) => `<span class="sup ${SUP[s]?.[0] || ""}" title="${esc(icsName(ic))}: ${esc(SUP[s]?.[1] || s)}">${esc(icsName(ic))}</span>`).join("")}</span>`,
           missing, missing ? "This checkpoint is not in the support folder on the HPC" : "", "ck"); }).join("")}</div>
+      ${k && (ckInfo(k.name, k.info).title || ckFacts(k.name, k.info)) ? `<div class="ck-card">
+        <div class="ck-card-head">${ckName(k.name, k.info)}<span class="mono note">${esc(k.name)}</span></div>
+        ${ckInfo(k.name, k.info).about ? `<div class="note">${esc(ckInfo(k.name, k.info).about)}</div>` : ""}${ckFacts(k.name, k.info)}</div>` : ""}
       ${anySupport ? `<div class="sup-legend note">Initial conditions each checkpoint works with: <span class="sup ok">supported</span><span class="sup wip">work in progress</span><span class="sup no">not supported</span></div>` : ""}`)
-    + step(3, "Initial conditions & run type", `where the simulations start from${k ? ` · support for <span class="mono">${esc(k.name)}</span>` : ""}`, `
+    + step(3, "Initial conditions & run type", `where the simulations start from${k ? ` · support for <b>${esc(ckTitle(k.name, k.info))}</b>` : ""}`, `
       <div class="choice-grid">${o.ics.map((ic) => choice("ics", ic, ic === c.ics,
         `<span class="ch-top"><b>${esc(icsName(ic))}</b></span><small>${esc((ICS_LABEL[ic] || ["", ""])[1])}</small>${icsSup(ic) ? tag(SUP[icsSup(ic)]?.[0], SUP[icsSup(ic)]?.[1]) : ""}`,
-        icsSup(ic) === "no", icsSup(ic) === "no" ? `${k.name} does not support these initial conditions` : "")).join("")}</div>
+        icsSup(ic) === "no", icsSup(ic) === "no" ? `${ckTitle(k.name, k.info)} does not support these initial conditions` : "")).join("")}</div>
       <div class="ln-row">
         <div class="ln-field">Run type ${lnSeg("run_type", [["hindcast", "Hindcast"], ["amip", "AMIP", noAmip]], c.run_type)}
           <small class="note">${c.run_type === "amip" ? "the ocean surface is prescribed from observations" : noAmip || "a free forecast from the initial conditions"}</small></div>
@@ -459,7 +489,7 @@ function buildForm() {
         : `<label class="ln-field grow">Dates <textarea data-k="list" rows="3" spellcheck="false" placeholder="19890101 19890201 …   or   198901[01 11 21]">${esc(L.listText || compress(c.dates))}</textarea>
             <small class="note">YYYYMMDD or YYYY-MM-DD, separated by spaces; <span class="mono">198901[01 11 21]</span> is three dates of January 1989.</small></label>`}</div>
       <div class="dates-info" id="ln-dates-info">${datesInfoHTML()}</div>`)
-    + step(5, "Outputs", `what the simulations write · ${outVars().length} variables available with <span class="mono">${esc(c.checkpoint || "")}</span>`, `
+    + step(5, "Outputs", `what the simulations write · ${outVars().length} variables available with <b>${esc(ckTitle(c.checkpoint, ckpt()?.info))}</b>`, `
       ${groups.map(([t, vs], gi) => { const n = vs.filter((v) => c.out_vars.includes(v.name)).length;
         return `<div class="ln-sub"><span>${esc(t)}</span><span class="cnt">${n} of ${vs.length}</span><span class="spacer"></span>
           <button type="button" class="link" data-k="vargroup" data-v="all:${gi}" ${n === vs.length ? "disabled" : ""}>All</button><button type="button" class="link" data-k="vargroup" data-v="none:${gi}" ${n ? "" : "disabled"}>None</button></div>
@@ -697,7 +727,7 @@ function renderSide() {
   const badSteps = new Set(errs.map((x) => x.n)), warnSteps = new Set(L.issues.filter((x) => !x.err).map((x) => x.n));
   const recap = [
     `${c.description.trim() || "no description yet"} · branch ${c.branch}${L.tpl ? ` · from ${L.tpl}` : ""}`,
-    `${m.label} · ${c.checkpoint || "no checkpoint"}`,
+    `${ckInfo(c.checkpoint, ckpt()?.info).title || `${m.label} · ${c.checkpoint || "no checkpoint"}`}`,
     `${icsName(c.ics)} · ${c.run_type === "amip" ? `AMIP, ${c.forcing}` : "hindcast"}`,
     `${c.members} member${c.members === 1 ? "" : "s"} × ${c.dates.length} start date${c.dates.length === 1 ? "" : "s"} · ${lead} ${c.chunk_unit}${lead === 1 ? "" : "s"}`,
     `${c.out_vars.join(", ") || "no variables"} · ${levs} · ${c.out_res === "original" ? "native" : c.out_res + "°"} · ${c.out_freq === "original" ? "every step" : c.out_freq}${p.compression?.preset ? ` · ${p.compression.preset}` : ""}`,
@@ -712,7 +742,7 @@ function renderSide() {
   side.innerHTML = `
     <div class="ln-summary">
       <div class="sm-head"><div class="sm-title"><span class="eyebrow2">New experiment</span>
-          <div class="ln-what">${esc(m.label)} · ${esc(icsName(c.ics))}</div><div class="note mono sm-ck">${esc(c.checkpoint || "")}</div></div>
+          <div class="ln-what">${esc(m.label)} · ${esc(icsName(c.ics))}</div><div class="note sm-ck" title="${esc(c.checkpoint || "")}">${esc(c.checkpoint ? ckTitle(c.checkpoint, ckpt()?.info) : "")}</div></div>
         <button type="button" class="small ghost btn-ico" data-act="reset" title="Put every setting back to its default">${LI.reset}Reset</button></div>
       <div class="ln-stats">
         ${stat(sm ? sm.sims.toLocaleString() : "—", `simulation${sm?.sims === 1 ? "" : "s"}`, sm ? `${sm.n_dates} start date${sm.n_dates === 1 ? "" : "s"} × ${sm.members} member${sm.members === 1 ? "" : "s"} × ${sm.num_chunks} chunk${sm.num_chunks === 1 ? "" : "s"}` : "")}
@@ -745,7 +775,7 @@ function askCreate() {
   confirmDialog({
     title: "Create this experiment?", icon: LI.plus,
     body: `<dl class="dlg-facts"><dt>Description</dt><dd>${esc(c.description)}</dd>
-        <dt>Model</dt><dd>${esc(model().label)} · <span class="mono">${esc(c.checkpoint)}</span></dd>
+        <dt>Model</dt><dd>${ckName(c.checkpoint, ckpt()?.info)} <span class="mono note">${esc(c.checkpoint)}</span></dd>
         <dt>Initial conditions</dt><dd>${esc(icsName(c.ics))} · ${c.run_type === "amip" ? `AMIP, ${esc(c.forcing)}` : "hindcast"}</dd>
         <dt>Simulations</dt><dd><b>${p.summary.sims.toLocaleString()}</b> · ${plural(p.summary.n_dates, "start date")} × ${plural(p.summary.members, "member")}</dd>
         ${est ? `<dt>Estimated time</dt><dd>~${fmtEst(est.wall_s)} with ${plural(est.gpus, "GPU")} free</dd>` : ""}

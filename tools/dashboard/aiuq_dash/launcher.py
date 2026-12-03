@@ -59,15 +59,45 @@ def matrix_models(matrix):
     return {ck["label"]: m["label"] for m in matrix.get("models") or [] for ck in m.get("checkpoints") or []}
 
 
+# What the dashboard shows about a checkpoint, from its entry in docs/support-matrix.yml.
+CHECKPOINT_FACTS = ("title", "about", "url", "developer", "released", "training", "grid", "licence", "paper", "paper_url")
+
+
+def matrix_checkpoint_info(matrix):
+    """{checkpoint file: {fact: text or None}} of docs/support-matrix.yml: name, one-line description, page and the
+    standard facts (developer, release, training data, grid, licence, paper) the dashboard shows for a checkpoint.
+    Older matrices have only the file name: every fact is then None."""
+    return {str(ck["label"]): {f: (str(ck[f]) if ck.get(f) not in (None, "") else None) for f in CHECKPOINT_FACTS}
+            for m in matrix.get("models") or [] for ck in m.get("checkpoints") or []}
+
+
 def support_matrix(branch):
-    """(support table, {checkpoint file: model}) of a branch; both empty (every combination 'unknown', checkpoints
-    taken from the HPC folder) when the branch has no matrix."""
+    """(support table, {checkpoint file: model}, {checkpoint file: info}) of a branch; all empty (every combination
+    'unknown', checkpoints taken from the HPC folder) when the branch has no matrix."""
     try:
         matrix = repo_yaml(branch, "docs/support-matrix.yml")
-        return parse_support_matrix(matrix), matrix_models(matrix)
+        return parse_support_matrix(matrix), matrix_models(matrix), matrix_checkpoint_info(matrix)
     except (RuntimeError, yaml.YAMLError, KeyError, TypeError, AttributeError):
         log.warning("no usable docs/support-matrix.yml on %s", branch, exc_info=True)
-        return {}, {}
+        return {}, {}, {}
+
+
+_ck_info_cache = {}
+
+
+def checkpoint_info(branch="main"):
+    """{checkpoint file: {"title", "about", "url"}} of a branch, for the Monitor (old names of copies included)."""
+    if branch not in branches():
+        raise ValueError(f"unknown branch {branch!r}")
+    hit = _ck_info_cache.get(branch)
+    if hit and time.time() - hit[0] < 300:
+        return hit[1]
+    info = support_matrix(branch)[2]
+    for old, new in CHECKPOINT_ALIASES.items():
+        if new in info:
+            info.setdefault(old, info[new])
+    _ck_info_cache[branch] = (time.time(), info)
+    return info
 
 
 AMIP_MODELS = {"neuralgcm"}
@@ -425,7 +455,7 @@ def options(branch):
     plat_ics = repo_ls(branch, f"conf/jobs/{PLATFORM}/ics")
     store_by_ics = output_store_defaults(branch, plat_ics)
     ckpts = checkpoints_on_hpc()
-    support, matrix_ck = support_matrix(branch)
+    support, matrix_ck, ck_info = support_matrix(branch)
     models = []
     for card in repo_ls(branch, "conf/cards/models"):
         c = repo_yaml(branch, f"conf/cards/models/{card}")
@@ -446,6 +476,7 @@ def options(branch):
             listed = (ck_blocks.get(k) or {}).get("outputs")
             checkpoints.append({
                 "name": k, "present": on_hpc is not None and k in on_hpc, "ensemble": is_ensemble(k),
+                "info": ck_info.get(k) or {},   # name, description, page and facts of the support matrix
                 "support": support.get(k) or {},
                 # What this checkpoint writes (model card), or None: the model-wide list applies.
                 "variables": [v for v in listed if v in known] if listed else None,

@@ -98,6 +98,10 @@ across reloads and builds ``conf/main.yml`` from the selected Git branch: models
 initial conditions with a job configuration for the platform, model cards and the
 AIUQ-st standard. The checkpoints offered are those of the support matrix
 (``docs/support-matrix.yml``), checked on the HPC: one missing there cannot be chosen.
+Each checkpoint is shown with the name and one-line description of the matrix; the chosen one
+also with its developer, release, training data, grid, licence and paper, its name linked to
+the checkpoint's page. The Monitor shows the same name, link and facts on an experiment's page
+(read from the matrix of ``main``).
 The matrix is shown next to each choice; initial conditions marked as not implemented
 for the chosen checkpoint cannot be selected (work in progress gives a warning). A summary
 next to the form shows the number of simulations, the estimated time and output size, and

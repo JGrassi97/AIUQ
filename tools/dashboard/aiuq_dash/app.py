@@ -286,6 +286,17 @@ def launcher_branches():
         raise HTTPException(502, f"cannot list branches: {exc}") from exc
 
 
+@app.get("/api/checkpoints")
+def checkpoints(branch: str = "main"):
+    """Name, description and page of every checkpoint of the support matrix (read-only, for the Monitor)."""
+    try:
+        return launcher.checkpoint_info(branch)
+    except ValueError as exc:
+        _bad(exc)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(502, f"cannot read the repository: {exc}") from exc
+
+
 @app.get("/api/launcher/options")
 def launcher_options(branch: str = "main"):
     try:

@@ -331,7 +331,7 @@ function renderTabs() {
 }
 
 // ---- experiments panel
-const what = (c) => `${esc(MODEL_NAMES[c.model] || c.model || "?")} · ${esc((ICS_INFO[c.ics] || [c.ics || "?"])[0])}`;
+const what = (c) => `${esc(MODEL_NAMES[c.model] || c.model || "?")} · ${esc((ICS_INFO[c.ics] || ICS_LABEL[c.ics] || [c.ics || "?"])[0])}`;
 function miniBar(counts, total) {
   if (!total) return "";
   return `<div class="mini-bar" aria-hidden="true">${STATUS_ORDER.filter((s) => counts[s]).map(
@@ -354,7 +354,7 @@ function matchesFilter(e, text = S.filter) {
   const q = text.trim().toLowerCase();
   if (!q) return true;
   const c = e.conf;
-  const hay = [e.expid, c.model, MODEL_NAMES[c.model], c.ics, (ICS_INFO[c.ics] || [])[0], e.description, c.checkpoint, c.branch,
+  const hay = [e.expid, c.model, MODEL_NAMES[c.model], c.ics, (ICS_INFO[c.ics] || ICS_LABEL[c.ics] || [])[0], e.description, c.checkpoint, ckInfo(c.checkpoint).title, c.branch,
     c.first_date, fmtDate(c.first_date), expState(e)].filter(Boolean).join(" ").toLowerCase();
   return q.split(/\s+/).every((w) => hay.includes(w));
 }
@@ -718,7 +718,7 @@ function renderSetup(v) {
   const unit = c.chunk_unit || "";
   const leadN = (c.chunk_size || 0) * nc;
   const lead = leadN ? plural(leadN, unit) : "—";
-  const [icsName, icsSrc] = ICS_INFO[c.ics] || [c.ics || "?", ""];
+  const [icsName, icsSrc] = ICS_INFO[c.ics] || ICS_LABEL[c.ics] || [c.ics || "?", ""];
   const levs = Array.isArray(c.out_levs) ? `${c.out_levs.join(", ")} hPa` : (c.out_levs || "—");
   const res = c.out_res && c.out_res !== "original" ? `${c.out_res}°` : (c.out_res || "—");
   const cmp = v.outputs?.compression;       // what the files say, else the experiment configuration
@@ -742,8 +742,11 @@ function renderSetup(v) {
     <div class="setup-flow">
       ${stage("ics", "Initial conditions", esc(icsName), esc(icsSrc), [["start dates", `<b>${nd}</b>`], ["first", fmtDate(c.first_date)], ["last", fmtDate(c.last_date)]])}
       ${arrow}
-      ${stage("model", "Model", esc(MODEL_NAMES[c.model] || c.model || "?"), `<span class="mono">${esc(c.checkpoint || "")}</span>`,
-        [["run type", esc(c.run_type)], ["forcing", c.run_type === "amip" ? esc(c.forcing) : null], ["calendar", esc(c.calendar)]])}
+      ${stage("model", "Model", esc(MODEL_NAMES[c.model] || c.model || "?"),
+        c.checkpoint ? `${ckName(c.checkpoint)}${ckInfo(c.checkpoint).title ? `<div class="mono note">${esc(c.checkpoint)}</div>` : ""}` : "",
+        [["run type", esc(c.run_type)], ["forcing", c.run_type === "amip" ? esc(c.forcing) : null], ["calendar", esc(c.calendar)],
+         ["developer", esc(ckInfo(c.checkpoint).developer || "")], ["trained on", esc(ckInfo(c.checkpoint).training || "")],
+         ["licence", esc(ckInfo(c.checkpoint).licence || "")]])}
       ${arrow}
       ${stage("ens", "Ensemble", plural(nm, "member"), `× ${plural(nd, "start date")} = <b>${nm * nd}</b> forecasts`, [["forecast length", lead], ["split in", plural(nc, "chunk")]])}
       ${arrow}
@@ -1224,6 +1227,7 @@ applyTheme(currentTheme());
 S.preview = newPreview();
 if (S.exp) document.title = `${S.exp} · AIUQ Monitor`;
 render();  // first paint (homepage/launcher do not need to wait for data)
+loadCheckpointInfo().then(() => { if (S.app === "monitor") render(); });   // checkpoint names and facts of the support matrix
 setInterval(tick, 1000);
 schedule();
 load();

@@ -720,6 +720,23 @@ section.card.ln-step { padding: 18px 20px 20px; scroll-margin-top: calc(var(--to
 .choice.ck::before { content: ""; box-sizing: border-box; position: absolute; left: 14px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; border: 1.5px solid var(--border-strong); background: var(--surface-1); transition: border .15s; }
 .choice.ck.on::before { border: 5px solid var(--accent); }
 .ck-name { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.choice.ck .ck-main { display: flex; flex-direction: column; gap: 1px; flex: 1 1 260px; min-width: 0; }
+.choice.ck .ck-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.choice.ck .ck-title { font-size: 14px; }
+.choice.ck .ck-head .ck-name { font-size: 11.5px; font-weight: 400; color: var(--text-muted); }
+.choice.ck .ck-about { font-size: 12px; }
+/* the chosen checkpoint: name linked to its page, description and the facts of the support matrix */
+.ck-card { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-1); }
+.ck-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.ck-card-head .ck-title { font-size: 14.5px; font-weight: 650; }
+.ck-card .note { margin-top: 2px; }
+a.ck-title { color: var(--accent); text-decoration: none; }
+a.ck-title:hover { text-decoration: underline; }
+a.ck-title .ext { font-size: .85em; margin-left: 3px; opacity: .8; }
+.ck-facts { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 10px 0 0; font-size: 12.5px; }
+.ck-facts dt { color: var(--text-muted); }
+.ck-facts dd { margin: 0; overflow-wrap: anywhere; }
+.stage-sub .ck-title { font-weight: 600; }
 .sup-list { margin-left: auto; display: inline-flex; flex-wrap: wrap; gap: 3px 12px; }
 .sup { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; }
 .sup::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--st-unknown); }

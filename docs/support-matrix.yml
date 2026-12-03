@@ -5,6 +5,10 @@ ics:
   - EC-Earth3 (CMIP6)
   - EERIE coupled (IFS-FESOM2-SR)
 
+# Checkpoints: label = file (or folder) name on the HPC; title and about = the name and one-line description shown
+# by the dashboard; developer, released, training, grid, licence, paper, paper_url = facts shown with it, taken from
+# the model cards and papers (checked 2026-12-03; a key is left out when the source does not state it); url = the
+# checkpoint's page.
 models:
   - name: NeuralGCM
     label: neuralgcm
@@ -12,31 +16,79 @@ models:
     checkpoints:
       - id: ngcm_stoc_1_4
         label: stochastic_1_4_deg.pkl
+        title: "NeuralGCM Stochastic 1.4°"
+        about: "Stochastic ensemble, the NeuralGCM recommended for weather forecasts"
+        developer: "Google Research"
+        training: "ERA5 1979–2019"
+        grid: "1.4° · 32 sigma levels (outputs on 37 pressure levels)"
+        licence: "CC BY-SA 4.0"
+        paper: "Kochkov et al., Nature 2024"
+        paper_url: "https://www.nature.com/articles/s41586-024-07744-y"
         url: https://neuralgcm.readthedocs.io/en/latest/checkpoints.html
         download_url: https://storage.googleapis.com/neuralgcm/models/v1/stochastic_1_4_deg.pkl
         size: 46,8MB
       - id: ngcm_stoc_2_8_precip
         label: stochastic_precip_2_8_deg.pkl
+        title: "NeuralGCM Stochastic 2.8° · precipitation"
+        about: "Stochastic ensemble that learned precipitation from satellite observations"
+        developer: "Google Research"
+        training: "ERA5 + IMERG V07 precipitation, 2001–2018"
+        grid: "2.8° · outputs on 37 pressure levels"
+        licence: "CC BY-SA 4.0"
+        paper: "Yuval et al., arXiv 2024"
+        paper_url: "https://arxiv.org/abs/2412.11973"
         url: https://neuralgcm.readthedocs.io/en/latest/checkpoints.html
         download_url: https://storage.googleapis.com/neuralgcm/models/v1_precip/stochastic_precip_2_8_deg.pkl
         size: 44,9MB
       - id: ngcm_stoc_2_8_evap
         label: stochastic_evap_2_8_deg.pkl
+        title: "NeuralGCM Stochastic 2.8° · evaporation"
+        about: "Stochastic ensemble that learned evaporation; precipitation from the column water budget"
+        developer: "Google Research"
+        training: "ERA5 incl. evaporation, 2001–2018"
+        grid: "2.8° · outputs on 37 pressure levels"
+        licence: "CC BY-SA 4.0"
+        paper: "Yuval et al., arXiv 2024"
+        paper_url: "https://arxiv.org/abs/2412.11973"
         url: https://neuralgcm.readthedocs.io/en/latest/checkpoints.html
         download_url: https://storage.googleapis.com/neuralgcm/models/v1_precip/stochastic_evap_2_8_deg.pkl
         size: 44,6MB
       - id: ngcm_det_0_7
         label: deterministic_0_7_deg.pkl
+        title: "NeuralGCM Deterministic 0.7°"
+        about: "Single forecast on the finest NeuralGCM grid"
+        developer: "Google Research"
+        training: "ERA5 1979–2019"
+        grid: "0.7° · 32 sigma levels (outputs on 37 pressure levels)"
+        licence: "CC BY-SA 4.0"
+        paper: "Kochkov et al., Nature 2024"
+        paper_url: "https://www.nature.com/articles/s41586-024-07744-y"
         url: https://neuralgcm.readthedocs.io/en/latest/checkpoints.html
         download_url: https://storage.googleapis.com/neuralgcm/models/v1/deterministic_0_7_deg.pkl
         size: 126,7MB
       - id: ngcm_det_1_4
         label: deterministic_1_4_deg.pkl
+        title: "NeuralGCM Deterministic 1.4°"
+        about: "Single forecast at intermediate resolution"
+        developer: "Google Research"
+        training: "ERA5 1979–2017"
+        grid: "1.4° · 32 sigma levels (outputs on 37 pressure levels)"
+        licence: "CC BY-SA 4.0"
+        paper: "Kochkov et al., Nature 2024"
+        paper_url: "https://www.nature.com/articles/s41586-024-07744-y"
         url: https://neuralgcm.readthedocs.io/en/latest/checkpoints.html
         download_url: https://storage.googleapis.com/neuralgcm/models/v1/deterministic_1_4_deg.pkl
         size: 74MB
       - id: ngcm_det_2_8
         label: deterministic_2_8_deg.pkl
+        title: "NeuralGCM Deterministic 2.8°"
+        about: "Single forecast on the coarsest and fastest grid"
+        developer: "Google Research"
+        training: "ERA5 1979–2017"
+        grid: "2.8° · 32 sigma levels (outputs on 37 pressure levels)"
+        licence: "CC BY-SA 4.0"
+        paper: "Kochkov et al., Nature 2024"
+        paper_url: "https://www.nature.com/articles/s41586-024-07744-y"
         url: https://neuralgcm.readthedocs.io/en/latest/checkpoints.html
         download_url: https://storage.googleapis.com/neuralgcm/models/v1/deterministic_2_8_deg.pkl
         size: 58,3MB
@@ -47,16 +99,41 @@ models:
     checkpoints:
       - id: aifs_single_1_1
         label: aifs-single-mse-1.1.ckpt
+        title: "AIFS Single 1.1"
+        about: "ECMWF's deterministic data-driven model (supersedes 1.0)"
+        developer: "ECMWF"
+        training: "ERA5 1979–2022, fine-tuned on IFS operational analyses 2016–2022"
+        grid: "N320 (~31 km) · 13 pressure levels · 6 h step"
+        licence: "CC BY 4.0"
+        paper: "Lang et al., arXiv 2024"
+        paper_url: "https://arxiv.org/abs/2406.01465"
         url: https://huggingface.co/ecmwf/aifs-single-1.1
         download_url: https://huggingface.co/ecmwf/aifs-single-1.1/resolve/main/aifs-single-mse-1.1.ckpt
         size: 994MB
       - id: aifs_ens_1_0
         label: aifs-ens-crps-1.0.ckpt
+        title: "AIFS ENS 1.0"
+        about: "ECMWF's data-driven ensemble, trained on the CRPS"
+        developer: "ECMWF"
+        training: "ERA5 1979–2022, fine-tuned on IFS operational analyses"
+        grid: "N320 (~31 km) · 13 pressure levels · 6 h step"
+        licence: "CC BY 4.0"
+        paper: "Lang et al. (AIFS-CRPS), arXiv 2024"
+        paper_url: "https://arxiv.org/abs/2412.15832"
         url: https://huggingface.co/ecmwf/aifs-ens-1.0
         download_url: https://huggingface.co/ecmwf/aifs-ens-1.0/resolve/main/aifs-ens-crps-1.0.ckpt
         size: 922MB
       - id: aifs_ens_2_0
         label: aifs-ens-crps-2.0.ckpt
+        title: "AIFS ENS 2.0"
+        about: "Second ECMWF data-driven ensemble, with ocean waves and a 10 hPa level"
+        developer: "ECMWF"
+        released: "operational at ECMWF since 12 May 2026"
+        training: "ERA5 1979–2022, fine-tuned on IFS operational analyses 2018–2024"
+        grid: "N320 (~31 km) · 14 pressure levels · 11 wave variables · 6 h step"
+        licence: "CC BY 4.0"
+        paper: "Lang et al., arXiv 2025"
+        paper_url: "https://arxiv.org/abs/2506.10868"
         url: https://huggingface.co/ecmwf/aifs-ens-2.0
         download_url: https://huggingface.co/ecmwf/aifs-ens-2.0/resolve/main/aifs-ens-crps-2.0.ckpt
         size: 2.55GB
@@ -68,21 +145,53 @@ models:
     checkpoints:
       - id: aurora_0_25_pretrained
         label: aurora-0.25-pretrained.ckpt
+        title: "Aurora 0.25° Pretrained"
+        about: "Foundation model before fine-tuning, trained on many datasets"
+        developer: "Microsoft"
+        training: "Pre-training mix: ERA5, IFS HRES and ENS forecasts, GFS analyses, CMIP6"
+        grid: "0.25° · 13 pressure levels · 6 h step"
+        licence: "MIT"
+        paper: "Bodnar et al., Nature 2025"
+        paper_url: "https://www.nature.com/articles/s41586-025-09005-y"
         url: https://microsoft.github.io/aurora/models.html
         download_url: https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-pretrained.ckpt
         size: 5,03GB
       - id: aurora_0_25_finetuned
         label: aurora-0.25-finetuned.ckpt
+        title: "Aurora 0.25° Fine-tuned"
+        about: "Pretrained Aurora fine-tuned on IFS HRES initial states"
+        developer: "Microsoft"
+        training: "Pretrained model fine-tuned on IFS HRES T0 2016–2021"
+        grid: "0.25° · 13 pressure levels · 6 h step"
+        licence: "MIT"
+        paper: "Bodnar et al., Nature 2025"
+        paper_url: "https://www.nature.com/articles/s41586-025-09005-y"
         url: https://microsoft.github.io/aurora/models.html
         download_url: https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-finetuned.ckpt
         size: 5,04GB
       - id: aurora_0_25_v1_5
         label: aurora-0.25-v1.5.ckpt
+        title: "Aurora 1.5"
+        about: "Second release: more surface variables, precipitation, radiation, gusts"
+        developer: "Microsoft"
+        training: "Pretrained model fine-tuned on ERA5, then on IFS analyses"
+        grid: "0.25° · 13 pressure levels · 6 h step, hourly outputs possible"
+        licence: "MIT"
+        paper: "Bodnar et al., Nature 2025"
+        paper_url: "https://www.nature.com/articles/s41586-025-09005-y"
         url: https://microsoft.github.io/aurora/example_v1p5.html
         download_url: https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-v1.5.ckpt
         size: 5,03GB
       - id: aurora_0_25_v1_5_ensemble
         label: aurora-0.25-v1.5-ensemble.ckpt
+        title: "Aurora 1.5 Ensemble"
+        about: "Stochastic ensemble version of Aurora 1.5"
+        developer: "Microsoft"
+        training: "As Aurora 1.5; members from stochastic noise injection"
+        grid: "0.25° · 13 pressure levels · 6 h step"
+        licence: "MIT"
+        paper: "Bodnar et al., Nature 2025"
+        paper_url: "https://www.nature.com/articles/s41586-025-09005-y"
         url: https://microsoft.github.io/aurora/models.html#aurora-1-5-ensemble-0-25
         download_url: https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-v1.5-ensemble.ckpt
         size: 5,04GB
@@ -93,11 +202,27 @@ models:
     checkpoints:
       - id: wn2_2025
         label: WeatherNext2_2025
+        title: "WeatherNext 2"
+        about: "Google's FGN ensemble, meant to start from HRES analyses"
+        developer: "Google DeepMind and Google Research"
+        training: "Fine-tuned on ECMWF HRES; data up to 2024"
+        grid: "0.25° · 13 pressure levels"
+        licence: "CC BY 4.0 (repository materials)"
+        paper: "Alet et al. (FGN), arXiv 2025"
+        paper_url: "https://arxiv.org/abs/2506.10772"
         url: https://github.com/google-deepmind/weathernext
         download_url: https://console.cloud.google.com/storage/browser/dm_graphcast/weathernext2/params
         size: 4 x 701MB
       - id: wn_cyclones_mini_2024
         label: WeatherNextCyclones_Mini_2024
+        title: "WeatherNext Cyclones Mini"
+        about: "Light 1° version for tests on small GPUs"
+        developer: "Google DeepMind and Google Research"
+        training: "Data up to 2023"
+        grid: "1° · 13 pressure levels"
+        licence: "CC BY 4.0 (repository materials)"
+        paper: "WeatherNext Cyclones, Nature 2026"
+        paper_url: "https://www.nature.com/articles/s41586-026-10953-2"
         url: https://github.com/google-deepmind/weathernext
         download_url: https://console.cloud.google.com/storage/browser/dm_graphcast/weathernext2/params
         size: 216MB
@@ -109,6 +234,14 @@ models:
     checkpoints:
       - id: ace2_era5
         label: ACE2-ERA5
+        title: "ACE2-ERA5"
+        about: "Climate emulator for multi-year runs (planned)"
+        developer: "Ai2"
+        training: "ERA5 (dataset 1940–2022)"
+        grid: "1°"
+        licence: "Apache 2.0"
+        paper: "ACE2, npj Climate and Atmospheric Science"
+        paper_url: "https://www.nature.com/articles/s41612-025-01090-0"
         url: https://huggingface.co/allenai/ACE2-ERA5
         download_url: https://huggingface.co/allenai/ACE2-ERA5
         size: "-"
