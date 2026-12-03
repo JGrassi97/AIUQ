@@ -60,7 +60,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
-<td align="center">⚠️</td>
+<td align="center">✅</td>
 </tr>
 <tr>
 <td><a href="https://neuralgcm.readthedocs.io/en/latest/checkpoints.html">stochastic_precip_2_8_deg.pkl</a></td>
@@ -68,7 +68,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
-<td align="center">⚠️</td>
+<td align="center">✅</td>
 </tr>
 <tr>
 <td><a href="https://neuralgcm.readthedocs.io/en/latest/checkpoints.html">stochastic_evap_2_8_deg.pkl</a></td>
@@ -76,7 +76,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
-<td align="center">⚠️</td>
+<td align="center">✅</td>
 </tr>
 <tr>
 <td><a href="https://neuralgcm.readthedocs.io/en/latest/checkpoints.html">deterministic_0_7_deg.pkl</a></td>
@@ -84,7 +84,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">⚠️</td>
-<td align="center">⚠️</td>
+<td align="center">✅</td>
 </tr>
 <tr>
 <td><a href="https://neuralgcm.readthedocs.io/en/latest/checkpoints.html">deterministic_1_4_deg.pkl</a></td>
@@ -92,7 +92,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">⚠️</td>
-<td align="center">⚠️</td>
+<td align="center">✅</td>
 </tr>
 <tr>
 <td><a href="https://neuralgcm.readthedocs.io/en/latest/checkpoints.html">deterministic_2_8_deg.pkl</a></td>
@@ -100,7 +100,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">⚠️</td>
-<td align="center">⚠️</td>
+<td align="center">✅</td>
 </tr>
 <tr>
 <td rowspan="3"><b>AIFS</b></td>
@@ -110,7 +110,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
-<td align="center">⚠️</td>
+<td align="center">✅</td>
 </tr>
 <tr>
 <td><a href="https://huggingface.co/ecmwf/aifs-ens-1.0">aifs-ens-crps-1.0.ckpt</a></td>
@@ -118,7 +118,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
-<td align="center">⚠️</td>
+<td align="center">✅</td>
 </tr>
 <tr>
 <td><a href="https://huggingface.co/ecmwf/aifs-ens-2.0">aifs-ens-crps-2.0.ckpt</a></td>
@@ -136,7 +136,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
-<td align="center">⚠️</td>
+<td align="center">✅</td>
 </tr>
 <tr>
 <td><a href="https://microsoft.github.io/aurora/models.html">aurora-0.25-finetuned.ckpt</a></td>
@@ -144,7 +144,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
-<td align="center">⚠️</td>
+<td align="center">✅</td>
 </tr>
 <tr>
 <td><a href="https://microsoft.github.io/aurora/example_v1p5.html">aurora-0.25-v1.5.ckpt</a></td>
@@ -152,7 +152,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
-<td align="center">⚠️</td>
+<td align="center">✅</td>
 </tr>
 <tr>
 <td><a href="https://microsoft.github.io/aurora/models.html#aurora-1-5-ensemble-0-25">aurora-0.25-v1.5-ensemble.ckpt</a></td>
@@ -160,7 +160,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">✅</td>
 <td align="center">✅</td>
 <td align="center">✅</td>
-<td align="center">⚠️</td>
+<td align="center">✅</td>
 </tr>
 <tr>
 <td rowspan="2"><b>WeatherNext</b></td>

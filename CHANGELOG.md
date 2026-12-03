@@ -15,8 +15,9 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   validity date. All fields are published on 0.25° except surface geopotential and land-sea mask (constant fields of
   the EERIE IFS AMIP Tco1279 run), `slt sdor slor` (static file) and `u100 v100 clwc ciwc` (ERA5 climatology).
   NeuralGCM takes the SST and sea ice of the same simulation; the Launcher refuses AMIP runs and start dates outside
-  the 6-hourly coverage. No ocean-wave fields: AIFS ENS 2.0 is not supported. Every other checkpoint is "wip" in the
-  support matrix until a test run. Licence: CC BY 4.0 in the dataset metadata, CC BY-NC-SA 4.0 in the WDCC entry.
+  the 6-hourly coverage. No ocean-wave fields: AIFS ENS 2.0 is not supported. Every other NeuralGCM, AIFS and Aurora
+  checkpoint is "available" after 2-day test runs on FELIPE (2026-12-03, from 2000-07-01 of `hist-1950` and 2060-07-01
+  of `highres-future-ssp245`, 2 members for ensemble checkpoints). Licence: CC BY 4.0 in the dataset metadata, CC BY-NC-SA 4.0 in the WDCC entry.
 - **Outputs stored while the experiment runs** (branch `workflow/rolling-archive`, FELIPE): a `STORE` job per start
   date (Autosubmit host, `templates/store.sh`) moves the outputs of that date to the output store as soon as its
   simulations are done and removes its initial conditions; `ARCHIVE` moves only what is left at the end. The jobs
