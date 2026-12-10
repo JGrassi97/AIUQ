@@ -1,0 +1,92 @@
+/* AIUQ scorecard, "Overlap" identity (docs/brand/README.md, tokens.css). A4 at 96 dpi (794 x 1123).
+   Layout: white pages, round shapes; page 1 = lockup, title with model disc and plume, hero map, four readouts,
+   results by variable, facts; inner pages = section heads with a forecast-day locator over figures. */
+@page{size:A4;margin:0}
+.page{--ink:#14213d;--mut:#55627a;--line:#e3e8f0;--mist:#f5f8fc;--azure:#1e9bff;--coral:#ff6b57;--coral-d:#c23a28;--green:#36c98e;--action:#1668e3;
+  --display:Outfit,system-ui,sans-serif;--text:Figtree,system-ui,sans-serif;--mono:"DM Mono",ui-monospace,Menlo,monospace;
+  width:794px;height:1123px;position:relative;overflow:hidden;background:#fff;color:var(--ink);padding:30px 44px 0;box-sizing:border-box;
+  font:400 10.6px/1.5 var(--text);font-variant-numeric:tabular-nums;break-after:page}
+.page *{box-sizing:border-box}
+.page figure{margin:0}
+.page a{color:var(--action);text-decoration:none}
+.page code{font:400 8.6px var(--mono);color:var(--mut)}
+.fx{display:block;width:100%;height:auto;overflow:visible}
+.fx text{font-family:var(--text);font-size:8px;fill:var(--mut);font-variant-numeric:tabular-nums}
+.fx text.l{font-weight:600;font-size:9.6px;fill:var(--ink)}
+.fx text.b{font-weight:600;font-size:9.6px;fill:var(--ink)}
+.lock{display:flex;align-items:center;gap:7px}
+.lock svg{width:26px;height:26px}
+.lock b{font:700 15px var(--display);letter-spacing:-.01em}
+.lock span{font:400 14px var(--text);color:var(--action)}
+/* page 1 */
+.top{display:flex;justify-content:space-between;align-items:center}
+.title{display:grid;grid-template-columns:1fr 330px;gap:20px;align-items:end;margin-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.title h1{font:700 44px/1 var(--display);letter-spacing:-.01em;margin:0;display:flex;align-items:center;gap:12px}
+.title h1 i,.who i{display:inline-block;border-radius:50%;flex:none}
+.title h1 i{width:22px;height:22px}
+.from{font:400 16px var(--text);color:var(--mut);margin:6px 0 12px}
+.meta{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.meta code{margin-left:4px}
+.pill{font-size:9.2px;padding:2px 10px;border-radius:999px;background:var(--mist);border:1px solid var(--line);display:inline-flex;align-items:center;gap:5px}
+.pill i{width:7px;height:7px;border-radius:50%}
+.pill.ok{font-weight:600}.pill.ok i{background:var(--green)}
+.pill.no{font-weight:600}.pill.no i{background:var(--coral)}
+.pl{background:var(--mist);border-radius:14px;padding:9px 12px 4px}
+.pl>span{display:block;font-weight:600;font-size:9.4px}
+.hero{margin:10px auto 0;width:640px}
+.page figcaption{font-size:9.2px;line-height:1.4;color:var(--mut);margin-top:4px}
+.hero figcaption{text-align:center}
+.ro{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.ro>div{background:var(--mist);border-radius:14px;padding:9px 13px 9px}
+.ro .k{font-weight:600;font-size:9.6px}
+.ro .v{font:700 29px/1.15 var(--display);letter-spacing:-.01em;white-space:nowrap}
+.ro .v small{font:400 11px var(--text);color:var(--mut);margin-left:5px}
+.ro .s{font-size:8.6px;color:var(--mut);line-height:1.3}
+.sum{margin-top:14px}
+.sum h3{font:600 17px/1.2 var(--display);margin:0 0 8px;text-wrap:balance}
+.about{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.about h4,.org h4{margin:0 0 2px;font:600 10px var(--display);color:var(--ink)}
+.about p{margin:0;font-size:8.6px;line-height:1.5;color:var(--mut);overflow-wrap:anywhere}
+.how{margin:9px 0 0;font-size:8.4px;color:var(--mut)}
+.how i{display:inline-block;vertical-align:middle;margin:0 4px 2px 0}
+.how .pt{width:9px;height:9px;border-radius:50%;background:var(--coral)}
+.how .idl{width:2px;height:11px;border-radius:1px;background:var(--ink);margin-left:8px}
+/* inner pages */
+.rh{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.rh .lock svg{width:20px;height:20px}.rh .lock b{font-size:12px}.rh .lock span{font-size:11px}
+.who{display:flex;align-items:center;gap:7px}
+.who i{width:10px;height:10px}
+.who b{font:600 12px var(--display)}
+.who span{color:var(--mut)}
+.sec{margin:20px 0 12px}
+.st{display:flex;align-items:center;gap:10px}
+.num{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:700 13px var(--display)}
+.st h2{font:700 24px/1 var(--display);letter-spacing:-.01em;margin:0;flex:1}
+.lc{width:150px}
+.row{display:grid;grid-template-columns:1fr auto;gap:30px;align-items:start;margin-top:8px}
+.sec p{margin:0;font-size:10.6px;max-width:620px}
+.org{width:250px;background:var(--mist);border-radius:14px;padding:8px 12px 9px}
+.org .bar{display:flex;gap:2px;height:8px;margin-top:4px}
+.org .bar i:first-child{border-radius:4px 0 0 4px}.org .bar i:last-child{border-radius:0 4px 4px 0}
+.org i.a{background:var(--ink)}.org i.b{background:#9aa6b8}.org i.c{background:var(--coral)}
+.org .lg{display:flex;gap:10px;margin-top:6px;font-size:8.8px;color:var(--mut);white-space:nowrap}
+.org .lg i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:3px}
+.org .lg b{color:var(--ink)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;margin-top:12px;align-items:start}
+.g2+figure,figure+.g2{margin-top:14px}
+.p3 figure+figure{margin-top:16px}
+.nt{border-radius:14px;background:var(--mist);padding:10px 16px;margin:4px 0 14px;font-size:10.2px}
+.foot{position:absolute;left:44px;right:44px;bottom:16px;display:flex;justify-content:space-between;gap:12px;font-size:7.8px;color:var(--mut);border-top:1px solid var(--line);padding-top:6px}
+.foot code{font-size:7.6px}
+.cr{width:100%;border-collapse:collapse;font-size:8.6px;line-height:1.45}
+.cr th{text-align:left;font:600 9.4px var(--display);color:var(--ink);border-bottom:1px solid var(--ink);padding:3px 6px}
+.cr td{vertical-align:top;padding:6px 6px;border-bottom:1px solid var(--line)}
+.cr td:first-child{width:22%;padding-left:0}
+.cr td:nth-child(2){width:14%;white-space:nowrap}
+.cr td b{display:block;font:600 10.4px var(--display)}
+.cr td span{color:var(--mut);font-size:8px}
+.cr .att{color:var(--mut);font-style:italic;margin-top:2px}
+.cr .caut{display:inline-grid;place-items:center;width:12px;height:12px;border-radius:50%;background:var(--coral);color:#fff;font-style:normal;font-size:8px;font-weight:700;margin-left:3px}
+body.print{margin:0;background:#fff}
+figure.mid{width:560px;margin-left:auto;margin-right:auto}
+figure.mid figcaption{text-align:center}

@@ -1,0 +1,91 @@
+{
+ "id": "AIUQ-SC-AIFSE1-ERA5-002",
+ "model": "AIFS ENS 1.0",
+ "checkpoint": "aifs-ens-crps-1.0.ckpt",
+ "ics": "ERA5",
+ "ics_kind": "reanalysis",
+ "verifiable": true,
+ "ensemble": true,
+ "protocol": {
+  "dates": 12,
+  "members": 10,
+  "days": 30,
+  "first": "2020-01-15",
+  "last": "2020-12-10"
+ },
+ "fields": {
+  "source": 45,
+  "static": 0,
+  "climatology": 0,
+  "total": 45
+ },
+ "ood_pct": 0.3,
+ "shock_m": 0.8,
+ "settle_days": 0.25,
+ "useful_days": {
+  "Z500": 9.8,
+  "T850": 9.1,
+  "T2m": 7.5,
+  "WS850": 6.8,
+  "TP": 4.2
+ },
+ "spread_error": {
+  "Z500": 0.92,
+  "T850": 0.88,
+  "T2m": 0.81,
+  "WS850": 0.87,
+  "TP": 0.72
+ },
+ "bias_30": {
+  "T2m": [
+   0.33,
+   "K"
+  ],
+  "T850": [
+   0.21,
+   "K"
+  ],
+  "Z500": [
+   6.0,
+   "m"
+  ],
+  "WS850": [
+   0.3,
+   "m/s"
+  ],
+  "TP": [
+   -0.1,
+   "mm/day"
+  ]
+ },
+ "drift": {
+  "global": 0.33,
+  "NH extratropics": 0.45,
+  "tropics": 0.29
+ },
+ "energy_day10": 72,
+ "eff_res_km": 140,
+ "spread_sat_pct": 96,
+ "timing": {
+  "sim_s_per_day": 5.8,
+  "ic_prep_min": 3.2
+ },
+ "commit": "72ece11",
+ "ood_vars": {
+  "T2m": 0.4,
+  "T850": 0.2,
+  "Z500": 0.1,
+  "WS850": 0.2,
+  "TP": 0.6
+ },
+ "ics_short": "ERA5",
+ "checkpoint_id": "aifs_ens_1_0",
+ "ics_key": "era5",
+ "rmse_z500_d5": 38,
+ "date": "2026-12-10",
+ "release": "1.1.0",
+ "platform": "FELIPE \u00b7 NVIDIA L40S",
+ "experiments": [
+  "a03a"
+ ]
+}

@@ -1,0 +1,151 @@
+# Credits registry for AIUQ scorecards: one entry per model checkpoint and per source of initial conditions.
+# Checked 2026-12-10 against primary sources (model cards, LICENSE files, Crossref, DataCite, CDS, PCMDI, WDCC).
+# status: verified | caution (printed with a mark; the attribution text says why).
+always: [era5]            # ERA5 is the reference of every scorecard (range, climatology, fallback fields)
+framework:
+  name: AIUQ
+  licence: Apache 2.0
+  licence_url: https://www.apache.org/licenses/LICENSE-2.0
+  citation: "AIUQ: AI weather and climate models for Uncertainty Quantification. github.com/JGrassi97/AIUQ"
+
+models:
+  neuralgcm_v1:
+    name: NeuralGCM
+    developer: Google Research
+    licence: CC BY-SA 4.0
+    licence_url: https://creativecommons.org/licenses/by-sa/4.0/
+    attribution: "Weights distributed by Google under CC BY-SA 4.0. Whether ShareAlike extends to forecast outputs is not settled here."
+    citation: "Kochkov, D. et al. (2024). Neural general circulation models for weather and climate. Nature 632, 1060–1066."
+    doi: 10.1038/s41586-024-07744-y
+    status: caution
+  neuralgcm_v1_precip:
+    name: NeuralGCM stochastic precipitation / evaporation
+    developer: Google Research
+    licence: CC BY-SA 4.0
+    licence_url: https://creativecommons.org/licenses/by-sa/4.0/
+    attribution: "Whether ShareAlike extends to forecast outputs is not settled here."
+    citation: "Yuval, J., Langmore, I., Kochkov, D., Hoyer, S. (2026). Neural general circulation models for modeling precipitation. Science Advances 12, eadv6891. Also cite Kochkov et al. (2024)."
+    doi: 10.1126/sciadv.adv6891
+    status: caution
+  aifs_single_1_1:
+    name: AIFS Single 1.1
+    developer: ECMWF
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    citation: "Lang, S. et al. (2024). AIFS – ECMWF's data-driven forecasting system. arXiv:2406.01465. Model: doi:10.57967/hf/6415."
+    doi: 10.48550/arXiv.2406.01465
+    status: verified
+  aifs_ens_1_0:
+    name: AIFS ENS 1.0
+    developer: ECMWF
+    grid: "AIFS-CRPS · ~31 km (N320) · 6 h step"
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    citation: "Lang, S. et al. (2026). AIFS-CRPS: ensemble forecasting using a model trained with a loss function based on the continuous ranked probability score. npj Artificial Intelligence 2, 18. Model: doi:10.57967/hf/5902."
+    doi: 10.1038/s44387-026-00073-7
+    status: verified
+  aifs_ens_2_0:
+    name: AIFS ENS 2.0
+    developer: ECMWF
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    citation: "Lang, S., Leutbecher, M., Maciel, P. (2026). A multi-scale loss formulation for learning a probabilistic model with proper score optimisation. Q. J. R. Meteorol. Soc., e70291. Also cite AIFS-CRPS (Lang et al., 2026). Model: doi:10.57967/hf/8763."
+    doi: 10.1002/qj.70291
+    status: verified
+  aurora:
+    name: Microsoft Aurora
+    developer: Microsoft Research AI for Science
+    licence: MIT
+    licence_url: https://github.com/microsoft/aurora/blob/main/LICENSE.txt
+    attribution: "Copyright (c) Microsoft Corporation. Aurora is a research model, not an operational weather service."
+    citation: "Bodnar, C. et al. (2025). A foundation model for the Earth system. Nature 641, 1180–1187."
+    doi: 10.1038/s41586-025-09005-y
+    status: verified
+  weathernext_2:
+    name: WeatherNext 2
+    developer: Google DeepMind
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    attribution: "Not an officially supported Google product; an experimental research model, not endorsed by any meteorological agency."
+    citation: "Alet, F. et al. (2025). Skillful joint probabilistic weather forecasting from marginals. arXiv:2506.10772."
+    doi: 10.48550/arXiv.2506.10772
+    status: verified
+  weathernext_cyclones_mini:
+    name: WeatherNext Cyclones Mini
+    developer: Google DeepMind
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    attribution: "Not an officially supported Google product; an experimental research model, not endorsed by any meteorological agency."
+    citation: "Alet, F. et al. (2026). Operational tropical cyclone forecasting with AI. Nature 657, 680–688."
+    doi: 10.1038/s41586-026-10953-2
+    status: verified
+  ace2_era5:
+    name: ACE2-ERA5
+    developer: Allen Institute for AI
+    licence: Apache 2.0
+    licence_url: https://huggingface.co/allenai/ACE2-ERA5
+    citation: "Watt-Meyer, O. et al. (2025). ACE2: accurately learning subseasonal to decadal atmospheric variability and forced responses. npj Clim. Atmos. Sci. 8, 205. Model: doi:10.57967/hf/5377."
+    doi: 10.1038/s41612-025-01090-0
+    status: verified
+
+ics:
+  era5:
+    name: ERA5
+    provider: "ECMWF for the Copernicus Climate Change Service"
+    detail: "ARCO-ERA5 cloud copy (Google Research), 0.25°"
+    licence: CC BY 4.0
+    licence_url: https://cds.climate.copernicus.eu/licences/cc-by
+    attribution: "Contains modified Copernicus Climate Change Service information 2026. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains."
+    citation: "Hersbach, H. et al. (2020). The ERA5 global reanalysis. Q. J. R. Meteorol. Soc. 146, 1999–2049. Datasets: doi:10.24381/cds.bd0915c6, doi:10.24381/cds.adbb2d47. Carver, R. W., Merose, A. (2023). ARCO-ERA5. 22nd Conf. on AI for Environmental Science, AMS."
+    doi: 10.1002/qj.3803
+    status: verified
+  ecmwf-an:
+    name: ECMWF Open Data
+    provider: ECMWF
+    detail: "IFS analyses from data.ecmwf.int"
+    licence: CC BY 4.0
+    licence_url: https://apps.ecmwf.int/datasets/licences/general/
+    attribution: "Based on data and products of the European Centre for Medium-Range Weather Forecasts (ECMWF)."
+    citation: "ECMWF Open Data."
+    doi: 10.21957/open-data
+    status: verified
+  ec-earth3:
+    name: EC-Earth3 (CMIP6)
+    provider: "EC-Earth Consortium, via ESGF"
+    detail: "CMIP6 historical r4i1p1f1, 6-hourly"
+    licence: CC BY 4.0
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    # TODO before release: copy the exact CMIP6 acknowledgement from pcmdi.llnl.gov/CMIP6/TermsOfUse
+    attribution: "We acknowledge the World Climate Research Programme, which, through its Working Group on Coupled Modelling, coordinated and promoted CMIP6, and the Earth System Grid Federation for archiving the data and providing access."
+    citation: "EC-Earth Consortium (2019). EC-Earth3 model output prepared for CMIP6 CMIP historical. ESGF. Döscher, R. et al. (2022). The EC-Earth3 Earth system model for CMIP6. Geosci. Model Dev. 15, 2973–3020 (doi:10.5194/gmd-15-2973-2022)."
+    doi: 10.22033/ESGF/CMIP6.4700
+    status: verified
+  eerie:
+    name: EERIE ECMWF 9 km AMIP
+    provider: "ECMWF, Horizon Europe project EERIE"
+    detail: "historical 1980–2023, MARS class ed"
+    licence: "not stated"
+    licence_url: https://www.ecmwf.int/en/terms-use
+    attribution: "No dataset licence is published; ECMWF terms of use apply. To be confirmed with the dataset contacts at ECMWF before public use."
+    citation: "ECMWF (2025). EERIE project historical ECMWF 9km global atmosphere model simulation (1980-2023)."
+    doi: 10.21957/30mc-aq66
+    status: caution
+  eerie-fesom:
+    name: EERIE IFS-FESOM2
+    provider: "AWI, via the DKRZ km-scale cloud"
+    detail: "hist-1950 and highres-future-ssp245"
+    licence: "CC BY-NC-SA 4.0 (historical) · CC BY 4.0 (SSP2-4.5)"
+    licence_url: https://www.wdc-climate.de/ui/entry?acronym=EERIE_FESOM_hist_v1
+    attribution: "The historical run is CC BY-NC-SA 4.0 in its WDCC record and CC BY 4.0 in the DKRZ cloud metadata; the stricter licence is shown."
+    citation: "Ghosh, R. et al. (2025). EERIE IFS-FESOM2.5 historical simulation (v1). WDCC (SSP2-4.5: doi:10.26050/WDCC/EERIE_FESOM_s245_v1). Rackow, T. et al. (2025). Geosci. Model Dev. 18, 33–69."
+    doi: 10.26050/WDCC/EERIE_FESOM_hist_v1
+    status: caution
+  aimip-forcing:
+    name: AIMIP Phase 1 forcing
+    provider: Ai2
+    detail: "monthly SST and sea ice from ERA5"
+    licence: CC BY 4.0
+    licence_url: https://zenodo.org/records/17065758
+    citation: "Arcomano, T., Henn, B., Bretherton, C. (2025). AIMIP Phase 1 Forcing Dataset. Zenodo."
+    doi: 10.5281/zenodo.17065758
+    status: verified

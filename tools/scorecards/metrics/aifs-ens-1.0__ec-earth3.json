@@ -1,0 +1,80 @@
+{
+ "id": "AIUQ-SC-AIFSE1-ECE3-002",
+ "model": "AIFS ENS 1.0",
+ "checkpoint": "aifs-ens-crps-1.0.ckpt",
+ "ics": "EC-Earth3 (CMIP6)",
+ "ics_kind": "climate model",
+ "verifiable": false,
+ "ensemble": true,
+ "protocol": {
+  "dates": 12,
+  "members": 10,
+  "days": 30,
+  "first": "2010-01-15",
+  "last": "2010-12-10"
+ },
+ "fields": {
+  "source": 33,
+  "static": 7,
+  "climatology": 5,
+  "total": 45
+ },
+ "ood_pct": 6.4,
+ "shock_m": 9.2,
+ "settle_days": 1.0,
+ "useful_days": null,
+ "spread_error": null,
+ "bias_30": {
+  "T2m": [
+   0.38,
+   "K"
+  ],
+  "T850": [
+   0.24,
+   "K"
+  ],
+  "Z500": [
+   9.0,
+   "m"
+  ],
+  "WS850": [
+   0.4,
+   "m/s"
+  ],
+  "TP": [
+   -0.2,
+   "mm/day"
+  ]
+ },
+ "ood_vars": {
+  "T2m": 2.1,
+  "T850": 0.9,
+  "Z500": 0.6,
+  "WS850": 0.8,
+  "TP": 3.5
+ },
+ "drift": {
+  "global": 0.38,
+  "NH extratropics": 0.52,
+  "tropics": 0.31
+ },
+ "energy_day10": 70,
+ "eff_res_km": 145,
+ "spread_sat_pct": 104,
+ "timing": {
+  "sim_s_per_day": 5.8,
+  "ic_prep_min": 11.5
+ },
+ "commit": "72ece11",
+ "ics_short": "EC-Earth3",
+ "checkpoint_id": "aifs_ens_1_0",
+ "ics_key": "ec-earth3",
+ "ics_experiment": "historical",
+ "ics_member": "r4i1p1f1",
+ "date": "2026-12-10",
+ "release": "1.1.0",
+ "platform": "FELIPE \u00b7 NVIDIA L40S",
+ "experiments": [
+  "a03b"
+ ]
+}
