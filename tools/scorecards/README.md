@@ -6,7 +6,7 @@ checkpoint × initial-condition source. Moved here on 2026-12-10 from session sc
 | File | Role |
 |---|---|
 | `build.py` | `metrics/<stem>.json` → `scorecard_<stem>.html` (A4), printed to PDF by headless Chrome |
-| `figures.py`, `plot.py` | fields, maps and charts (brand colours and map scales) |
+| `figures.py`, `plot.py` | synthetic fields and region ranking; SVG figures (contour maps on Equal Earth, line charts, plume, rulers) in the brand colours and map scales |
 | `old.py` | text helpers and the credits table |
 | `credits.yml` | credits and licences per checkpoint and IC source (checked 2026-12-10) |
 | `scorecard.css`, `viewer.html` | page style; viewer of the prototype pages |
