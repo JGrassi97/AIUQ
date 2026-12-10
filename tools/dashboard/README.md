@@ -167,6 +167,11 @@ on the Autosubmit host). Restart the service after editing the file.
 | `AIUQ_SUPPORT_FOLDER` | Launcher: AIUQ support folder on the HPC, written to `PATHS.SUPPORT_FOLDER` | `/scratch/jdoe/AIUQ` |
 | `AIUQ_REMOTE_DELETE_ROOTS` | Launcher: HPC folders may only be deleted below these roots (`:`-separated) | `/scratch/jdoe/autosubmit_scratch` |
 
+The maps and time series of the Data tab run `helpers/hpc_preview.py` on the HPC, which needs a Python with netCDF4
+and numpy there. The dashboard looks for one (`python3` of the login shell, then `/usr/bin/python3*` and
+`/usr/local/bin/python3*`) once and remembers it; a conda base environment that comes first in `PATH` and lacks them
+is skipped. Set `AIUQ_REMOTE_PYTHON` to a full path to choose it yourself.
+
 The Launcher writes `PLATFORM.USER_CODE: <AIUQ_REMOTE_USER>` into every `main.yml`; `conf/platforms.yml` and the default
 output store take the user from there.
 

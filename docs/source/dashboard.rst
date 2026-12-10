@@ -172,6 +172,11 @@ the missing one instead of guessing. Restart the service after editing the file.
    * - ``AIUQ_REMOTE_DELETE_ROOTS``
      - Launcher: HPC folders may only be deleted below these roots (``:``-separated).
 
+Maps and time series of the outputs run a small script on the HPC that needs a Python with
+netCDF4 and numpy. The dashboard finds one (``python3`` of the login shell, then
+``/usr/bin/python3*`` and ``/usr/local/bin/python3*``) and remembers it; set
+``AIUQ_REMOTE_PYTHON`` to a full path to choose it yourself.
+
 Limits
 ------
 

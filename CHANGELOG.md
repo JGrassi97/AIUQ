@@ -147,6 +147,12 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   comes back.
 
 ### Fixed
+- **Dashboard maps failed with `ModuleNotFoundError: No module named 'netCDF4'`**: the map and time-series
+  helpers ran with the first `python3` of the HPC login shell, which on FELIPE became a conda base environment
+  without netCDF4 and numpy (installed with `conda init` on 2026-12-04). The dashboard now looks once for a Python
+  that imports both (`python3`, then `/usr/bin/python3*`, `/usr/local/bin/python3*`) and looks again if one stops
+  working; `AIUQ_REMOTE_PYTHON` still chooses it (now empty by default). The error names the setting when no such
+  Python is found.
 - **`STORE` marked FAILED after storing the outputs**: `templates/store.sh` set its own `EXIT` trap (to remove a
   temporary file), which replaced the one of the Autosubmit job header that writes the end of the `_STAT_` file and
   the `_COMPLETED` flag. The outputs were stored and the initial conditions removed, but `ARCHIVE` never started

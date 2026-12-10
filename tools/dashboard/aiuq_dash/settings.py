@@ -20,7 +20,9 @@ AS_PYTHON = _env("AIUQ_AS_PYTHON", str(HOME / "miniconda3" / "bin" / "python"))
 # HPC host where jobs run. Must match the HOST of the platform in conf/platforms.yml.
 REMOTE_HOST = _env("AIUQ_REMOTE_HOST", "").strip()
 REMOTE_USER = _env("AIUQ_REMOTE_USER", "").strip() or USER
-REMOTE_PYTHON = _env("AIUQ_REMOTE_PYTHON", "python3")
+# Python for the helper scripts on the HPC (needs netCDF4 and numpy to read outputs). Empty: the dashboard
+# looks for one (remote.remote_python).
+REMOTE_PYTHON = _env("AIUQ_REMOTE_PYTHON", "").strip()
 # Where experiments live on the HPC, <SCRATCH_DIR>/<PROJECT>/<USER> of the platform: used for an experiment
 # that has no HPCROOTDIR recorded yet.
 REMOTE_BASE = _env("AIUQ_REMOTE_BASE", "").strip().rstrip("/")
