@@ -21,12 +21,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/forecast_maps_dark.png">
-  <img alt="Temperature and geopotential height at 850 hPa over Europe forecast by AIFS ENS, Aurora 1.5 ENS and NeuralGCM for 24 November 2026" src="docs/images/forecast_maps_light.png" width="100%">
+  <img alt="Temperature and geopotential height at 850 hPa over Europe forecast by AIFS ENS 2.0, Aurora 1.5 ENS and NeuralGCM for 15 December 2026" src="docs/images/forecast_maps_light.png" width="100%">
 </picture>
 
-<sub>Three AI models started from the ECMWF analysis of 19 November 2026 (NeuralGCM: 18 UTC on 18 November), valid at
-00 UTC on 24 November: temperature (shading) and geopotential height (contours) at 850 hPa, ensemble member 1.
-Experiments a00v, a00w and a00x.</sub>
+<sub>Three AI models started from the ECMWF analysis of 10 December 2026 (NeuralGCM: 18 UTC on 9 December), valid at
+00 UTC on 15 December: temperature (shading) and geopotential height (contours) at 850 hPa, ensemble member 1.
+Experiments a03n, a03o and a03p.</sub>
 
 </div>
 
@@ -218,7 +218,7 @@ figures below come from the three 10-member forecasts above (ECMWF analysis, 10 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/ensemble_plume_dark.png">
-  <img alt="Ensemble plumes of 850 hPa temperature over Turin for AIFS ENS, Aurora 1.5 ENS and NeuralGCM" src="docs/images/ensemble_plume_light.png" width="100%">
+  <img alt="Ensemble plumes of 850 hPa temperature over Turin for AIFS ENS 2.0, Aurora 1.5 ENS and NeuralGCM" src="docs/images/ensemble_plume_light.png" width="100%">
 </picture>
 
 <sub>Temperature at 850 hPa over Turin (45.07° N, 7.69° E): every member (thin lines), ensemble mean (thick line) and
@@ -226,11 +226,11 @@ member range (band).</sub>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/ensemble_spread_dark.png">
-  <img alt="Global maps of the ensemble spread of 850 hPa temperature for AIFS ENS, Aurora 1.5 ENS and NeuralGCM" src="docs/images/ensemble_spread_light.png" width="100%">
+  <img alt="Global maps of the ensemble spread of 850 hPa temperature for AIFS ENS 2.0, Aurora 1.5 ENS and NeuralGCM" src="docs/images/ensemble_spread_light.png" width="100%">
 </picture>
 
 <sub>Ensemble spread (standard deviation across the 10 members) of 850 hPa temperature, valid at 00 UTC on
-27 November 2026.</sub>
+18 December 2026.</sub>
 
 ## Quickstart
 

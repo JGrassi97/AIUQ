@@ -170,7 +170,8 @@ SEQUENTIAL = LinearSegmentedColormap.from_list(
 | Documentation theme and favicon | `docs/source/_static/aiuq.css`, `docs/source/_static/favicon.svg` |
 | Dashboard (Monitor, Launcher) | `tools/dashboard/aiuq_dash/static/style.css` |
 | Report and scorecard figures | `tools/report/figstyle.py`, `tools/report/aiuq_report.css` |
-| README | badge colours, header, figures in `docs/images/` |
+| README and documentation figures | `docs/images/extract_readme_data.py` (on the HPC) and `docs/images/readme_figures.py` (draws them) |
+| README | badge colours, header |
 | Compare | `compare/` (its own repository) |
 | Weather | the AIUQ-weather repository |
 | Slides | the deck's stylesheet |
