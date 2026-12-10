@@ -213,6 +213,10 @@ def newest(logdir, names):
     return best, best_m
 
 
+# Suffixes of the files a job is still writing (runscripts/compress_outputs.py skips the same ones).
+INTERMEDIATE = ("_temp.nc", "_grid.nc")
+
+
 def list_outputs(outdir):
     files = []
     if not os.path.isdir(outdir):
@@ -226,7 +230,9 @@ def list_outputs(outdir):
             if not os.path.isdir(mdir):
                 continue
             for fn in os.listdir(mdir):
-                if not fn.endswith(".nc"):
+                # Files of a running job (AIFS SIM writes *_temp.nc, POSTPROCESS *_grid.nc) are renamed or
+                # removed within minutes: listed, they open as "No such file" in the Data tab.
+                if not fn.endswith(".nc") or fn.endswith(INTERMEDIATE):
                     continue
                 try:
                     st = os.stat(os.path.join(mdir, fn))

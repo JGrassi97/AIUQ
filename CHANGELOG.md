@@ -153,6 +153,10 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   that imports both (`python3`, then `/usr/bin/python3*`, `/usr/local/bin/python3*`) and looks again if one stops
   working; `AIUQ_REMOTE_PYTHON` still chooses it (now empty by default). The error names the setting when no such
   Python is found.
+- **Data tab offered files still being written**: for a running AIFS experiment the output list held the
+  `*_temp.nc` (SIM) and `*_grid.nc` (POSTPROCESS) files, which are renamed or removed within minutes, so a map
+  often failed with `No such file or directory` (a02h: 42 of 53 listed files). The probe now leaves them out, as
+  `compress_outputs.py` already did.
 - **`STORE` marked FAILED after storing the outputs**: `templates/store.sh` set its own `EXIT` trap (to remove a
   temporary file), which replaced the one of the Autosubmit job header that writes the end of the `_STAT_` file and
   the `_COMPLETED` flag. The outputs were stored and the initial conditions removed, but `ARCHIVE` never started
