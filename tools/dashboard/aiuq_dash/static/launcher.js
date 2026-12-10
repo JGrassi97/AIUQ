@@ -442,7 +442,7 @@ function buildForm() {
       </div>`)
     + step(2, "Model", `with a ${esc(o.platform)} configuration on branch <span class="mono">${esc(c.branch)}</span>`, `
       <div class="choice-grid">${o.models.map((mm) => choice("model", mm.name, mm.name === c.model,
-        `<span class="ch-top"><b>${esc(mm.label)}</b></span><small>${esc(PRODUCER[mm.producer] || mm.producer || "")}</small>
+        `<span class="ch-top"><b><i class="mdot" data-model="${esc(mm.name)}" aria-hidden="true"></i>${esc(mm.label)}</b></span><small>${esc(PRODUCER[mm.producer] || mm.producer || "")}</small>
          <small class="ch-facts">${mm.variables.length} variables · ${mm.levels.length} levels</small>${mm.on_platform ? "" : tag("no", `not on ${o.platform}`)}`,
         !mm.on_platform, mm.on_platform ? "" : `${mm.label} has no job configuration for ${o.platform} on this branch`)).join("")}</div>
       <div class="ln-sub"><span>Checkpoint</span><span class="cnt">${o.checkpoints_checked ? `checked on ${esc(o.platform)}` : `${m.checkpoints.length} in the support matrix`}</span></div>
@@ -742,7 +742,7 @@ function renderSide() {
   side.innerHTML = `
     <div class="ln-summary">
       <div class="sm-head"><div class="sm-title"><span class="eyebrow2">New experiment</span>
-          <div class="ln-what">${esc(m.label)} · ${esc(icsName(c.ics))}</div><div class="note sm-ck" title="${esc(c.checkpoint || "")}">${esc(c.checkpoint ? ckTitle(c.checkpoint, ckpt()?.info) : "")}</div></div>
+          <div class="ln-what"><i class="mdot" data-model="${esc(m.name)}" aria-hidden="true"></i>${esc(m.label)} · ${esc(icsName(c.ics))}</div><div class="note sm-ck" title="${esc(c.checkpoint || "")}">${esc(c.checkpoint ? ckTitle(c.checkpoint, ckpt()?.info) : "")}</div></div>
         <button type="button" class="small ghost btn-ico" data-act="reset" title="Put every setting back to its default">${LI.reset}Reset</button></div>
       <div class="ln-stats">
         ${stat(sm ? sm.sims.toLocaleString() : "—", `simulation${sm?.sims === 1 ? "" : "s"}`, sm ? `${sm.n_dates} start date${sm.n_dates === 1 ? "" : "s"} × ${sm.members} member${sm.members === 1 ? "" : "s"} × ${sm.num_chunks} chunk${sm.num_chunks === 1 ? "" : "s"}` : "")}

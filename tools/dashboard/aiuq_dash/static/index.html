@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AIUQ</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101f37'/%3E%3Cpath d='M12 43 27 17h10l15 26H41l-9-17-9 17Z' fill='%235ce0cd'/%3E%3Ccircle cx='32' cy='45' r='5' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%2314213d'/%3E%3Cg transform='translate(8 8) scale(.75)'%3E%3Ccircle cx='24' cy='24' r='15.5' fill='%231e9bff' opacity='.82'/%3E%3Ccircle cx='40' cy='24' r='15.5' fill='%23ff6b57' opacity='.82'/%3E%3Ccircle cx='24' cy='40' r='15.5' fill='%2336c98e' opacity='.82'/%3E%3Ccircle cx='40' cy='40' r='15.5' fill='%23ffc233' opacity='.82'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E">
   <script>
     // apply the saved theme and sidebar state before first paint
     try { const t = localStorage.getItem("aiuq-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
     try { if (localStorage.getItem("aiuq-side") === "hidden") document.documentElement.classList.add("side-collapsed"); } catch (e) {}
   </script>
+  <link rel="stylesheet" href="/static/fonts.css">
   <link rel="stylesheet" href="/static/style.css">
   <!-- Vendored copies are downloaded by deploy/install.sh; the CDN is a fallback. -->
   <script src="/static/vendor/plotly.min.js"></script>
@@ -22,7 +23,7 @@
     <button class="hbtn" id="sideBtn" title="Hide the experiments list  [" aria-label="Hide the experiments list" aria-controls="sidebar" aria-expanded="true">
       <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
     </button>
-    <a class="brand" href="/" data-home="1"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#18344e"/><path d="M12 43 27 17h10l15 26H41l-9-17-9 17Z" fill="#5ce0cd"/><circle cx="32" cy="45" r="5" fill="#fff"/></svg>AIUQ</a>
+    <a class="brand" href="/" data-home="1"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="24" r="15.5" fill="#1e9bff" opacity=".82"/><circle cx="40" cy="24" r="15.5" fill="#ff6b57" opacity=".82"/><circle cx="24" cy="40" r="15.5" fill="#36c98e" opacity=".82"/><circle cx="40" cy="40" r="15.5" fill="#ffc233" opacity=".82"/><circle class="logo-core" cx="32" cy="32" r="4.5"/></svg>AIUQ</a>
     <nav class="appswitch" aria-label="Application">
       <button type="button" data-app="monitor" title="Autosubmit Monitor: follow the experiments">Monitor</button>
       <button type="button" data-app="launcher" title="AIUQ Launcher: create, launch and stop experiments">Launcher</button>

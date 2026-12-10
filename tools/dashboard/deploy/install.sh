@@ -32,6 +32,12 @@ fetch() { [ -s "$VENDOR/$2" ] || curl -fsSL --retry 2 -o "$VENDOR/$2" "$1"; }
 fetch "https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js" plotly.min.js
 fetch "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" topojson-client.min.js
 fetch "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-110m.json" land-110m.json
+mkdir -p "$VENDOR/fonts"
+FS="https://cdn.jsdelivr.net/fontsource/fonts"
+fetch "$FS/outfit:vf@5.2.6/latin-wght-normal.woff2" fonts/outfit-latin-wght.woff2
+fetch "$FS/figtree:vf@5.2.8/latin-wght-normal.woff2" fonts/figtree-latin-wght.woff2
+fetch "$FS/dm-mono@5.2.6/latin-400-normal.woff2" fonts/dm-mono-latin-400.woff2
+fetch "$FS/dm-mono@5.2.6/latin-500-normal.woff2" fonts/dm-mono-latin-500.woff2
 
 echo ">> installing systemd user unit"
 mkdir -p "$UNIT_DIR" "$HOME/.config"

@@ -1,0 +1,15 @@
+/* AIUQ typefaces (docs/brand/README.md): Outfit for titles, Figtree for text, DM Mono for code. All SIL Open Font
+   Licence. Vendored copies are downloaded by deploy/install.sh; jsDelivr (fontsource) is the fallback, and the
+   system font is used if neither loads. Latin subset only. */
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("/static/vendor/fonts/outfit-latin-wght.woff2") format("woff2"),
+       url("https://cdn.jsdelivr.net/fontsource/fonts/outfit:vf@5.2.6/latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url("/static/vendor/fonts/figtree-latin-wght.woff2") format("woff2"),
+       url("https://cdn.jsdelivr.net/fontsource/fonts/figtree:vf@5.2.8/latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "DM Mono"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/static/vendor/fonts/dm-mono-latin-400.woff2") format("woff2"),
+       url("https://cdn.jsdelivr.net/fontsource/fonts/dm-mono@5.2.6/latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "DM Mono"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("/static/vendor/fonts/dm-mono-latin-500.woff2") format("woff2"),
+       url("https://cdn.jsdelivr.net/fontsource/fonts/dm-mono@5.2.6/latin-500-normal.woff2") format("woff2"); }
