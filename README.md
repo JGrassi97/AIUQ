@@ -1,18 +1,23 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo/aiuq-mark-on-dark.svg">
+  <img alt="AIUQ logo: four overlapping discs" src="docs/brand/logo/aiuq-mark.svg" width="96">
+</picture>
+
 # AIUQ
 
-**AI weather and climate models for Uncertainty Quantification, run as Autosubmit workflows**
+**Many AI weather and climate models, one picture of the uncertainty: run as Autosubmit workflows**
 
-[![Release](https://img.shields.io/github/v/release/JGrassi97/AIUQ?color=2a78d6&label=release)](https://github.com/JGrassi97/AIUQ/releases/latest)
+[![Release](https://img.shields.io/github/v/release/JGrassi97/AIUQ?color=1668e3&label=release)](https://github.com/JGrassi97/AIUQ/releases/latest)
 [![Documentation](https://readthedocs.org/projects/aiuq/badge/?version=latest)](https://aiuq.readthedocs.io)
-[![License](https://img.shields.io/badge/license-Apache%202.0-2a78d6)](LICENSE)
-[![Last commit](https://img.shields.io/github/last-commit/JGrassi97/AIUQ?color=2a78d6)](https://github.com/JGrassi97/AIUQ/commits/main)
+[![License](https://img.shields.io/badge/license-Apache%202.0-1668e3)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/JGrassi97/AIUQ?color=1668e3)](https://github.com/JGrassi97/AIUQ/commits/main)
 <br>
-[![Autosubmit](https://img.shields.io/badge/workflow-Autosubmit%204-101f37)](https://autosubmit.readthedocs.io)
-[![Containers](https://img.shields.io/badge/containers-Apptainer%20%7C%20Singularity-101f37)](https://apptainer.org)
-[![Models](https://img.shields.io/badge/models-NeuralGCM%20%7C%20AIFS%20%7C%20Aurora-eb6834)](https://aiuq.readthedocs.io/en/latest/models.html)
-[![Initial conditions](https://img.shields.io/badge/ICs-ERA5%20%7C%20EERIE%20%7C%20ECMWF%20Open%20Data-1baf7a)](#forecasting-from-the-latest-ecmwf-analysis)
+[![Autosubmit](https://img.shields.io/badge/workflow-Autosubmit%204-14213d)](https://autosubmit.readthedocs.io)
+[![Containers](https://img.shields.io/badge/containers-Apptainer%20%7C%20Singularity-14213d)](https://apptainer.org)
+[![Models](https://img.shields.io/badge/models-NeuralGCM%20%7C%20AIFS%20%7C%20Aurora%20%7C%20WeatherNext-ff6b57)](https://aiuq.readthedocs.io/en/latest/models.html)
+[![Initial conditions](https://img.shields.io/badge/ICs-ERA5%20%7C%20EERIE%20%7C%20ECMWF%20%7C%20EC--Earth3-36c98e)](#forecasting-from-the-latest-ecmwf-analysis)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/forecast_maps_dark.png">

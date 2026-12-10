@@ -1,0 +1,73 @@
+/* AIUQ brand tokens ("Overlap", chosen 2026-12-10). Reference values: see docs/brand/README.md.
+   Copy or import this file; do not redefine these colours elsewhere. */
+
+:root {
+  /* brand */
+  --aiuq-ink: #14213d;
+  --aiuq-azure: #1e9bff;
+  --aiuq-coral: #ff6b57;
+  --aiuq-green: #36c98e;
+  --aiuq-sunflower: #ffc233;
+  --aiuq-action: #1668e3;            /* buttons, links, focus: white text on it */
+
+  /* surfaces and text */
+  --aiuq-page: #ffffff;
+  --aiuq-surface: #f5f8fc;
+  --aiuq-line: #e3e8f0;
+  --aiuq-text: #14213d;
+  --aiuq-text-muted: #55627a;
+
+  /* one colour per model: solid lines only, same width for every model */
+  --aiuq-model-aifs: #1479f1;
+  --aiuq-model-aurora: #d5523d;
+  --aiuq-model-neuralgcm: #2e9e84;
+  --aiuq-model-weathernext: #fc45c7;
+  --aiuq-model-ace: #c7840d;
+
+  /* job states (text / background) */
+  --aiuq-ok: #0f5a3c;        --aiuq-ok-bg: #d8f5e8;
+  --aiuq-running: #0d4aa8;   --aiuq-running-bg: #d9edff;
+  --aiuq-queued: #5a3fc4;    --aiuq-queued-bg: #ebe5fe;
+  --aiuq-failed: #a32a1a;    --aiuq-failed-bg: #ffe1dc;
+
+  /* type */
+  --aiuq-font-display: "Outfit", system-ui, sans-serif;
+  --aiuq-font-text: "Figtree", system-ui, sans-serif;
+  --aiuq-font-mono: "DM Mono", ui-monospace, Menlo, monospace;
+
+  /* shape */
+  --aiuq-radius-control: 999px;      /* buttons, chips */
+  --aiuq-radius-card: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --aiuq-page: #14213d;
+    --aiuq-surface: #1c2c4f;
+    --aiuq-line: #2c3d63;
+    --aiuq-text: #f5f8ff;
+    --aiuq-text-muted: #a9b8d4;
+    --aiuq-action: #6fc3ff;
+    /* lighter model colours for dark backgrounds (same hues) */
+    --aiuq-model-aifs: #4fb2ff;
+    --aiuq-model-aurora: #ff8674;
+    --aiuq-model-neuralgcm: #4fd6a8;
+    --aiuq-model-weathernext: #ff7fd8;
+    --aiuq-model-ace: #ffc233;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --aiuq-page: #14213d;
+  --aiuq-surface: #1c2c4f;
+  --aiuq-line: #2c3d63;
+  --aiuq-text: #f5f8ff;
+  --aiuq-text-muted: #a9b8d4;
+  --aiuq-action: #6fc3ff;
+  --aiuq-model-aifs: #4fb2ff;
+  --aiuq-model-aurora: #ff8674;
+  --aiuq-model-neuralgcm: #4fd6a8;
+  --aiuq-model-weathernext: #ff7fd8;
+  --aiuq-model-ace: #ffc233;
+}
