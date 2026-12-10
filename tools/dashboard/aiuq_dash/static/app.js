@@ -141,7 +141,7 @@ async function api(path, opts) {
 function baseLayout(extra = {}) {
   return Object.assign({
     paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
-    font: { family: "system-ui, -apple-system, Segoe UI, sans-serif", size: 12, color: css("--text-secondary") },
+    font: { family: css("--sans"), size: 12, color: css("--text-secondary") },
     margin: { l: 60, r: 16, t: 8, b: 40 },
     hoverlabel: { bgcolor: css("--surface-1"), bordercolor: css("--axis"), font: { color: css("--text-primary") } },
     xaxis: { gridcolor: css("--grid"), linecolor: css("--axis"), zeroline: false },
@@ -331,7 +331,8 @@ function renderTabs() {
 }
 
 // ---- experiments panel
-const what = (c) => `${esc(MODEL_NAMES[c.model] || c.model || "?")} · ${esc((ICS_INFO[c.ics] || ICS_LABEL[c.ics] || [c.ics || "?"])[0])}`;
+const mdot = (m) => `<i class="mdot" data-model="${esc(m || "")}" aria-hidden="true"></i>`;
+const what = (c) => `${mdot(c.model)}${esc(MODEL_NAMES[c.model] || c.model || "?")} · ${esc((ICS_INFO[c.ics] || ICS_LABEL[c.ics] || [c.ics || "?"])[0])}`;
 function miniBar(counts, total) {
   if (!total) return "";
   return `<div class="mini-bar" aria-hidden="true">${STATUS_ORDER.filter((s) => counts[s]).map(
@@ -442,7 +443,7 @@ const HOME_ICON = {
   launcher: '<svg viewBox="0 0 24 24"><path d="M5 19c1.5-4 4-7 7.5-9.5L16 6c2-1.5 3.5-2 5-2-0 1.5-.5 3-2 5l-3.5 3.5C13 16 10 18.5 6 20"/><path d="M9 15l-3-3 2.5-2.5H12M9 15l3 3 2.5-2.5V12"/><circle cx="16" cy="8" r="1.4"/></svg>',
   arrow: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
 };
-const LOGO = '<svg class="eyebrow-logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#18344e"/><path d="M12 43 27 17h10l15 26H41l-9-17-9 17Z" fill="#5ce0cd"/><circle cx="32" cy="45" r="5" fill="#fff"/></svg>';
+const LOGO = '<svg class="eyebrow-logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx=\"24\" cy=\"24\" r=\"15.5\" fill=\"#1e9bff\" opacity=\".82\"/><circle cx=\"40\" cy=\"24\" r=\"15.5\" fill=\"#ff6b57\" opacity=\".82\"/><circle cx=\"24\" cy=\"40\" r=\"15.5\" fill=\"#36c98e\" opacity=\".82\"/><circle cx=\"40\" cy=\"40\" r=\"15.5\" fill=\"#ffc233\" opacity=\".82\"/><circle cx="32" cy="32" r="4.5" fill="#fff"/></svg>';
 function renderHome() {
   const main = $("#main");
   main.removeAttribute("data-tab"); main.removeAttribute("data-view");
@@ -742,7 +743,7 @@ function renderSetup(v) {
     <div class="setup-flow">
       ${stage("ics", "Initial conditions", esc(icsName), esc(icsSrc), [["start dates", `<b>${nd}</b>`], ["first", fmtDate(c.first_date)], ["last", fmtDate(c.last_date)]])}
       ${arrow}
-      ${stage("model", "Model", esc(MODEL_NAMES[c.model] || c.model || "?"),
+      ${stage("model", "Model", `${mdot(c.model)}${esc(MODEL_NAMES[c.model] || c.model || "?")}`,
         c.checkpoint ? `${ckName(c.checkpoint)}${ckInfo(c.checkpoint).title ? `<div class="mono note">${esc(c.checkpoint)}</div>` : ""}` : "",
         [["run type", esc(c.run_type)], ["forcing", c.run_type === "amip" ? esc(c.forcing) : null], ["calendar", esc(c.calendar)],
          ["developer", esc(ckInfo(c.checkpoint).developer || "")], ["trained on", esc(ckInfo(c.checkpoint).training || "")],
