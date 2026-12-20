@@ -178,7 +178,8 @@ def main():
     if absent:
         raise ValueError(f"Initial conditions at {_INI_DATA_PATH} lack the standard variables {absent} "
                          f"needed by {os.path.basename(_MODEL_CHECKPOINT)} (optional variables of the "
-                         "standard, such as the wave fields, may have no source for this IC)")
+                         "standard, such as the wave fields, may have no source for this IC; EERIE takes them "
+                         "from the ERA5 wave climatology WAVE_CLIMATOLOGY_DATA, see runscripts/build_wave_climatology.py)")
 
     # Interpolate on the pressure levels the checkpoint uses (the standard has them all)
     data_original = data_original.interp(level=levels)

@@ -1,0 +1,32 @@
+#!/bin/bash
+# Build the ERA5 ocean-wave climatology (runscripts/build_wave_climatology.py) on a Slurm CPU partition.
+#
+#   bash runscripts/build_wave_climatology.sh <STORE> <SIF> [PARTITION] [TASKS] [DAYS]
+#
+# STORE      output zarr, e.g. <SUPPORT_FOLDER>/climatology/AIUQ-wave-climatology.zarr (WAVE_CLIMATOLOGY_DATA)
+# SIF        Singularity image with xarray, zarr and gcsfs (image_era.sif)
+# PARTITION  CPU partition (default felipe); TASKS parallel array tasks (default 6); DAYS (default 1-366)
+#
+# Submits: init (unless STORE exists) -> an array of TASKS jobs over the days -> finalize. Re-running the script
+# resumes: days already built are skipped.
+set -euo pipefail
+STORE=$(readlink -m "$1"); SIF=$2; PARTITION=${3:-felipe}; TASKS=${4:-6}; DAYS=${5:-1-366}
+CODE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+LOGS=${STORE}.logs; mkdir -p "$LOGS" "$(dirname "$STORE")"
+RUN="singularity exec --bind $(dirname "$STORE") --bind $CODE $SIF python3 $CODE/build_wave_climatology.py"
+FIRST=${DAYS%-*}; LAST=${DAYS#*-}
+
+DEP=""
+if [ ! -e "$STORE" ]; then
+    INIT=$(sbatch --parsable -p "$PARTITION" -c 2 --mem=8G -t 00:30:00 -J wclim_init -o "$LOGS/init.out" \
+        --wrap "$RUN init --output $STORE")
+    DEP="--dependency=afterok:$INIT"
+fi
+ARRAY=$(sbatch --parsable $DEP -p "$PARTITION" -c 8 --mem=24G -t 2-00:00:00 -J wclim_days \
+    --array=0-$((TASKS - 1)) -o "$LOGS/days_%a.out" --wrap "
+        N=\$(( ($LAST - $FIRST + 1 + $TASKS - 1) / $TASKS )); A=\$(( $FIRST + SLURM_ARRAY_TASK_ID * N ))
+        B=\$(( A + N - 1 )); [ \$B -gt $LAST ] && B=$LAST; [ \$A -gt $LAST ] && exit 0
+        $RUN days --output $STORE --days \$A-\$B --workers 32")
+FINAL=$(sbatch --parsable --dependency=afterok:$ARRAY -p "$PARTITION" -c 1 --mem=4G -t 00:30:00 -J wclim_final \
+    -o "$LOGS/finalize.out" --wrap "$RUN finalize --output $STORE")
+echo "init ${INIT:-skipped}, days $ARRAY (array of $TASKS), finalize $FINAL; logs in $LOGS"

@@ -5,6 +5,18 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
 ## [1.1.0] - unreleased
 
 ### Added
+- **AIFS ENS 2.0 from EERIE with climatological ocean waves** (`ICS: eerie` and `eerie-fesom`): EERIE has no wave
+  fields, so `PREPARE_ICS` fills the eleven wave inputs of AIFS ENS 2.0 (`swh mwd mwp cdww wmb h1012 … h2530`) from an
+  ERA5 climatology of the calendar day and UTC hour, 1991-2020 (means; circular mean for `mwd`; square root of the mean
+  band energy for the period bands, derived from the ERA5 wind-sea and swell partitions as for `ICS: era5`; ERA5
+  bathymetry). The fields are placed on EERIE's own land and sea ice (NaN there, as ERA5 waves; `cdww`/`wmb` over sea
+  ice too); coastline and ice-edge gaps of the climatology within 1° take the nearest value (0 for the bands). Variable
+  attributes and the ICs' `wave_fields` attribute record that the waves are climatological. The climatology is
+  precomputed once (`runscripts/build_wave_climatology.py`/`.sh`, Slurm array reading ARCO ERA5 anonymously, ~1 h on
+  4 CPU jobs, resumable) into `WAVE_CLIMATOLOGY_DATA` (`<SUPPORT_FOLDER>/climatology/AIUQ-wave-climatology.zarr`,
+  ~4 GB, 16-bit packed); without it the wave fields are left out with a warning, as before. Tests on ERA5 start dates
+  showed no degradation of the atmospheric forecast against the true ERA5 waves (better in days 1-10, equal in days
+  11-20, 0.4-2 % worse in days 21-30). Lookup and mask logic in `AIUQst_lib/wave_climatology.py`, with tests.
 - **Checkpoint names and facts in the dashboard**: every checkpoint in `docs/support-matrix.yml` has a `title` and a
   one-line `about`, plus standard facts taken from the model cards and papers (`developer`, `released` when stated,
   `training` data and years, `grid`, `licence`, `paper` with link). The Launcher and the Monitor show the name instead

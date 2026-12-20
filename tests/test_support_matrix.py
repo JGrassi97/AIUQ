@@ -64,7 +64,7 @@ def test_launcher_reads_every_status_of_the_matrix(monkeypatch):
     assert all(set(row) == set(launcher.MATRIX_ICS.values()) for row in table.values())
     assert {s for row in table.values() for s in row.values()} <= {"ok", "wip", "no"}
     # spot checks against the file itself
-    assert table["aifs-ens-crps-2.0.ckpt"]["eerie"] == "no"
+    assert table["aifs-ens-crps-2.0.ckpt"]["ec-earth3"] == "no"
     assert table["stochastic_1_4_deg.pkl"]["era5"] == "ok"
 
 

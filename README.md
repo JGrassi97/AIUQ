@@ -128,10 +128,10 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <tr>
 <td><a href="https://huggingface.co/ecmwf/aifs-ens-2.0">aifs-ens-crps-2.0.ckpt</a></td>
 <td align="center">✅</td>
-<td align="center">❌</td>
+<td align="center">⚠️</td>
 <td align="center">✅</td>
 <td align="center">❌</td>
-<td align="center">❌</td>
+<td align="center">⚠️</td>
 </tr>
 <tr>
 <td rowspan="4"><b>MS Aurora</b></td>
@@ -254,6 +254,8 @@ To run the framework you need
 ├── static/              # AIUQ-static.nc (1st-level fallback: orography, land-sea mask, soil type, ...)
 │                        #   aurora-0.25-static.pickle, aurora-0.25-v1.5-static.pickle
 ├── climatology/         # AIUQ-climatology.nc (2nd-level fallback)
+│                        #   AIUQ-wave-climatology.zarr (ocean waves for ICs without them, EERIE; ~4 GB, built by
+│                        #   runscripts/build_wave_climatology.sh)
 ├── amip-forcings/       # <FORCING_VERSION>/ forcings, AMIP runs only
 └── aifs_grid.txt        # AIFS N320 grid description, used by the AIFS POSTPROCESS job
 ```
@@ -446,7 +448,8 @@ observed weather of that date.
   `slt`, `sdor`, `slor` from the static file; `u100`, `v100`, `clwc`, `ciwc` from the ERA5 climatology.
 - NeuralGCM takes the SST and sea ice of the same simulation, held at their start-date values over the hindcast.
   AMIP runs are not allowed with these ICs: they would force the simulated state with observed SST and sea ice.
-- There are no ocean-wave fields, so AIFS ENS v2 cannot start from these ICs.
+- There are no ocean-wave fields in the simulation: AIFS ENS v2 takes them from the ERA5 wave climatology (see
+  [Ocean waves for EERIE](#ocean-waves-for-eerie)).
 
 Data: IFS-FESOM2-SR EERIE simulations, Alfred Wegener Institute (Ghosh et al., 2024,
 [WDCC](https://www.wdc-climate.de/ui/entry?acronym=DKRZ_LTA_1344_dsg0001)). The dataset metadata give
@@ -490,6 +493,28 @@ Since this standard may evolve due to future developments or different user requ
 
 ---
 
+#### Ocean waves for EERIE
+
+AIFS ENS 2.0 needs eleven ocean-wave inputs (`swh mwd mwp cdww wmb h1012 … h2530`), which neither EERIE source (`eerie`,
+`eerie-fesom`) publishes. `PREPARE_ICS` takes them from an ERA5 climatology of the calendar day and UTC hour (1991-2020),
+precomputed once in `WAVE_CLIMATOLOGY_DATA` (`<SUPPORT_FOLDER>/climatology/AIUQ-wave-climatology.zarr`):
+- `swh`, `mwp`, `cdww`: means; `mwd`: circular mean; `h1012` … `h2530`: square root of the mean band energy, the bands
+  of each year derived from the ERA5 wind-sea and swell partitions as for `ICS: era5`; `wmb`: ERA5 model bathymetry.
+- The fields are placed on EERIE's own surface: NaN over its land and, except `cdww` and `wmb`, over sea ice (> 30 %),
+  as the ERA5 wave fields are. Where EERIE has open water but the ERA5 climatology has none (a different coastline or
+  ice edge, within 1°) the nearest climatological value is used, and 0 for the period bands; farther points stay NaN.
+- Each wave variable has `source`/`fallback_reason` attributes and the ICs a `wave_fields` attribute saying so.
+
+On ERA5 start dates (December 2026) the climatological waves did not degrade the atmospheric forecast of AIFS ENS 2.0
+against the true ERA5 waves (better in days 1-10, equal in days 11-20, 0.4-2 % worse in days 21-30). Build the store
+once per site (~4 GB, ~1 h on 4 CPU jobs reading ARCO ERA5 anonymously; resumable):
+
+```
+bash runscripts/build_wave_climatology.sh <SUPPORT_FOLDER>/climatology/AIUQ-wave-climatology.zarr <SUPPORT_FOLDER>/sif/image_era.sif felipe 4
+```
+
+Without the store the wave fields are left out of EERIE ICs (with a warning) and only AIFS ENS 2.0 is affected.
+
 #### AIUQ-st v100
 
 Below is a brief description of **AIUQ-st/v100**:
@@ -501,7 +526,7 @@ Below is a brief description of **AIUQ-st/v100**:
   - latitude range: −90° to 90° N  
   - longitude range: 0° to 360° E
 - **Variable types:** `sfc` (single level), `pl` (pressure levels), `soil` (soil layers) and `wave` (ocean waves, sea points only, NaN over land).
-- **Optional variables:** the eleven wave fields (`swh`, `mwd`, `mwp`, `cdww`, `wmb`, `h1012` … `h2530`), needed by AIFS ENS v2, are `optional: true`: an IC source that cannot provide them (EERIE) is still valid for the models that do not use them.
+- **Optional variables:** the eleven wave fields (`swh`, `mwd`, `mwp`, `cdww`, `wmb`, `h1012` … `h2530`), needed by AIFS ENS v2, are `optional: true`: an IC source that cannot provide them (EC-Earth3) is still valid for the models that do not use them. EERIE takes them from the ERA5 wave climatology.
 
 Compared with v010 (kept in `conf/AIUQ-st/v010` as reference), v100 only adds the wave fields; variables, units and pressure levels of v010 are unchanged.
 

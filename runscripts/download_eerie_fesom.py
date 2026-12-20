@@ -15,7 +15,9 @@ answers HTTP 429 beyond 60 simultaneous requests per dataset), with back-off on 
 Every standard variable is published except the constant fields, 100 m wind, cloud water and the ocean
 waves: surface geopotential and land-sea mask come from the constant fields of the EERIE IFS AMIP Tco1279
 simulation, slt/sdor/slor from the static file and u100/v100/clwc/ciwc from the ERA5 climatology, as for
-the other IC sources. AIFS ENS 2.0, which needs ocean-wave fields, cannot start from these ICs.
+the other IC sources. The ocean-wave fields that AIFS ENS 2.0 needs come from the ERA5 wave climatology of
+the calendar day (WAVE_CLIMATOLOGY_DATA), masked with the simulation's own land and sea ice
+(AIUQst_lib/wave_climatology.py).
 
 Data: IFS-FESOM2-SR EERIE simulations, AWI; licence CC BY 4.0 in the dataset metadata (CC BY-NC-SA 4.0 in
 the WDCC archive entry). https://easy.gems.dkrz.de/simulations/EERIE/eerie_data-access_online.html
@@ -43,6 +45,7 @@ from AIUQst_lib.cards import read_ic_card, read_std_version
 from AIUQst_lib.functions import parse_arguments, read_config
 from AIUQst_lib.pressure_levels import to_standard_levels
 from AIUQst_lib.support_data import add_fallback
+from AIUQst_lib.wave_climatology import add_wave_climatology
 from AIUQst_lib.variables import (define_ics_mappers, drop_optional_missing, optional_variables,
                                   variables_of_type)
 
@@ -50,6 +53,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(
 
 USER_AGENT = "AIUQ-eerie-fesom/1.0"
 FALLBACK_REASON = "Not published by IFS-FESOM2-SR (EERIE)"
+WAVE_REASON = "IFS-FESOM2-SR (EERIE) publishes no ocean-wave fields"
 IC_HOURS = (0, 6)                                   # the two states, hours after START_TIME
 RETRY_STATUS = {429, 500, 502, 503, 504}
 # The 0.25 deg grid of the 'gr025' collections (GRIB regular_ll, north to south, from 0 deg east).
@@ -417,9 +421,9 @@ def prepare_initial_conditions(dataset: xr.Dataset, config: dict, ic_card: dict,
                                         ("climatology", "CLIMATOLOGY_DATA", True)]:
         selected, missing = add_fallback(selected, missing, read_ic_card(config["HPCROOTDIR"], card_name),
                                          config[key], climatology, reason=FALLBACK_REASON)
-    missing = drop_optional_missing(missing, standard_variables)
-    if missing:
-        raise ValueError(f"No IFS-FESOM2-SR/static/climatology source for variable IDs: {sorted(missing)}")
+    required = sorted(code for code, spec in (missing or {}).items() if not spec.get("optional"))
+    if required:
+        raise ValueError(f"No IFS-FESOM2-SR/static/climatology source for variable IDs: {required}")
 
     # Constant fields of the IFS Tco1279 AMIP simulation instead of those of the static file.
     source = f"EERIE IFS AMIP Tco1279 constant fields ({ic_card['static_fields']['dataset']})"
@@ -433,12 +437,26 @@ def prepare_initial_conditions(dataset: xr.Dataset, config: dict, ic_card: dict,
         selected[name] = da.copy(data=np.broadcast_to(values, da.shape).astype(da.dtype))
         selected[name].attrs.update(source=source)
 
-    # Masked by construction: sst and ci over land, the wave fields (not published) everywhere.
+    # Ocean waves (AIFS ENS 2.0): ERA5 climatology of the calendar day, on the simulation's land and sea ice.
+    selected, missing = add_wave_climatology(selected, missing, config.get("WAVE_CLIMATOLOGY_DATA"),
+                                             reason=WAVE_REASON)
+    drop_optional_missing(missing, standard_variables)
+
+    # Masked by construction: sst and ci over land, the wave fields over land and sea ice (or everywhere when
+    # there is no wave climatology).
     allowed_nan = {"sst", "ci"} | variables_of_type(standard_variables, "wave")
     for name, da in selected.data_vars.items():
         if name not in allowed_nan and not bool(np.isfinite(da).all()):
             raise ValueError(f"Non-finite values in IFS-FESOM2-SR initial conditions: {name}")
     return selected.transpose("time", "level", ..., "latitude", "longitude")
+
+
+def wave_attributes(selected: xr.Dataset, standard_variables: dict) -> dict:
+    waves = sorted(variables_of_type(standard_variables, "wave") & set(selected.data_vars))
+    if not waves:
+        return {}
+    return {"wave_fields": ("ERA5 climatology 1991-2020 of the calendar day and UTC hour, masked with the "
+                            f"IFS-FESOM2-SR land and sea ice: {' '.join(waves)}")}
 
 
 # --------------------------------------------------------------------------------------
@@ -498,6 +516,7 @@ def main() -> None:
         eerie_member=member,
         eerie_datasets=sorted(c.dataset for c in collections.values()) + [ic_card["static_fields"]["dataset"]],
         fallback_source="static support data (slt, sdor, slor); ERA5 climatology (u100, v100, clwc, ciwc)",
+        **wave_attributes(selected, standard_variables),
         licence="CC BY 4.0 in the dataset metadata (AWI); CC BY-NC-SA 4.0 in the WDCC archive entry",
     )
     logging.info(f"{client.requests} HTTP requests")

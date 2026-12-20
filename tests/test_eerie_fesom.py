@@ -406,6 +406,35 @@ def test_prepared_ics_contain_the_whole_standard(tmp_path, coarse_grid):
     assert all(out[n].dtype == np.float32 for n in ("t", "q", "sp", "skt", "sot", "tcw"))
 
 
+def test_waves_come_from_the_era5_wave_climatology(tmp_path, coarse_grid):
+    """With WAVE_CLIMATOLOGY_DATA the ICs hold the eleven wave fields, on the simulation's own sea."""
+    c, std = card(), standard()
+    variables = std["variables"]["data"]
+    svc = service_for()
+    fields = ef.read_fields(collections(svc), ef.field_requests(c, variables), TIMES)
+    dataset = ef.native_dataset(fields, c, variables, TIMES)
+    lat, lon = np.linspace(90.0, -90.0, 5), np.arange(8) * 45.0
+    shape = (366, 2, 5, 8)
+    waves = xr.Dataset({name: (("dayofyear", "hour", "latitude", "longitude"),
+                               np.full(shape, 2.0 if name == "swh" else 0.5, dtype="float32"))
+                        for name in ("swh", "mwp", "mwd", "cdww", "h1012", "h1214", "h1417", "h1721", "h2125",
+                                     "h2530")},
+                       coords={"dayofyear": np.arange(1, 367), "hour": [0, 6], "latitude": lat, "longitude": lon})
+    waves["wmb"] = (("latitude", "longitude"), np.full((5, 8), 3000.0, dtype="float32"))
+    waves.attrs["complete"] = "true"
+    waves.to_zarr(tmp_path / "waves.zarr", zarr_format=2)
+    config = {**support_files(tmp_path), "WAVE_CLIMATOLOGY_DATA": str(tmp_path / "waves.zarr")}
+    out = ef.prepare_initial_conditions(dataset, config, c, std, ef.read_static_fields(svc, c))
+
+    assert variables_of_type_wave(variables) <= set(out.data_vars)
+    assert out.swh.dims == ("time", "latitude", "longitude")
+    assert out.swh.isel(longitude=slice(0, 4)).isnull().all()             # land of the simulation
+    assert float(out.swh.isel(longitude=slice(4, None)).min()) == pytest.approx(2.0)   # sea, ci 0.2: open water
+    assert float(out.wmb.isel(longitude=7).min()) == 3000.0
+    assert "climatology" in out.swh.attrs["source"] and "IFS-FESOM2-SR" in out.swh.attrs["fallback_reason"]
+    assert "wave_fields" in ef.wave_attributes(out, variables)
+
+
 def variables_of_type_wave(variables):
     return {v["short_name"] for v in variables.values() if v["type"] == "wave"}
 

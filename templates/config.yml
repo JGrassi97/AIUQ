@@ -20,6 +20,8 @@ MODEL_CHECKPOINT: "%PATHS.SUPPORT_FOLDER%/models/%MODEL.NAME%/%MODEL.CHECKPOINT_
 STATIC_DATA: "%PATHS.SUPPORT_FOLDER%/static/AIUQ-static.nc"
 STATIC_FOLDER: "%PATHS.SUPPORT_FOLDER%/static"
 CLIMATOLOGY_DATA: "%PATHS.SUPPORT_FOLDER%/climatology/AIUQ-climatology.nc"
+# ERA5 ocean-wave climatology for IC sources without wave fields (EERIE), built by runscripts/build_wave_climatology.sh
+WAVE_CLIMATOLOGY_DATA: "%PATHS.SUPPORT_FOLDER%/climatology/AIUQ-wave-climatology.zarr"
 EERIE_PATH: "%PATHS.SUPPORT_FOLDER%/eerie/"
 OUTPUT_TEMP_PATH: "%HPCROOTDIR%/outputs_temp/%MODEL.NAME%/%SDATE%/%MEMBER%/"
 

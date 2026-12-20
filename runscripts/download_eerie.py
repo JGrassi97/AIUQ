@@ -26,10 +26,12 @@ from AIUQst_lib.functions import parse_arguments, read_config
 from AIUQst_lib.pressure_levels import check_pressure_levels
 from AIUQst_lib.cards import read_ic_card, read_std_version
 from AIUQst_lib.variables import (reassign_long_names_units, define_ics_mappers, drop_optional_missing,
-                                  optional_variables)
+                                  optional_variables, variables_of_type)
 from AIUQst_lib.support_data import add_fallback, align_support_grid  # noqa: F401 (re-exported)
+from AIUQst_lib.wave_climatology import add_wave_climatology
 
 _FALLBACK_REASON = "Not archived in EERIE expver 0001"
+_WAVE_REASON = "EERIE has no ocean-wave fields"
 
 # MARS has problems if 2m variables (167, 168) are requested together with other sfc variables.
 # Here we define the codes to be requested separately.
@@ -190,19 +192,27 @@ def prepare_initial_conditions(dataset: xr.Dataset, config: dict, ic_card: dict,
             selected, missing, read_ic_card(config["HPCROOTDIR"], card_name),
             config[key], climatology, reason=_FALLBACK_REASON,
         )
+    # Ocean waves (AIFS ENS 2.0): ERA5 climatology of the calendar day, on EERIE's own land and sea ice.
+    selected, missing = add_wave_climatology(selected, missing, config.get("WAVE_CLIMATOLOGY_DATA"),
+                                             reason=_WAVE_REASON)
     missing = drop_optional_missing(missing, standard_variables)
     if missing:
         raise ValueError(f"No EERIE/static/climatology source for variable IDs: {sorted(missing)}")
     if "soilLayer" in selected.dims:
         selected = selected.rename({"soilLayer": "SoilLevel"})
-    # Land/ocean masks in SST, sea ice and soil variables are expected in EERIE.
+    # Land/ocean masks in SST, sea ice and soil variables are expected in EERIE; the wave fields are sea only.
+    masked = {"sst", "ci", "swvl1", "swvl2", "sot"} | variables_of_type(standard_variables, "wave")
     for name, da in selected.data_vars.items():
-        if name in {"sst", "ci", "swvl1", "swvl2", "sot"}:
+        if name in masked:
             continue
         if not bool(np.isfinite(da).all().compute()):
             raise ValueError(f"Non-finite values in EERIE initial conditions: {name}")
     selected.attrs.update(source="EERIE", eerie_expver=str(ic_card.get("expver", "0001")),
                           fallback_source="ERA5 climatology")
+    waves = sorted(set(variables_of_type(standard_variables, "wave")) & set(selected.data_vars))
+    if waves:
+        selected.attrs["wave_fields"] = ("ERA5 climatology 1991-2020 of the calendar day and UTC hour, masked with "
+                                         f"the EERIE land and sea ice: {' '.join(waves)}")
     return selected
 
 
