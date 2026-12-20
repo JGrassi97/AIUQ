@@ -1,16 +1,19 @@
 """
 Initial conditions from ARCO ERA5 (Google Cloud, 0.25 deg, 37 pressure levels), written in the
 AIUQ-st convention. Variables the archive does not have come from the static support file, the
-ERA5 climatology, or are derived (the wave heights per period band, from the wave partitions).
+ERA5 climatology, or are derived (the wave heights per period band, from the ERA5 2D wave spectrum
+or, without it, from the wave partitions).
 """
 
 # Built-in/Generics
 import logging
 import os
 import shutil
+import tempfile
 
 # Third party
 import gcsfs
+import numpy as np
 import xarray as xr
 
 # Local
@@ -19,6 +22,7 @@ from AIUQst_lib.pressure_levels import check_pressure_levels
 from AIUQst_lib.cards import read_ic_card, read_std_version
 from AIUQst_lib.variables import reassign_long_names_units, define_ics_mappers, drop_optional_missing
 from AIUQst_lib.waves import wave_period_bands
+from AIUQst_lib.era5_spectra import retrieve_spectrum, spectrum_bands_on_grid
 from AIUQst_lib.support_data import align_support_grid
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
@@ -26,17 +30,41 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(
 ARCO_ERA5 = "gs://gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3"
 
 
+def spectrum_bands(selected: xr.Dataset, spectrum: dict, workdir: str | None) -> dict:
+    """Period-band heights at the times of ``selected`` from the ERA5 2D wave spectra (CDS).
+
+    Returns ``{band_name: DataArray(time, latitude, longitude)}``; raises if a spectrum cannot be
+    fetched or read. The spectra are downloaded to a temporary folder and deleted afterwards.
+    """
+    dataset = spectrum.get("dataset", "reanalysis-era5-complete")
+    timeout = int(spectrum.get("timeout_s", 3600))
+    latitude, longitude = selected["latitude"].values, selected["longitude"].values
+    per_time = []
+    with tempfile.TemporaryDirectory(prefix="era5_wave_spectra_", dir=workdir) as tmp:
+        for when in selected["time"].values:
+            path = retrieve_spectrum(when, os.path.join(tmp, "spectrum.grib"), dataset=dataset, timeout=timeout)
+            per_time.append(spectrum_bands_on_grid(path, latitude, longitude))
+            os.remove(path)
+    coords = {"time": selected["time"].values, "latitude": latitude, "longitude": longitude}
+    return {name: xr.DataArray(np.stack([bands[name] for bands in per_time]), dims=("time", "latitude", "longitude"),
+                               coords=coords) for name in per_time[0]}
+
+
 def derive_wave_bands(archive: xr.Dataset, selected: xr.Dataset, ic_card: dict,
-                      missing: dict | None) -> tuple:
+                      missing: dict | None, workdir: str | None = None) -> tuple:
     """Significant wave heights per period band ('derived: wave_period_bands' in the card).
 
-    ERA5 does not archive h1012 ... h2530; they are approximated from the wave partitions
-    listed under ``auxiliary.wave_partitions`` (see AIUQst_lib.waves). Returns the dataset
-    with the derived fields and the still-missing variables.
+    ERA5 does not archive h1012 ... h2530. With ``auxiliary.wave_spectrum`` in the card they are
+    integrated from the ERA5 2D wave spectrum (CDS, needs a CDS key); if that is not configured or
+    fails, they are approximated from the wave partitions listed under ``auxiliary.wave_partitions``
+    with the spectral shape ``auxiliary.wave_partition_shape`` (default 'jonswap'; see
+    AIUQst_lib.waves). The partitions also give the sea mask. Returns the dataset with the derived
+    fields and the still-missing variables.
     """
     wanted = {code: spec for code, spec in ic_card["variables"].items()
               if spec.get("derived") == "wave_period_bands" and missing and code in missing}
-    partitions = (ic_card.get("auxiliary") or {}).get("wave_partitions") or []
+    auxiliary = ic_card.get("auxiliary") or {}
+    partitions = auxiliary.get("wave_partitions") or []
     if not wanted or not partitions:
         return selected, missing
     names = [n for pair in partitions for n in pair]
@@ -47,14 +75,23 @@ def derive_wave_bands(archive: xr.Dataset, selected: xr.Dataset, ic_card: dict,
     source = archive[names].sel(time=selected["time"].values).compute()
     source["longitude"] = source["longitude"] % 360
     source = source.sortby("longitude")
-    bands = wave_period_bands([(source[h], source[p]) for h, p in partitions])
+    shape = auxiliary.get("wave_partition_shape", "jonswap")
+    bands = wave_period_bands([(source[h], source[p]) for h, p in partitions], shape=shape)
+    origin = f"derived from the ERA5 wave partitions ({shape} spectral shape)"
+    spectrum = auxiliary.get("wave_spectrum")
+    if spectrum:
+        try:
+            from_spectrum = spectrum_bands(selected, spectrum, workdir)
+            bands = {name: from_spectrum[name].where(band.notnull()) for name, band in bands.items()}
+            origin = "integrated from the ERA5 2D wave spectrum (param 140251, CDS reanalysis-era5-complete)"
+        except Exception as error:   # no CDS key, network, queue: keep the partition approximation
+            logging.warning(f"ERA5 wave spectrum not available ({error}); period bands {origin}")
     for code, spec in wanted.items():
         band = bands[spec["name"]].astype("float32")
-        band.attrs.update(long_name=missing[code]["long_name"], units=missing[code]["units"],
-                          source="derived from the ERA5 wave partitions")
+        band.attrs = dict(long_name=missing[code]["long_name"], units=missing[code]["units"], source=origin)
         selected[spec["name"]] = band.transpose(*selected["sst"].dims) if "sst" in selected else band
     remaining = {code: spec for code, spec in missing.items() if code not in wanted}
-    logging.info(f"Derived wave period bands: {sorted(spec['name'] for spec in wanted.values())}")
+    logging.info(f"Wave period bands {sorted(spec['name'] for spec in wanted.values())}: {origin}")
     return selected, remaining or None
 
 
@@ -128,7 +165,10 @@ def main() -> None:
     selected = selected.sortby('longitude')
 
     # DERIVED WAVE FIELDS (period bands from the wave partitions)
-    selected, missing_vars = derive_wave_bands(full_era5, selected, ic_card, missing_vars)
+    workdir = os.path.dirname(os.path.abspath(_INI_DATA_PATH)) if _INI_DATA_PATH else None
+    if workdir:
+        os.makedirs(workdir, exist_ok=True)
+    selected, missing_vars = derive_wave_bands(full_era5, selected, ic_card, missing_vars, workdir)
 
     # FALLBACK FOR STATIC VARIABLES
     remaining = missing_vars

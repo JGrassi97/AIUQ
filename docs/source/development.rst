@@ -45,9 +45,12 @@ height, mean period and direction, drag coefficient, model bathymetry and the
 heights per period band ``h1012`` … ``h2530``). They are flagged ``optional: true``:
 an initial-condition source that cannot provide them (EERIE) still produces valid
 initial conditions, and a model that needs them fails at ``SAVE_ICS`` with the list
-of the missing fields. ERA5 provides them from ARCO ERA5 (the period bands are
-derived from the wave partitions), the ECMWF analysis from the ``wave`` stream of
-ECMWF Open Data.
+of the missing fields. ERA5 provides them from ARCO ERA5; the period bands, which
+ERA5 does not archive, are integrated from the ERA5 2D wave spectrum fetched from
+the Copernicus Climate Data Store (``reanalysis-era5-complete``, needs a CDS key in
+``~/.cdsapirc``), or, if that fails, approximated from the wave partitions spread
+over the bands with a JONSWAP spectrum. The ECMWF analysis takes all of them from
+the ``wave`` stream of ECMWF Open Data.
 
 Output-only variables (diagnostics, accumulations, mean rates and fluxes such as
 ``tp``, ``ssrd``, ``i10fg``, ``avg_tprate``) are defined in

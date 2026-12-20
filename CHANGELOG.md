@@ -147,6 +147,19 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   comes back.
 
 ### Fixed
+- **Ocean-wave period bands from ERA5 for AIFS ENS 2.0** (`h1012` … `h2530`, which ERA5 does not archive): they are
+  now integrated from the ERA5 2D wave spectrum (param 140251, 24 directions × 30 frequencies), fetched from the CDS
+  dataset `reanalysis-era5-complete` for each initial time (about 125 MB, deleted after use; needs a CDS key in
+  `~/.cdsapirc`), with the new `AIUQst_lib/era5_spectra.py` (plain `requests`, no new package in the images) and
+  `waves.bands_from_spectrum`. Until now each wave partition's whole energy went into the band of its mean period:
+  against the bands of the IFS analysis (28 September 2026) that method had a spatial correlation of 0.45 to 0, no
+  energy over 56–98% of the ocean and spurious 4–6 m maxima in the 21–30 s bands, and a test with climatological
+  bands showed that it degraded the first week of AIFS ENS 2.0 forecasts from ERA5 (CRPS of 500 hPa geopotential
+  about 20% worse on day 1). The spectrum bands match IFS with correlation 0.98 for 10–17 s. If the spectrum
+  cannot be fetched, the bands are approximated from the partitions spread over the bands with a JONSWAP spectrum
+  of their mean period (`wave_partition_shape: jonswap` in the ERA5 card; correlation 0.89–0.66 for 10–21 s); the
+  old method stays available as `shape="narrow"`. ICs written before this change (e.g. the a02h hindcast) used the
+  old bands.
 - **Dashboard maps failed with `ModuleNotFoundError: No module named 'netCDF4'`**: the map and time-series
   helpers ran with the first `python3` of the HPC login shell, which on FELIPE became a conda base environment
   without netCDF4 and numpy (installed with `conda init` on 2026-12-04). The dashboard now looks once for a Python

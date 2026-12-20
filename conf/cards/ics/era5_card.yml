@@ -1,10 +1,17 @@
 ic_name: era5
 ic_source: google_cloud_storage
 
-# Wave partitions of ARCO ERA5 (height, mean period), used to derive the significant wave
-# heights per period band (h1012 ... h2530, 'derived: wave_period_bands'), which ERA5 does not
-# archive: wind waves and the three swell partitions. See runscripts/AIUQst_lib/waves.py.
+# Significant wave heights per period band (h1012 ... h2530, 'derived: wave_period_bands'), which
+# ERA5 does not archive. They are integrated from the ERA5 2D wave spectrum, fetched from the CDS
+# (wave_spectrum; needs a CDS key in ~/.cdsapirc or CDSAPI_URL/CDSAPI_KEY, ~125 MB per IC time,
+# deleted after use). If the spectrum cannot be fetched they are approximated from the ARCO ERA5
+# wave partitions (wind waves and the three swells), each spread over the bands with a JONSWAP
+# spectrum of its mean period (wave_partition_shape). See runscripts/AIUQst_lib/waves.py.
 auxiliary:
+  wave_spectrum:
+    dataset: reanalysis-era5-complete
+    timeout_s: 3600
+  wave_partition_shape: jonswap
   wave_partitions:
     - [significant_height_of_wind_waves, mean_period_of_wind_waves]
     - [significant_wave_height_of_first_swell_partition, mean_wave_period_of_first_swell_partition]

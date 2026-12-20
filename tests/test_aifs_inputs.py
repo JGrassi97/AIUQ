@@ -10,8 +10,10 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "runscripts"))
 from AIUQst_lib.variables import drop_optional_missing, optional_variables  # noqa: E402
-from AIUQst_lib.waves import (WAVE_PERIOD_BANDS, cos_sin_to_direction,  # noqa: E402
-                              direction_to_cos_sin, wave_period_bands)
+from AIUQst_lib.waves import (ERA5_SPECTRUM_FREQUENCIES, WAVE_PERIOD_BANDS,  # noqa: E402
+                              bands_from_spectrum, cos_sin_to_direction, direction_to_cos_sin,
+                              wave_period_bands)
+from AIUQst_lib import era5_spectra  # noqa: E402
 import ics_aifs  # noqa: E402
 
 STD = ROOT / "conf/AIUQ-st/v100"
@@ -185,3 +187,67 @@ def test_wave_period_bands_with_dataarrays_keep_attrs_and_mask():
     assert bands["h1214"].sel(latitude=1).item() == 1.5 and np.isnan(bands["h1214"].sel(latitude=0).item())
     assert bands["h1012"].sel(latitude=1).item() == 0.0
     assert bands["h1214"].attrs["period_band_s"] == [12.0, 14.0]
+
+
+def test_bands_from_spectrum_put_one_bin_in_its_band():
+    # one frequency bin at 0.0673 Hz (14.9 s; bin 14.2-15.6 s) inside the 14-17 s band
+    f = ERA5_SPECTRUM_FREQUENCIES
+    k = 7
+    width = f[k] * (1.1 ** 0.5 - 1.1 ** -0.5)
+    energy = np.zeros((f.size, 2))
+    energy[k, 0] = (2.0 / 4) ** 2 / width                 # 2 m in that bin at point 0, nothing at point 1
+    bands = bands_from_spectrum(energy)
+    assert bands["h1417"][0] == pytest.approx(2.0)
+    assert all(bands[b][0] == 0.0 for b in WAVE_PERIOD_BANDS if b != "h1417")
+    assert all(bands[b][1] == 0.0 for b in WAVE_PERIOD_BANDS)
+
+
+def test_bands_from_spectrum_cover_10_to_30_s_once():
+    f = ERA5_SPECTRUM_FREQUENCIES
+    energy = np.ones(f.size)                              # flat spectrum: band energy = band frequency width
+    bands = bands_from_spectrum(energy)
+    total = sum((bands[b] / 4) ** 2 for b in bands)
+    assert total == pytest.approx(1 / 10 - 1 / 30, rel=1e-9)
+
+
+def test_jonswap_bands_spread_energy_without_creating_it():
+    heights = [np.array([np.nan, 2.0, 1.0]), np.array([np.nan, np.nan, 3.0])]
+    periods = [np.array([np.nan, 12.0, 6.0]), np.array([np.nan, np.nan, 15.0])]
+    bands = wave_period_bands(list(zip(heights, periods)), shape="jonswap")
+    assert all(np.isnan(b[0]) for b in bands.values())
+    energy = sum(bands[b] ** 2 for b in bands)
+    assert energy[1] < 4.0 and energy[2] < 1.0 + 9.0     # part of the energy lies outside 10-30 s
+    assert bands["h1012"][1] > 0 and bands["h1214"][1] > 0   # a 12 s sea feeds both neighbouring bands
+    assert bands["h1417"][2] == max(bands[b][2] for b in bands)
+
+
+def test_jonswap_bands_with_dataarrays():
+    grid = {"latitude": [0., 1.], "longitude": [0.]}
+    h = xr.DataArray([[np.nan], [1.5]], dims=("latitude", "longitude"), coords=grid)
+    p = xr.DataArray([[np.nan], [12.0]], dims=("latitude", "longitude"), coords=grid)
+    bands = wave_period_bands([(h, p)], shape="jonswap")
+    assert isinstance(bands["h1214"], xr.DataArray) and np.isnan(bands["h1214"].sel(latitude=0).item())
+    assert 0 < bands["h1214"].sel(latitude=1).item() < 1.5
+    with pytest.raises(ValueError):
+        wave_period_bands([(h, p)], shape="flat")
+
+
+def test_spectrum_request_and_cds_credentials(tmp_path, monkeypatch):
+    request = era5_spectra.spectrum_request(np.datetime64("2008-01-11T18"))
+    assert request["date"] == "2008-01-11" and request["time"] == "18:00:00"
+    assert request["param"] == "140251" and request["frequency"] == "1/to/30" and request["direction"] == "1/to/24"
+    rc = tmp_path / "cdsapirc"
+    rc.write_text("url: https://example.invalid/api\nkey: abc-123\n")
+    monkeypatch.delenv("CDSAPI_URL", raising=False)
+    monkeypatch.delenv("CDSAPI_KEY", raising=False)
+    monkeypatch.setenv("CDSAPI_RC", str(rc))
+    assert era5_spectra.cds_credentials() == ("https://example.invalid/api", "abc-123")
+    monkeypatch.setenv("CDSAPI_RC", str(tmp_path / "missing"))
+    with pytest.raises(RuntimeError):
+        era5_spectra.cds_credentials()
+
+
+def test_era5_card_asks_for_the_spectrum_with_a_partition_fallback():
+    card = yaml.safe_load((ROOT / "conf" / "cards" / "ics" / "era5_card.yml").read_text())
+    assert card["auxiliary"]["wave_spectrum"]["dataset"] == "reanalysis-era5-complete"
+    assert card["auxiliary"]["wave_partition_shape"] == "jonswap"
