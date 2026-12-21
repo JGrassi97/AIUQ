@@ -96,7 +96,8 @@ Support status per IC lives in `docs/support-matrix.yml` (rendered in the README
 file from the experiment's branch, so `aiuq options` and `aiuq preview` agree with it. Since the tests of
 2026-11-21 every implemented combination is ✅ except the NeuralGCM **deterministic** checkpoints from EC-Earth3
 (⚠️: the run completes but the outputs have unphysical values at isolated tropical-ocean points). AIFS ENS 2.0
-needs wave fields and is ❌ with EERIE, EC-Earth3 and EERIE coupled. Every other NeuralGCM, AIFS and Aurora
+needs wave fields: it is ❌ with EC-Earth3, ⚠️ with EERIE (AMIP) and ✅ with EERIE coupled (since 2026-12-21),
+where the waves come from the ERA5 wave climatology (`WAVE_CLIMATOLOGY_DATA`). Every other NeuralGCM, AIFS and Aurora
 checkpoint is ✅ with `eerie-fesom` since the tests of 2026-12-03 (2000-07-01 hist-1950, 2060-07-01 ssp245).
 
 ## Initial conditions

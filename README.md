@@ -131,7 +131,7 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">⚠️</td>
 <td align="center">✅</td>
 <td align="center">❌</td>
-<td align="center">⚠️</td>
+<td align="center">✅</td>
 </tr>
 <tr>
 <td rowspan="4"><b>MS Aurora</b></td>

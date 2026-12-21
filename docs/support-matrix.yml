@@ -261,6 +261,8 @@ models:
 #                       2026-12-03 (commit c00c7e6): 2-day forecasts, 2 members for ensemble checkpoints, of every
 #                         checkpoint from the EERIE coupled simulations (r1i1p1f1; 2000-07-01 from hist-1950 and
 #                         2060-07-01 from highres-future-ssp245); experiments a036-a03h.
+#                       2026-12-21 (commit d1f2f94): 3-day forecast, 2 members, of AIFS ENS 2.0 from the EERIE coupled
+#                         simulations (2000-02-01 hist-1950) with the ocean waves from the ERA5 wave climatology.
 #   wip             = integration present but not verified, or verified and not passing.
 #                     NeuralGCM deterministic checkpoints from EC-Earth3: the job chain completes, but the outputs
 #                     have unphysical values at isolated points over the tropical oceans from the first output
@@ -364,7 +366,7 @@ status:
     ngcm_det_2_8: "available"
     aifs_single_1_1: "available"
     aifs_ens_1_0: "available"
-    aifs_ens_2_0: "wip"
+    aifs_ens_2_0: "available"
     aurora_0_25_pretrained: "available"
     aurora_0_25_finetuned: "available"
     aurora_0_25_v1_5: "available"
