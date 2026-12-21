@@ -4,57 +4,57 @@
 
 const VAR_INFO = {
   // AIUQ-st short names (conf/AIUQ-st/v100: variables.yml and outputs.yml)
-  t: { name: "Temperature", tr: "k2c", cmap: "Azure–Coral" },
-  z: { name: "Geopotential", tr: "z2dam", cmap: "Viridis" },
+  t: { name: "Temperature", tr: "k2c", cmap: "Azure–Coral", zero: true },
+  z: { name: "Geopotential", tr: "z2dam", cmap: "Sky" },
   u: { name: "Zonal wind", cmap: "Azure–Coral", sym: true },
   v: { name: "Meridional wind", cmap: "Azure–Coral", sym: true },
   w: { name: "Vertical velocity", cmap: "Azure–Coral", sym: true },
-  q: { name: "Specific humidity", tr: "kg2g", cmap: "Rain" },
-  r: { name: "Relative humidity", cmap: "Rain" },
+  q: { name: "Specific humidity", tr: "kg2g", cmap: "Sky" },
+  r: { name: "Relative humidity", cmap: "Sky" },
   clwc: { name: "Cloud liquid water", tr: "kg2g", cmap: "Sky" },
   ciwc: { name: "Cloud ice water", tr: "kg2g", cmap: "Sky" },
-  t2m: { name: "2 m temperature", tr: "k2c", cmap: "Azure–Coral" },
-  d2m: { name: "2 m dew point", tr: "k2c", cmap: "Azure–Coral" },
-  skt: { name: "Skin temperature", tr: "k2c", cmap: "Azure–Coral" },
-  sst: { name: "Sea surface temperature", tr: "k2c", cmap: "Azure–Coral" },
-  stl1: { name: "Soil temperature (layer 1)", tr: "k2c", cmap: "Azure–Coral" },
-  stl2: { name: "Soil temperature (layer 2)", tr: "k2c", cmap: "Azure–Coral" },
-  sot: { name: "Soil temperature", tr: "k2c", cmap: "Azure–Coral" },
+  t2m: { name: "2 m temperature", tr: "k2c", cmap: "Azure–Coral", zero: true },
+  d2m: { name: "2 m dew point", tr: "k2c", cmap: "Azure–Coral", zero: true },
+  skt: { name: "Skin temperature", tr: "k2c", cmap: "Azure–Coral", zero: true },
+  sst: { name: "Sea surface temperature", tr: "k2c", cmap: "Azure–Coral", zero: true },
+  stl1: { name: "Soil temperature (layer 1)", tr: "k2c", cmap: "Azure–Coral", zero: true },
+  stl2: { name: "Soil temperature (layer 2)", tr: "k2c", cmap: "Azure–Coral", zero: true },
+  sot: { name: "Soil temperature", tr: "k2c", cmap: "Azure–Coral", zero: true },
   u10: { name: "10 m zonal wind", cmap: "Azure–Coral", sym: true },
   v10: { name: "10 m meridional wind", cmap: "Azure–Coral", sym: true },
   u100: { name: "100 m zonal wind", cmap: "Azure–Coral", sym: true },
   v100: { name: "100 m meridional wind", cmap: "Azure–Coral", sym: true },
-  i10fg: { name: "10 m wind gust", cmap: "Turbo" },
-  msl: { name: "Sea-level pressure", tr: "pa2hpa", cmap: "Viridis" },
-  sp: { name: "Surface pressure", tr: "pa2hpa", cmap: "Viridis" },
-  tcw: { name: "Total column water", cmap: "Rain" },
-  tcwv: { name: "Water vapour", cmap: "Rain" },
-  tcc: { name: "Total cloud cover", tr: "frac2pct", cmap: "Greys", rev: true },
-  lcc: { name: "Low cloud cover", tr: "frac2pct", cmap: "Greys", rev: true },
-  mcc: { name: "Medium cloud cover", tr: "frac2pct", cmap: "Greys", rev: true },
-  hcc: { name: "High cloud cover", tr: "frac2pct", cmap: "Greys", rev: true },
-  blh: { name: "Boundary layer height", cmap: "Viridis" },
-  tp: { name: "Precipitation", tr: "m2mm", cmap: "Rain" },
-  cp: { name: "Convective precipitation", tr: "m2mm", cmap: "Rain" },
+  i10fg: { name: "10 m wind gust", cmap: "Sky" },
+  msl: { name: "Sea-level pressure", tr: "pa2hpa", cmap: "Sky" },
+  sp: { name: "Surface pressure", tr: "pa2hpa", cmap: "Sky" },
+  tcw: { name: "Total column water", cmap: "Sky" },
+  tcwv: { name: "Water vapour", cmap: "Sky" },
+  tcc: { name: "Total cloud cover", tr: "frac2pct", cmap: "Sky" },
+  lcc: { name: "Low cloud cover", tr: "frac2pct", cmap: "Sky" },
+  mcc: { name: "Medium cloud cover", tr: "frac2pct", cmap: "Sky" },
+  hcc: { name: "High cloud cover", tr: "frac2pct", cmap: "Sky" },
+  blh: { name: "Boundary layer height", cmap: "Sky" },
+  tp: { name: "Precipitation", tr: "m2mm", cmap: "Sky" },
+  cp: { name: "Convective precipitation", tr: "m2mm", cmap: "Sky" },
   sf: { name: "Snowfall (water equivalent)", tr: "m2mm", cmap: "Sky" },
-  ro: { name: "Runoff", tr: "m2mm", cmap: "Rain" },
-  avg_tprate: { name: "Precipitation rate", tr: "rate2mmh", cmap: "Rain" },
+  ro: { name: "Runoff", tr: "m2mm", cmap: "Sky" },
+  avg_tprate: { name: "Precipitation rate", tr: "rate2mmh", cmap: "Sky" },
   avg_tsrwe: { name: "Snowfall rate (water equivalent)", tr: "rate2mmh", cmap: "Sky" },
   avg_ie: { name: "Evaporation rate (negative upwards)", tr: "rate2mmh", cmap: "Azure–Coral", sym: true },
-  ssrd: { name: "Surface solar radiation (downwards)", cmap: "Sunset" },
-  strd: { name: "Surface thermal radiation (downwards)", cmap: "Plasma" },
-  avg_sdswrf: { name: "Surface solar radiation flux (downwards)", cmap: "Sunset" },
-  avg_sduvrf: { name: "Surface UV radiation flux (downwards)", cmap: "Plasma" },
-  avg_tnlwrf: { name: "Top net thermal radiation flux", cmap: "Viridis" },
-  swvl1: { name: "Soil moisture (layer 1)", cmap: "Rain" },
-  swvl2: { name: "Soil moisture (layer 2)", cmap: "Rain" },
+  ssrd: { name: "Surface solar radiation (downwards)", cmap: "Sky" },
+  strd: { name: "Surface thermal radiation (downwards)", cmap: "Sky" },
+  avg_sdswrf: { name: "Surface solar radiation flux (downwards)", cmap: "Sky" },
+  avg_sduvrf: { name: "Surface UV radiation flux (downwards)", cmap: "Sky" },
+  avg_tnlwrf: { name: "Top net thermal radiation flux", cmap: "Sky" },
+  swvl1: { name: "Soil moisture (layer 1)", cmap: "Sky" },
+  swvl2: { name: "Soil moisture (layer 2)", cmap: "Sky" },
   sd: { name: "Snow depth (water equivalent)", tr: "m2mm", cmap: "Sky" },
   fscov: { name: "Snow cover", tr: "frac2pct", cmap: "Sky" },
   ci: { name: "Sea-ice cover", tr: "frac2pct", cmap: "Sky" },
   swh: { name: "Significant wave height", cmap: "Sky" },
-  mwp: { name: "Mean wave period", cmap: "Viridis" },
+  mwp: { name: "Mean wave period", cmap: "Sky" },
   mwd: { name: "Mean wave direction", cmap: "Spectral" },
-  cdww: { name: "Wave drag coefficient", cmap: "Viridis" },
+  cdww: { name: "Wave drag coefficient", cmap: "Sky" },
   h1012: { name: "Wave height, periods 10-12 s", cmap: "Sky" },
   h1214: { name: "Wave height, periods 12-14 s", cmap: "Sky" },
   h1417: { name: "Wave height, periods 14-17 s", cmap: "Sky" },
@@ -62,7 +62,7 @@ const VAR_INFO = {
   h2125: { name: "Wave height, periods 21-25 s", cmap: "Sky" },
   h2530: { name: "Wave height, periods 25-30 s", cmap: "Sky" },
   // model names found in older outputs
-  "2t": { name: "2 m temperature", tr: "k2c", cmap: "Azure–Coral" },
+  "2t": { name: "2 m temperature", tr: "k2c", cmap: "Azure–Coral", zero: true },
   "10u": { name: "10 m zonal wind", cmap: "Azure–Coral", sym: true },
   "10v": { name: "10 m meridional wind", cmap: "Azure–Coral", sym: true },
 };
@@ -101,21 +101,209 @@ const cscale = (name, rev) => {
   if (rev) st = [...st].reverse();
   return st.map((c, i) => [i / (st.length - 1), c]);
 };
-const grad = (name, rev) => `linear-gradient(90deg, ${(rev ? [...CMAPS[name]].reverse() : CMAPS[name]).join(", ")})`;
+// Maps are drawn as bands (docs/brand/README.md): 11 for the scales with a neutral middle, 9 for the others.
+const DIVERGING = new Set(["Azure–Coral", "Temperature", "Blue–Red", "Spectral"]);
+const INK = "#14213d";  // coastlines, contours and marks on a map: the fills do not change with the theme
+const nBands = (name) => (DIVERGING.has(name) ? 11 : 9);
+const hex2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+function colorAt(st, u) {  // colour of a list of stops at u in 0..1
+  const x = Math.max(0, Math.min(1, u)) * (st.length - 1), i = Math.min(st.length - 2, Math.floor(x)), f = x - i;
+  const a = hex2rgb(st[i]), b = hex2rgb(st[i + 1]);
+  return `rgb(${a.map((q, k) => Math.round(q + (b[k] - q) * f)).join(",")})`;
+}
+// Colours of the bands between lo and hi. With `zero`, a diverging scale keeps its middle colour on 0:
+// the cold half covers the values below zero and the warm half those above, whatever the range.
+function bandColors(name, rev, lo, hi, zero) {
+  let st = CMAPS[name] || CMAPS.Sky;
+  if (rev) st = [...st].reverse();
+  const n = nBands(name), step = (hi - lo) / n;
+  const pin = zero && DIVERGING.has(name) && isFinite(step) && step > 0;
+  const L = Math.min(lo + step / 2, -1e-12), H = Math.max(hi - step / 2, 1e-12);
+  return Array.from({ length: n }, (_, k) => {
+    if (!pin) return colorAt(st, k / (n - 1));
+    const v = lo + (k + 0.5) * step;
+    return colorAt(st, Math.abs(v) < step * 1e-6 ? 0.5 : v < 0 ? 0.5 * (1 - v / L) : 0.5 * (1 + v / H));
+  });
+}
+const grad = (name, rev) => {
+  const c = bandColors(name, rev, 0, 1, false), n = c.length;
+  return `linear-gradient(90deg, ${c.map((q, i) => `${q} ${((i / n) * 100).toFixed(2)}% ${(((i + 1) / n) * 100).toFixed(2)}%`).join(", ")})`;
+};
+
+// The base map under the field, in both themes: the field is drawn over it with some transparency.
+const BASE = { land: "#f7f8fa", sea: "#d3dfee", mid: [229, 236, 244] };
+const rgbOf = (c) => (c[0] === "#" ? hex2rgb(c) : c.match(/[\d.]+/g).map(Number));
+// How a field colour looks over the base map (a = opacity): used for the colour bar, so it matches the map.
+function soft(c, a) {
+  const v = rgbOf(c), q = a * (v[3] ?? 1);
+  return `rgb(${v.slice(0, 3).map((x, i) => Math.round(BASE.mid[i] + (x - BASE.mid[i]) * q)).join(",")})`;
+}
+// Fields that are mostly "nothing": where they are zero the base map shows through, as on a radar map.
+const CLEAR = new Set(["tp", "cp", "sf", "ro", "avg_tprate", "avg_tsrwe", "clwc", "ciwc", "sd", "fscov", "ci"]);
+// Continuous colour scale between lo and hi; `zero` keeps the middle colour of a diverging scale on 0.
+function smoothScale(name, rev, lo, hi, zero, clear) {
+  let st = CMAPS[name] || CMAPS.Sky;
+  if (rev) st = [...st].reverse();
+  const n = 40, pin = zero && DIVERGING.has(name) && hi > lo;
+  return Array.from({ length: n + 1 }, (_, k) => {
+    const f = k / n, v = lo + f * (hi - lo);
+    if (clear) {  // square root: light rain stays visible next to a few extreme cells
+      const u = Math.sqrt(f), c = rgbOf(colorAt(st, 0.3 + 0.7 * u));
+      return [f, `rgba(${c.join(",")},${Math.min(1, u / 0.22).toFixed(3)})`];
+    }
+    return [f, colorAt(st, !pin ? f : v < 0 ? 0.5 * (1 - v / Math.min(lo, -1e-12)) : 0.5 * (1 + v / Math.max(hi, 1e-12)))];
+  });
+}
+
+// Places that carry the value of the field on the map, most important first: the ones that would overlap are left out.
+const CITIES = [["London", 51.5, -0.1], ["New York", 40.7, -74], ["Tokyo", 35.7, 139.7], ["São Paulo", -23.5, -46.6], ["Cairo", 30, 31.2], ["Delhi", 28.6, 77.2],
+  ["Sydney", -33.9, 151.2], ["Cape Town", -33.9, 18.4], ["Los Angeles", 34.1, -118.2], ["Moscow", 55.8, 37.6], ["Rome", 41.9, 12.5], ["Nairobi", -1.3, 36.8], ["Lagos", 6.5, 3.4],
+  ["Mexico City", 19.4, -99.1], ["Singapore", 1.35, 103.8], ["Lima", -12, -77], ["Anchorage", 61.2, -149.9], ["Reykjavik", 64.1, -21.9], ["Yakutsk", 62, 129.7], ["Perth", -31.9, 115.9],
+  ["Madrid", 40.4, -3.7], ["Paris", 48.9, 2.35], ["Berlin", 52.5, 13.4], ["Athens", 38, 23.7], ["Stockholm", 59.3, 18.1], ["Warsaw", 52.2, 21], ["Istanbul", 41, 29], ["Lisbon", 38.7, -9.1],
+  ["Kyiv", 50.5, 30.5], ["Oslo", 59.9, 10.8], ["Helsinki", 60.2, 24.9], ["Dublin", 53.3, -6.3], ["Vienna", 48.2, 16.4], ["Bucharest", 44.4, 26.1], ["Algiers", 36.8, 3.1], ["Tunis", 36.8, 10.2], ["Tripoli", 32.9, 13.2],
+  ["Turin", 45.07, 7.69], ["Milan", 45.5, 9.2], ["Naples", 40.85, 14.3], ["Palermo", 38.1, 13.4], ["Cagliari", 39.2, 9.1], ["Bari", 41.1, 16.9], ["Venice", 45.4, 12.3], ["Florence", 43.8, 11.3], ["Bologna", 44.5, 11.3], ["Genoa", 44.4, 8.9],
+  ["Ancona", 43.6, 13.5], ["Reggio Calabria", 38.1, 15.7], ["Marseille", 43.3, 5.4], ["Barcelona", 41.4, 2.2], ["Zagreb", 45.8, 16], ["Belgrade", 44.8, 20.5]];
+function gridPick(lon, lat) {  // nearest grid point of a place, or null outside the grid
+  const dx = lon[1] - lon[0], dy = lat[1] - lat[0], n = lon.length, wrap = Math.abs(n * dx) >= 359.5;
+  return (lo, la) => {
+    let j = Math.round((lo - lon[0]) / dx); const i = Math.round((la - lat[0]) / dy);
+    if (wrap) j = ((j % n) + n) % n;
+    return i < 0 || j < 0 || i >= lat.length || j >= n ? null : [i, j];
+  };
+}
+// Highs and lows of a pressure or height field: extremes within about `r` degrees that stand out from the surroundings.
+function highsLows(z, lon, lat, r) {
+  const dx = Math.abs(lon[1] - lon[0]), dy = Math.abs(lat[1] - lat[0]), n = lon.length, wrap = n * dx >= 359.5, out = [];
+  const ri = Math.max(1, Math.round(r / dy)), step = Math.max(1, Math.floor(ri / 6));
+  for (let i = ri; i < lat.length - ri; i++) {
+    const cosl = Math.cos((lat[i] * Math.PI) / 180);
+    if (Math.abs(lat[i]) > 78) continue;
+    const rj = Math.max(1, Math.round(r / dx / Math.max(0.3, cosl)));
+    for (let j = 0; j < n; j++) {
+      const v = z[i][j];
+      if (v == null) continue;
+      let hi = true, lo = true, sum = 0, cnt = 0;
+      const at = (a, b) => { let q = b; if (wrap) q = ((b % n) + n) % n; else if (b < 0 || b >= n) return null; return z[a][q]; };
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const q = at(i + a, j + b); if (q != null) { if (q > v) hi = false; if (q < v) lo = false; } }
+      if (hi === lo) continue;  // a slope, or flat
+      for (let a = -ri; a <= ri && (hi || lo); a += step) for (let b = -rj; b <= rj; b += step) {
+        const q = at(i + a, j + b); if (q == null || (!a && !b)) continue;
+        if (q > v) hi = false; if (q < v) lo = false; sum += q; cnt++;
+      }
+      if ((hi || lo) && cnt) out.push({ kind: hi ? "H" : "L", lon: lon[j], lat: lat[i], v, depth: Math.abs(v - sum / cnt) });
+    }
+  }
+  return out.sort((a, b) => b.depth - a.depth);
+}
+
+// ---- projections. Robinson in "degrees": x = X(lat)·lon, y = 91.29·Y(lat), from the table every 5° of latitude.
+const ROB_X = [1, 0.9986, 0.9954, 0.99, 0.9822, 0.973, 0.96, 0.9427, 0.9216, 0.8962, 0.8679, 0.835, 0.7986, 0.7597, 0.7186, 0.6732, 0.6213, 0.5722, 0.5322];
+const ROB_Y = [0, 0.062, 0.124, 0.186, 0.248, 0.31, 0.372, 0.434, 0.4958, 0.5571, 0.6176, 0.6769, 0.7346, 0.7903, 0.8435, 0.8936, 0.9394, 0.9761, 1];
+const ROB_RY = 91.29;
+const robTab = (tab, alat) => { const q = Math.min(89.999999, alat) / 5, i = Math.floor(q); return tab[i] + (tab[i + 1] - tab[i]) * (q - i); };
+const robLat = (y) => {  // latitude (absolute value) of a projected y, clamped to the pole
+  const t = Math.min(1, Math.abs(y) / ROB_RY);
+  let i = 0; while (i < 17 && ROB_Y[i + 1] < t) i++;
+  return 5 * (i + (t - ROB_Y[i]) / (ROB_Y[i + 1] - ROB_Y[i]));
+};
+const PROJ = {
+  plate: { fwd: (lon, lat) => [lon, lat], inv: (x, y) => [x, y], inside: () => true },
+  robinson: {
+    fwd: (lon, lat) => { const a = Math.abs(lat); return [robTab(ROB_X, a) * lon, Math.sign(lat) * ROB_RY * robTab(ROB_Y, a)]; },
+    inv: (x, y) => { const a = robLat(y); return [Math.max(-180, Math.min(180, x / robTab(ROB_X, a))), Math.sign(y) * a]; },
+    inside: (x, y) => Math.abs(y) <= ROB_RY && Math.abs(x) <= 180 * robTab(ROB_X, robLat(y)),
+  },
+};
+const projOf = () => PROJ[S.preview.st.map.proj] || PROJ.plate;
+// a lon/lat box as a closed line in projected coordinates, and its bounding box there
+function projRing(pr, [a0, a1, b0, b1]) {
+  const xs = [], ys = [], add = (lon, lat) => { const [x, y] = pr.fwd(lon, lat); xs.push(x); ys.push(y); };
+  const n = 48;
+  for (let i = 0; i <= n; i++) add(a0 + ((a1 - a0) * i) / n, b0);
+  for (let i = 0; i <= n; i++) add(a1, b0 + ((b1 - b0) * i) / n);
+  for (let i = 0; i <= n; i++) add(a1 - ((a1 - a0) * i) / n, b1);
+  for (let i = 0; i <= n; i++) add(a0, b1 - ((b1 - b0) * i) / n);
+  return { x: xs, y: ys };
+}
+function projBox(pr, box) { const r = projRing(pr, box); return [Math.min(...r.x), Math.max(...r.x), Math.min(...r.y), Math.max(...r.y)]; }
+// the lon/lat box that covers a rectangle of the projected map
+function lonLatBox(pr, x0, x1, y0, y1) {
+  let a0 = 180, a1 = -180, b0 = 90, b1 = -90;
+  for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) {
+    const [lon, lat] = pr.inv(x0 + ((x1 - x0) * i) / 8, y0 + ((y1 - y0) * j) / 8);
+    a0 = Math.min(a0, lon); a1 = Math.max(a1, lon); b0 = Math.min(b0, lat); b1 = Math.max(b1, lat);
+  }
+  const cl = (q, lim) => Math.round(Math.max(-lim, Math.min(lim, q)) * 10) / 10;
+  return [cl(a0, 180), cl(a1, 180), cl(b0, 90), cl(b1, 90)];
+}
+// A regular grid in projected coordinates over a region, with what is needed to bring a lon/lat field onto it.
+// Plotly draws bands and contours only on straight grids, so the field is resampled and the projection is ours.
+const PGRIDS = {};
+function projGrid(name, region, lon, lat, fine) {
+  const key = [fine ? "px" : "", name, region, lon.length, lat.length, lon[0], lat[0], lon[1], lat[1]].join("|");
+  if (PGRIDS[key]) return PGRIDS[key];
+  const pr = PROJ[name];
+  let [X0, X1, Y0, Y1] = projBox(pr, REGIONS[region] || REGIONS.Global);
+  const px = (X1 - X0) * 0.25, py = (Y1 - Y0) * 0.25;  // some room to pan around the region
+  X0 = Math.max(-180, X0 - px); X1 = Math.min(180, X1 + px); Y0 = Math.max(-ROB_RY, Y0 - py); Y1 = Math.min(ROB_RY, Y1 + py);
+  const nx = fine ? 960 : 480, ny = Math.max(2, Math.min(nx, Math.round((nx * (Y1 - Y0)) / (X1 - X0))));
+  const x = Array.from({ length: nx }, (_, j) => X0 + ((X1 - X0) * j) / (nx - 1));
+  const y = Array.from({ length: ny }, (_, i) => Y0 + ((Y1 - Y0) * i) / (ny - 1));
+  const nlon = lon.length, nlat = lat.length, dlon = lon[1] - lon[0], dlat = lat[1] - lat[0];
+  const wrap = Math.abs(nlon * dlon) >= 359.5;
+  const n = nx * ny, I = new Int32Array(n).fill(-1), J = new Int32Array(n), wi = new Float32Array(n), wj = new Float32Array(n);
+  const text = [], tol = (3 * (X1 - X0)) / (nx - 1);
+  for (let i = 0; i < ny; i++) {
+    const row = new Array(nx).fill("");
+    for (let j = 0; j < nx; j++) {
+      if (Math.abs(x[j]) - tol > 180 * robTab(ROB_X, robLat(y[i]))) continue;  // a little beyond the edge: the mask cuts it clean
+      const [lo, la] = pr.inv(x[j], y[i]);
+      let fi = (la - lat[0]) / dlat, fj = (lo - lon[0]) / dlon;
+      if (wrap) fj = ((fj % nlon) + nlon) % nlon;
+      else if (fj < -0.5 || fj > nlon - 0.5) continue; else fj = Math.max(0, Math.min(nlon - 1, fj));
+      if (fi < -0.5 || fi > nlat - 0.5) continue;
+      fi = Math.max(0, Math.min(nlat - 1, fi));
+      const k = i * nx + j, i0 = Math.min(nlat - 1, Math.floor(fi)), j0 = Math.min(nlon - 1, Math.floor(fj));
+      I[k] = i0; J[k] = j0; wi[k] = fi - i0; wj[k] = fj - j0;
+      if (pr.inside(x[j], y[i])) row[j] = `${fmtLat(la)}, ${fmtLon(lo)}`;
+    }
+    text.push(row);
+  }
+  const resample = (z) => {
+    const out = [];
+    for (let i = 0; i < ny; i++) {
+      const row = new Array(nx);
+      for (let j = 0; j < nx; j++) {
+        const k = i * nx + j, i0 = I[k];
+        if (i0 < 0) { row[j] = null; continue; }
+        if (fine) { row[j] = z[wi[k] < 0.5 ? i0 : Math.min(nlat - 1, i0 + 1)][wj[k] < 0.5 ? J[k] : wrap ? (J[k] + 1) % nlon : Math.min(nlon - 1, J[k] + 1)]; continue; }  // the grid cells as they are
+        const j0 = J[k], i1 = Math.min(nlat - 1, i0 + 1), j1 = wrap ? (j0 + 1) % nlon : Math.min(nlon - 1, j0 + 1);
+        const a = z[i0][j0], b = z[i0][j1], c = z[i1][j0], e = z[i1][j1];
+        if (a == null || b == null || c == null || e == null) { row[j] = null; continue; }
+        const u = wj[k], v = wi[k];
+        row[j] = (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + e * u) * v;
+      }
+      out.push(row);
+    }
+    return out;
+  };
+  const keys = Object.keys(PGRIDS); if (keys.length > 6) delete PGRIDS[keys[0]];
+  return (PGRIDS[key] = { x, y, text, resample });
+}
 
 const REGIONS = {
   Global: [-180, 180, -90, 90], Europe: [-25, 45, 33, 72], "North Atlantic": [-80, 20, 20, 75],
   Mediterranean: [-10, 40, 29, 48], Italy: [5, 20, 36, 48], "Northern Hemisphere": [-180, 180, 0, 90],
   Tropics: [-180, 180, -30, 30], "Southern Hemisphere": [-180, 180, -90, 0],
 };
-const LINE_COLORS = [["auto", "Automatic"], ["#111111", "Black"], ["#ffffff", "White"], ["#d03b3b", "Red"], ["#6250d6", "Violet"], ["#eb6834", "Orange"]];
-const COAST_COLORS = [["auto", "Automatic"], ["#111111", "Black"], ["#ffffff", "White"], ["#898781", "Grey"]];
+const LINE_COLORS = [["auto", "Ink"], ["#ffffff", "White"], ["#1668e3", "Blue"], ["#ff6b57", "Coral"], ["#ffc233", "Sunflower"]];
+const COAST_COLORS = [["auto", "Ink"], ["#ffffff", "White"], ["#8793a8", "Grey"]];
 
-const STYLE_KEY = "aiuq-mapstyle-v2";
+const STYLE_KEY = "aiuq-mapstyle-v5";  // v5: weather-bulletin look (base map, smooth field, borders, city values)
 const STYLE_DEFAULT = {
   vars: {},  // per variable: { cmap, rev, zmin, zmax, tr, sym }
-  cont: { mode: "count", n: 12, step: "", from: "", to: "", color: "auto", width: 1.2, labels: true, dashNeg: true, smooth: true, tr: {} },
-  map: { region: "Global", coast: true, coastColor: "auto", grid: false, smooth: false, lock: true },
+  cont: { mode: "count", n: 12, step: "", from: "", to: "", color: "auto", width: 1.1, labels: true, dashNeg: true, smooth: true, tr: {} },
+  map: { region: "Global", coast: true, coastColor: "auto", borders: true, cities: true, centres: true, grid: false, shade: "smooth", lock: true, proj: "robinson", alpha: 0.8 },
   seriesMode: "members",
 };
 function loadStyle() {
@@ -132,7 +320,7 @@ function vstyle(v) {  // v is a variable, or "var:spread" / "var:anom" for the e
   const [base, mode] = String(v).split(":");
   const d = VAR_INFO[base] || {};
   const st = S.preview.st;
-  const def = mode === "spread" ? { cmap: "Sunset", sym: false } : mode === "anom" ? { cmap: "Azure–Coral", sym: true } : { cmap: d.cmap || "Ocean", sym: !!d.sym, rev: !!d.rev };
+  const def = mode === "spread" ? { cmap: "Sky", sym: false } : mode === "anom" ? { cmap: "Azure–Coral", sym: true } : { cmap: d.cmap || "Sky", sym: !!d.sym, rev: !!d.rev, zero: !!d.zero };
   st.vars[v] = Object.assign({ rev: false, zmin: "", zmax: "", tr: d.tr || "none", ...def }, st.vars[v] || {});
   return st.vars[v];
 }
@@ -294,6 +482,7 @@ function buildOutputs(body) {
         </div>
         <div class="map-frame" id="m-frame">
           <div id="p-map"></div>
+          <div class="map-date" id="m-date"></div>
           <div class="map-hint" id="m-hint">Click anywhere for the time series</div>
           <div class="map-loading"><div class="spinner"></div><span id="m-loadtxt">Loading…</span></div>
         </div>
@@ -346,7 +535,7 @@ const seg = (k, items, cur) => `<div class="seg" data-k="${k}">${items.map(([v, 
 const sw = (k, on, text, hint) => `<label class="switch"><input type="checkbox" data-k="${k}" ${on ? "checked" : ""}><span class="track"></span><span>${esc(text)}${hint ? `<span class="hint">${esc(hint)}</span>` : ""}</span></label>`;
 const field = (lbl, inner, val) => `<div class="field"><div class="f-lbl"><span>${lbl}</span>${val != null ? `<span class="val">${val}</span>` : ""}</div>${inner}</div>`;
 const sel = (k, items, cur) => `<select data-k="${k}">${items.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
-const colors = (k, items, cur) => `<div class="colors" data-k="${k}">${items.map(([v, t]) => `<button type="button" class="${v === "auto" ? "auto" : ""}" data-v="${v}" title="${t}" aria-label="${t}" aria-pressed="${v === cur}" style="${v === "auto" ? "" : `background:${v}`}"></button>`).join("")}</div>`;
+const colors = (k, items, cur) => `<div class="colors" data-k="${k}">${items.map(([v, t]) => `<button type="button" data-v="${v}" title="${t}" aria-label="${t}" aria-pressed="${v === cur}" style="background:${v === "auto" ? INK : v}"></button>`).join("")}</div>`;
 
 function dataRangeOf(d, tf) { return d ? [tf(d.min), tf(d.max)] : [null, null]; }
 
@@ -382,6 +571,7 @@ function renderPanel() {
           `<button type="button" class="ghost" data-k="zauto" style="padding:1px 8px;font-size:11px">Auto</button>`)
       + `<div class="data-range">This field goes from ${fmtNum(lo)} to ${fmtNum(hi)}. Leave the boxes empty for automatic limits.</div>`
       + sw("sym", fs.sym, "Centre on zero", "Same distance below and above 0 — for anomalies and winds")
+      + (DIVERGING.has(fs.cmap) && !fs.sym ? sw("zero", !!fs.zero, "Middle colour on zero", "Cold colours below 0, warm colours above — for temperatures in °C") : "")
       + sw("lock", ms.lock, "Keep the range while playing", "Colours stay comparable between time steps");
   } else if (P.tab === "contours") {
     const on = !!P.cont.var;
@@ -409,10 +599,16 @@ function renderPanel() {
       html += `<p class="note">Overlay a second field as lines — for example geopotential over temperature.</p>`;
     }
   } else {
-    html = sw("coast", ms.coast, "Coastlines")
+    html = field("Projection", seg("proj", [["robinson", "Robinson"], ["plate", "Plate carrée"]], ms.proj))
+      + field("Shading", seg("shade", [["smooth", "Smooth"], ["bands", "Bands"], ["pixels", "Pixels"]], ms.shade))
+      + `<div class="data-range">${{ smooth: "Colours blend between grid points, as in a weather bulletin.", bands: "Filled steps with thin white lines, as in AIUQ figures.", pixels: "One colour per grid cell, nothing interpolated (imshow)." }[ms.shade]}</div>`
+      + field("Colour strength", `<div class="range-row"><input type="range" min="40" max="100" step="5" data-k="alpha" value="${Math.round(ms.alpha * 100)}"><output>${Math.round(ms.alpha * 100)}%</output></div>`)
+      + sw("coast", ms.coast, "Coastlines")
       + (ms.coast ? field("Coastline colour", colors("coastc", COAST_COLORS, ms.coastColor)) : "")
+      + sw("borders", ms.borders, "Country borders")
+      + sw("cities", ms.cities, "Values on cities")
+      + sw("centres", ms.centres, "Highs and lows", "H and L on sea-level pressure and geopotential")
       + sw("grid", ms.grid, "Latitude / longitude grid")
-      + sw("smooth", ms.smooth, "Smooth shading", "Interpolate between grid points")
       + field("Region", chips("region", Object.keys(REGIONS).map((r) => [r, r]), ms.region))
       + `<p class="note">Drag on the map to zoom, double-click to go back to the region.</p>`
       + `<div class="panel-foot"><button type="button" data-k="reset">Reset all map settings</button></div>`;
@@ -441,6 +637,8 @@ function onPanelClick(e) {
     case "cmode": cs.mode = v; style(); return;
     case "ccol": cs.color = v; style(); return;
     case "coastc": ms.coastColor = v; style(); return;
+    case "shade": ms.shade = v; style(); return;
+    case "proj": ms.proj = v; P.viewRev++; style(); return;
     case "region": ms.region = v; $("#m-region").value = v; style(); return;
     case "reset": P.st = JSON.parse(JSON.stringify(STYLE_DEFAULT)); P.locked = {}; $("#m-region").value = "Global"; style(); return;
     default:
@@ -460,6 +658,7 @@ function onPanelChange(e) {
     case "zmin": fs.zmin = val; style(); return;
     case "zmax": fs.zmax = val; style(); return;
     case "sym": fs.sym = val; style(); return;
+    case "zero": fs.zero = val; style(); return;
     case "lock": ms.lock = val; P.locked = {}; style(); return;
     case "ctr": cs.tr[P.cont.var] = val; cs.from = ""; cs.to = ""; cs.step = ""; style(); return;
     case "cn": cs.n = +val; style(); return;
@@ -472,7 +671,10 @@ function onPanelChange(e) {
     case "csmooth": cs.smooth = val; style(); return;
     case "coast": ms.coast = val; style(); return;
     case "grid": ms.grid = val; style(); return;
-    case "smooth": ms.smooth = val; style(); return;
+    case "borders": ms.borders = val; style(); return;
+    case "cities": ms.cities = val; style(); return;
+    case "centres": ms.centres = val; style(); return;
+    case "alpha": ms.alpha = Math.max(0.4, Math.min(1, +val / 100)); style(); return;
     default:
   }
 }
@@ -480,6 +682,7 @@ function onPanelInput(e) {  // live feedback while dragging sliders
   const k = e.target.dataset.k;
   if (k === "cn") $("#cn-out").textContent = e.target.value;
   if (k === "cw") $("#cw-out").textContent = e.target.value;
+  if (k === "alpha") e.target.nextElementSibling.textContent = `${e.target.value}%`;
 }
 
 // ------------------------------------------------------------------ player
@@ -615,28 +818,54 @@ async function drawMap() {
   const n = P.dEns?.n;
   const what = { member: "", mean: " · ensemble mean", spread: " · ensemble spread", anom: " · departure from the mean" }[P.dEns ? P.field : "member"];
   $("#m-title").textContent = `${varName(d.var)}${d.level != null ? ` · ${d.level} hPa` : ""}${what}`;
-  $("#m-sub").innerHTML = [`${esc(fmtValid(t))}`, day != null ? `day ${day}` : "",
+  const model = S.detail?.conf?.model;
+  $("#m-sub").innerHTML = [model ? `${mdot(model)}${esc(MODEL_NAMES[model] || model)}` : "", `${esc(fmtValid(t))}`, day != null ? `day ${day}` : "",
     P.field === "mean" || P.field === "spread" ? `${n} members` : P.field === "anom" ? `member ${esc(d.member)} − mean of ${n}` : `member ${esc(d.member)}`,
     c ? `lines: ${esc(varName(c.var))}${c.level != null ? ` ${c.level} hPa` : ""}${P.field !== "member" && P.dContEns ? " (ensemble mean)" : ""}${cu ? ` (${esc(cu)})` : ""}` : ""]
-    .filter(Boolean).join('<span class="dot-sep">·</span>');
+    .filter(Boolean).map((x) => `<span class="nw">${x}</span>`).join('<span class="dot-sep">·</span>');
 
-  const sameGrid = c && c.lat.length === d.lat.length && c.lon.length === d.lon.length;
+  // projection: plate carrée uses the data grid as it is, the others a resampled grid in projected coordinates
+  const pr = projOf(), rob = pr !== PROJ.plate, box = REGIONS[ms.region] || REGIONS.Global;
+  const G = rob ? projGrid(ms.proj, ms.region, d.lon, d.lat, ms.shade === "pixels") : null;
+  const gx = G ? G.x : d.lon, gy = G ? G.y : d.lat, zfP = G ? G.resample(zf) : zf;
+  const Gc = c && rob ? projGrid(ms.proj, ms.region, c.lon, c.lat) : null;  // lines are always drawn on the smooth grid
+  const zcP = Gc ? Gc.resample(zc) : zc;
+  const pline = (xs, ys) => { if (!rob) return { x: xs, y: ys }; const x = [], y = []; xs.forEach((q, i) => { if (q == null) { x.push(null); y.push(null); } else { const [a, b] = pr.fwd(q, ys[i]); x.push(a); y.push(b); } }); return { x, y }; };
+  const labels = ms.grid && !rob;  // degrees on the axes make sense only on the straight grid
+  const tone = (q) => soft(q, ms.alpha ?? 1);
+  const sameGrid = c && (rob ? ms.shade !== "pixels" : (c.lat.length === d.lat.length && c.lon.length === d.lon.length));
+  // one horizontal colour bar under the map, labelled with the quantity and its unit
+  const barLabel = `${varName(d.var)}${d.level != null ? ` · ${d.level} hPa` : ""}${what}${fu ? ` (${fu})` : ""}`;
+  const banded = ms.shade === "bands" && isFinite(lo) && isFinite(hi) && hi > lo;
+  const nb = nBands(fs.cmap), bstep = (hi - lo) / nb;
+  const ts = hi > lo ? stepForCount(lo, hi, 7) : 1, tv = [];  // round numbers on the bar, whatever the band edges
+  for (let q = Math.ceil(lo / ts - 1e-9) * ts; hi > lo && q <= hi + ts * 1e-9 && tv.length < 40; q += ts) tv.push(+q.toPrecision(12));
+  const clear = CLEAR.has(d.var) && !scaleOnly() && fs.cmap === "Sky" && !fs.rev && lo >= 0;
+  const scale = banded ? bandColors(fs.cmap, fs.rev, lo, hi, fs.zero && !fs.sym).map((q, k) => [k / (nb - 1), q]) : smoothScale(fs.cmap, fs.rev, lo, hi, fs.zero && !fs.sym, clear);
+  // the bar is drawn by an empty trace, with the colours as they look over the base map
+  const barScale = banded ? scale.flatMap(([, q], k) => [[k / nb, tone(q)], [(k + 1) / nb, tone(q)]]) : scale.map(([k, q]) => [k, tone(q)]);
   const traces = [{
-    type: "heatmap", x: d.lon, y: d.lat, z: zf, colorscale: cscale(fs.cmap, fs.rev), zsmooth: ms.smooth ? "best" : false,
-    zauto: false, zmin: lo, zmax: hi,
-    colorbar: { thickness: 12, len: 0.92, outlinewidth: 0, ticks: "outside", ticklen: 3, tickfont: { color: css("--text-secondary"), size: 11 },
-      title: { text: fu, side: "right", font: { size: 12 } } },
-    customdata: sameGrid ? zc : undefined,
-    hovertemplate: `<b>%{z:.1f}${fu ? " " + esc(fu) : ""}</b> ${esc(varName(d.var))}${sameGrid ? `<br>%{customdata:.1f}${cu ? " " + esc(cu) : ""} ${esc(varName(c.var))}` : ""}<br>${"%{y:.1f}°, %{x:.1f}°"}<extra></extra>`,
-  }];
+    ...(banded
+      ? { type: "contour", autocontour: false, contours: { start: lo + bstep, end: hi - bstep, size: bstep, coloring: "fill", showlines: true },
+          line: { color: "#ffffff", width: 0.65, smoothing: 0 },
+        }
+      : { type: "heatmap", zsmooth: ms.shade === "pixels" ? false : "best" }),
+    colorscale: scale, opacity: ms.alpha ?? 1, showscale: false, meta: "fill", x: gx, y: gy, z: zfP, text: G ? G.text : undefined, zauto: false, zmin: lo, zmax: hi,
+    customdata: sameGrid ? zcP : undefined,
+    hovertemplate: `<b>%{z:.1f}${fu ? " " + esc(fu) : ""}</b> ${esc(varName(d.var))}${sameGrid ? `<br>%{customdata:.1f}${cu ? " " + esc(cu) : ""} ${esc(varName(c.var))}` : ""}<br>${rob ? "%{text}" : "%{y:.1f}°, %{x:.1f}°"}<extra></extra>`,
+  }, { type: "scatter", mode: "markers", x: [null], y: [null], hoverinfo: "skip", showlegend: false,
+    marker: { color: [lo], cmin: lo, cmax: hi, colorscale: barScale, showscale: true,
+      colorbar: { orientation: "h", x: 0.5, xanchor: "center", y: 0, yanchor: "top", ypad: labels ? 26 : 12, len: 0.64, thickness: 10,
+      outlinewidth: 0, ticks: "", tickmode: "array", tickvals: tv, ticktext: tv.map((q) => fmtLevel(q, ts)), tickfont: { color: css("--text-secondary"), size: 11 },
+      title: { text: esc(barLabel), side: "bottom", font: { size: 12, color: css("--text-secondary") } } } } }];
   if (c) {
     const crng = P.field !== "member" && P.dContEns ? P.dContEns.mean_range : [c.min, c.max];
     const lv = contourLevels(ct.f(crng[0]), ct.f(crng[1]));
     if (lv) {
-      const color = cs.color === "auto" ? css("--text-primary") : cs.color;
+      const color = cs.color === "auto" ? INK : cs.color;
       const mk = (start, end, dash) => ({
-        type: "contour", x: c.lon, y: c.lat, z: zc, showscale: false, hoverinfo: "skip", autocontour: false,
-        contours: { start, end, size: lv.step, coloring: "lines", showlabels: !!cs.labels,
+        type: "contour", x: Gc ? Gc.x : c.lon, y: Gc ? Gc.y : c.lat, z: zcP, showscale: false, hoverinfo: "skip", autocontour: false,
+        contours: { start, end, size: lv.step, coloring: "none", showlabels: !!cs.labels,
           labelfont: { size: 10, color }, labelformat: `.${decimalsOf(lv.step)}f` },
         line: { color, width: cs.width, dash, smoothing: cs.smooth ? 1.1 : 0 },
       });
@@ -648,41 +877,113 @@ async function drawMap() {
     const ci = $("#c-info");
     if (ci && lv) ci.innerHTML = `A line every <b>${fmtLevel(lv.step, lv.step)}${cu ? " " + esc(cu) : ""}</b>, from ${fmtLevel(lv.start, lv.step)} to ${fmtLevel(lv.end, lv.step)} (${lv.count} lines).`;
   }
-  if (ms.coast) {
-    const coast = await coastlines();
-    if (coast) traces.push({ type: "scatter", mode: "lines", x: coast.x, y: coast.y, hoverinfo: "skip", showlegend: false,
-      line: { color: ms.coastColor === "auto" ? css("--coast") : ms.coastColor, width: 0.9 } });
+  const geo = await coastlines(Math.max(box[1] - box[0], box[3] - box[2]) > 200 ? "110m" : "50m");
+  const line = (g, color, width) => traces.push({ type: "scatter", mode: "lines", ...pline(g.x, g.y), hoverinfo: "skip", showlegend: false, line: { color, width } });
+  if (geo && ms.borders && geo.borders) line(geo.borders, c ? "rgba(20,33,61,.3)" : "rgba(20,33,61,.5)", 0.6);
+  if (geo && ms.coast) line(geo, ms.coastColor !== "auto" ? ms.coastColor : c ? "rgba(20,33,61,.6)" : INK, c ? 0.7 : 1);  // lighter under contours
+  if (rob) {
+    const gl = { x: [], y: [] }, seg = (pts) => { pts.forEach(([a, b]) => { const [x, y] = pr.fwd(a, b); gl.x.push(x); gl.y.push(y); }); gl.x.push(null); gl.y.push(null); };
+    const lats = Array.from({ length: 73 }, (_, i) => -90 + i * 2.5), lons = Array.from({ length: 73 }, (_, i) => -180 + i * 5);
+    if (ms.grid) {
+      const sp = Math.max(box[1] - box[0], box[3] - box[2]), dg = sp > 200 ? 30 : sp > 60 ? 10 : 5;
+      for (let a = -180 + dg; a < 180; a += dg) seg(lats.map((b) => [a, b]));
+      for (let b = -90 + dg; b < 90; b += dg) seg(lons.map((a) => [a, b]));
+      traces.push({ type: "scatter", mode: "lines", x: gl.x.slice(), y: gl.y.slice(), hoverinfo: "skip", showlegend: false, line: { color: "rgba(20,33,61,.35)", width: 0.5, dash: "dot" } });
+      gl.x.length = 0; gl.y.length = 0;
+    }
   }
   const sel = P.sel, shapes = [];
-  if (sel?.kind === "point") traces.push({ type: "scatter", mode: "markers", x: [sel.lon], y: [sel.lat], hoverinfo: "skip", showlegend: false,
+  if (geo?.land) {  // land over sea, below the field
+    const key = `${ms.proj}|${geo.res}`;
+    LANDPATH[key] ??= geo.land.flatMap(unwrapRing).map((ring) => `M${ring.map(([a, b]) => { const [x, y] = pr.fwd(a, b); return `${x.toFixed(2)},${y.toFixed(2)}`; }).join("L")}Z`).join("");
+    shapes.push({ type: "path", xref: "x", yref: "y", layer: "below", path: LANDPATH[key], fillcolor: BASE.land, line: { width: 0 } });
+  }
+  if (rob) {  // everything outside the globe is covered in the card colour, and the globe gets a thin edge
+    const up = Array.from({ length: 73 }, (_, i) => -90 + i * 2.5);
+    const edge = [...up.map((b) => pr.fwd(-180, b)), ...up.map((b) => pr.fwd(180, -b))].map(([a, b]) => `${a.toFixed(3)},${b.toFixed(3)}`).join("L");
+    shapes.push({ type: "path", xref: "x", yref: "y", layer: "above", path: `M-999,-999L999,-999L999,999L-999,999ZM${edge}Z`, fillcolor: css("--surface-1"), line: { width: 0 } },
+      { type: "path", xref: "x", yref: "y", layer: "above", path: `M${edge}Z`, fillcolor: "rgba(0,0,0,0)", line: { color: css("--border-strong"), width: 1 } });
+  }
+  const selXY = sel?.kind === "point" ? pr.fwd(sel.lon, sel.lat) : null;
+  if (selXY) traces.push({ type: "scatter", mode: "markers", x: [selXY[0]], y: [selXY[1]], hoverinfo: "skip", showlegend: false,
     marker: { symbol: "circle", size: 13, color: "rgba(0,0,0,0)", line: { width: 3, color: "#ffffff" } } },
-    { type: "scatter", mode: "markers", x: [sel.lon], y: [sel.lat], hoverinfo: "skip", showlegend: false,
+    { type: "scatter", mode: "markers", x: [selXY[0]], y: [selXY[1]], hoverinfo: "skip", showlegend: false,
       marker: { symbol: "circle", size: 7, color: css("--st-failed") } });
   if (sel?.kind === "area") {
     const [a0, a1, b0, b1] = sel.box;
-    const rect = (x0r, x1r) => ({ type: "rect", xref: "x", yref: "y", x0: x0r, x1: x1r, y0: b0, y1: b1,
+    const rect = (x0r, x1r) => ({ xref: "x", yref: "y",
+      ...(rob ? { type: "path", path: (() => { const r = projRing(pr, [x0r, x1r, b0, b1]); return `M${r.x.map((q, i) => `${q.toFixed(3)},${r.y[i].toFixed(3)}`).join("L")}Z`; })() }
+        : { type: "rect", x0: x0r, x1: x1r, y0: b0, y1: b1 }),
       line: { color: "#ffffff", width: 2.5 }, fillcolor: "rgba(255,255,255,0.12)" });
     if (a0 <= a1) shapes.push(rect(a0, a1)); else shapes.push(rect(a0, 180), rect(-180, a1));  // across the dateline
-    shapes.slice().forEach((r) => shapes.push({ ...r, line: { color: "#111111", width: 1, dash: "dot" }, fillcolor: "rgba(0,0,0,0)" }));
+    shapes.filter((r) => r.fillcolor === "rgba(255,255,255,0.12)").forEach((r) => shapes.push({ ...r, line: { color: INK, width: 1, dash: "dot" }, fillcolor: "rgba(0,0,0,0)" }));
   }
 
-  const [x0, x1, y0, y1] = REGIONS[ms.region] || REGIONS.Global;
-  const m = { l: 46, r: 80, t: 10, b: 34 };
+  const [x0, x1, y0, y1] = rob ? projBox(pr, box) : box;
+  // no ticks or frame around the map (the card gives the thin border); degrees only with the grid
+  const m = labels ? { l: 44, r: 14, t: 10, b: 86 } : rob ? { l: 8, r: 8, t: 8, b: 66 } : { l: 0, r: 0, t: 0, b: 66 };
   const w = el.clientWidth || 900;
   const h = Math.round(Math.min(720, Math.max(260, (w - m.l - m.r) * ((y1 - y0) / (x1 - x0)) + m.t + m.b)));
+  // values on cities, highs and lows: text with a white halo (style.css), placed from the most important, without overlaps
+  const kx = (w - m.l - m.r) / (x1 - x0), taken = [];
+  const free = (x, y, dx, dy) => {
+    if (x < x0 + 22 / kx || x > x1 - 22 / kx || y < y0 + 16 / kx || y > y1 - 16 / kx) return false;
+    if (taken.some(([a, b, p, q]) => Math.abs(a - x) * kx < (p + dx) / 2 && Math.abs(b - y) * kx < (q + dy) / 2)) return false;
+    taken.push([x, y, dx, dy]); return true;
+  };
+  const text = (pts, font, pos, mode = "text", marker) => pts.length && traces.push({ type: "scatter", mode, x: pts.map((q) => q.x), y: pts.map((q) => q.y), text: pts.map((q) => q.t),
+    textposition: pos, textfont: { family: css("--display"), ...font }, ...(marker ? { marker } : {}), cliponaxis: true, hoverinfo: "skip", showlegend: false });
+  if (ms.centres) {
+    const isP = (v) => v === "msl" || v === "z";
+    const src = c && isP(c.var) ? [zc, c.lon, c.lat] : isP(d.var) && !scaleOnly() ? [zf, d.lon, d.lat] : null;
+    if (src) {
+      const wide = x1 - x0 > 200, pts = [];
+      for (const e of highsLows(...src, wide ? 12 : 7)) {
+        const [x, y] = pr.fwd(e.lon, e.lat);
+        if (pts.length < (wide ? 12 : 10) && free(x, y, 44, 44)) pts.push({ x, y, t: `<b>${e.kind}</b>`, k: e.kind, v: Math.round(e.v) });
+      }
+      for (const [k, col] of [["H", "#0d4aa8"], ["L", "#c23a28"]]) {
+        const q = pts.filter((e) => e.k === k);
+        text(q, { size: 22, color: col }, "middle center");
+        text(q.map((e) => ({ ...e, t: `<br><br>${e.v}` })), { size: 10.5, color: col }, "middle center");
+      }
+    }
+  }
+  if (ms.cities) {
+    const pick = gridPick(d.lon, d.lat), pts = [], cs_ = stepForCount(lo, hi, 20);
+    for (const [name, la, lo_] of CITIES) {
+      const g = pick(lo_, la), v = g && zf[g[0]][g[1]];
+      if (v == null) continue;
+      const [x, y] = pr.fwd(lo_, la);
+      if (free(x, y, 64, 42)) pts.push({ x, y, t: `<b>${fmtLevel(v, cs_).replace("-", "−")}</b>`, name });
+    }
+    text(pts, { size: 14, color: INK }, "middle center");
+    text(pts.map((q) => ({ ...q, t: `<br><br>${esc(q.name)}` })), { family: css("--sans"), size: 10, color: INK }, "middle center");
+  }
   const span = Math.max(x1 - x0, y1 - y0), dt = span > 200 ? 30 : span > 60 ? 10 : 5;
-  const axis = (range, suffix) => ({ range, showgrid: ms.grid, gridcolor: "rgba(127,127,127,.45)", griddash: "dot", dtick: dt,
-    layer: "above traces", ticksuffix: suffix, zeroline: false, showline: false, tickfont: { size: 11 } });
+  const axis = (range, suffix) => ({ range, showgrid: labels, gridcolor: "rgba(127,127,127,.45)", griddash: "dot", dtick: dt,
+    layer: "above traces", ticksuffix: suffix, zeroline: false, showline: false, showticklabels: labels, ticks: "", tickfont: { size: 11 } });
+  // while playing, the old picture fades into the new one
+  const old = P.playing && !matchMedia("(prefers-reduced-motion: reduce)").matches ? el.querySelector(".heatmaplayer image")?.cloneNode(true) : null;
   Plotly.react(el, traces, baseLayout({
-    height: h, showlegend: false, margin: m, uirevision: `${ms.region}|${P.viewRev}`, dragmode: "zoom", shapes,
-    paper_bgcolor: css("--surface-1"), plot_bgcolor: css("--map-ocean"),
+    height: h, showlegend: false, margin: m, uirevision: `${ms.region}|${ms.proj}|${P.viewRev}`, dragmode: "zoom", shapes,
+    paper_bgcolor: css("--surface-1"), plot_bgcolor: BASE.sea,
     xaxis: axis([x0, x1], "°"), yaxis: { ...axis([y0, y1], "°"), scaleanchor: "x" },
   }), { ...PCFG, displayModeBar: "hover", modeBarButtonsToRemove: [...PCFG.modeBarButtonsToRemove, "toImage"] });
   P.drawn = true;
+  const img = old && el.querySelector(".heatmaplayer image");
+  if (img && img.getAttribute("width") === old.getAttribute("width")) {
+    img.parentNode.appendChild(old);
+    old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "ease-in-out", fill: "forwards" }).onfinish = () => old.remove();
+  }
+  const when = $("#m-date");
+  if (when) when.innerHTML = (([a, b]) => `<b>${esc(a)}</b><span>${[b, day != null ? `day ${day}` : ""].filter(Boolean).map(esc).join(" · ")}</span>`)(fmtValid(t).split(", "));
   onClick(el, (ev) => {
     if (P.drawing) return;
-    const pt = ev.points.find((p) => p.data.type === "heatmap") || ev.points[0];
-    if (pt && isFinite(+pt.x) && isFinite(+pt.y)) setPoint(+pt.y, +pt.x, null);
+    const pt = ev.points.find((p) => p.data.meta === "fill") || ev.points[0];
+    if (!pt || !isFinite(+pt.x) || !isFinite(+pt.y) || !pr.inside(+pt.x, +pt.y)) return;
+    const [plon, plat] = pr.inv(+pt.x, +pt.y);
+    setPoint(Math.round(plat * 100) / 100, Math.round(plon * 100) / 100, null);
   });
   el.removeAllListeners?.("plotly_relayout");
   el.on("plotly_relayout", (ev) => {  // in "draw a box" mode the zoom rectangle becomes the averaging area
@@ -690,22 +991,40 @@ async function drawMap() {
     const xr = [ev["xaxis.range[0]"], ev["xaxis.range[1]"]], yr = [ev["yaxis.range[0]"], ev["yaxis.range[1]"]];
     if ([...xr, ...yr].some((q) => q == null)) return;
     P.drawing = false; P.viewRev++;
-    const cl = (q, lim) => Math.max(-lim, Math.min(lim, q));
-    setArea([cl(Math.min(...xr), 180), cl(Math.max(...xr), 180), cl(Math.min(...yr), 90), cl(Math.max(...yr), 90)].map((q) => Math.round(q * 10) / 10), "your box");
+    setArea(lonLatBox(pr, Math.min(...xr), Math.max(...xr), Math.min(...yr), Math.max(...yr)), "your box");
   });
   $("#m-hint").textContent = P.drawing ? "Drag a box over the area to average" : "Click anywhere for the time series";
   $("#m-frame").classList.toggle("drawing", P.drawing);
   drawSeries();
 }
 
-async function coastlines() {
-  if (S.coast !== null) return S.coast;
-  S.coast = false;
-  try {
-    let topo;
-    try { topo = await (await fetch("/static/vendor/land-110m.json")).json(); }
-    catch { topo = await (await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-110m.json")).json(); }
-    const mesh = topojson.mesh(topo, topo.objects.land);
+const LANDPATH = {}, GEO = {};
+// A ring that crosses the dateline becomes two rings, one per side of the map; one that goes round the pole is closed along it.
+function unwrapRing(ring) {
+  let off = 0, crossed = false;
+  const u = ring.map(([a, b], i) => {
+    const d = i ? a - ring[i - 1][0] : 0;
+    if (d > 180) { off -= 360; crossed = true; } else if (d < -180) { off += 360; crossed = true; }
+    return [a + off, b];
+  });
+  if (!crossed) return [ring];
+  if (off) {
+    const out = [], pole = ring[0][1] < 0 ? -90 : 90;
+    ring.forEach((q, i) => { const p0 = ring[i - 1]; if (p0 && Math.abs(q[0] - p0[0]) > 180) { const e = p0[0] > 0 ? 180 : -180; out.push([e, p0[1]], [e, pole], [-e, pole], [-e, q[1]]); } out.push(q); });
+    return [out];
+  }
+  const part = (sh) => u.map(([a, b]) => [Math.max(-180, Math.min(180, a + sh)), b]);
+  return [0, 360, -360].map(part).filter((r) => r.some(([a]) => Math.abs(a) < 180));
+}
+// Coastlines, land polygons and country borders at one resolution ("110m" for the globe, "50m" closer in).
+async function coastlines(res) {
+  if (GEO[res]) return GEO[res];
+  let topo = null;
+  for (const u of [`/static/vendor/countries-${res}.json`, `https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-${res}.json`, "/static/vendor/land-110m.json"]) {
+    try { const r = await fetch(u); if (r.ok) { topo = await r.json(); break; } } catch { /* next source */ }
+  }
+  if (!topo) return null;
+  const flat = (mesh) => {
     const x = [], y = [];
     for (const line of mesh.coordinates) {
       for (let i = 0; i < line.length; i++) {
@@ -714,9 +1033,15 @@ async function coastlines() {
       }
       x.push(null); y.push(null);
     }
-    S.coast = { x, y };
-  } catch { S.coast = false; }
-  return S.coast;
+    return { x, y };
+  };
+  const land = [];
+  const add = (g) => { if (!g) return; if (g.type === "Polygon") land.push(...g.coordinates); else if (g.type === "MultiPolygon") g.coordinates.forEach((q) => land.push(...q)); };
+  const ft = topojson.feature(topo, topo.objects.land);
+  (ft.features || [ft]).forEach((f) => add(f.geometry));
+  GEO[res] = { res, land, ...flat(topojson.mesh(topo, topo.objects.land)),
+    borders: topo.objects.countries ? flat(topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b)) : null };
+  return GEO[res];
 }
 
 function downloadMap() {
@@ -819,8 +1144,7 @@ function onSeriesClick(e) {
     const fl = $("#p-map")._fullLayout;
     if (!fl) return;
     const [x0, x1] = fl.xaxis.range, [y0, y1] = fl.yaxis.range;
-    const r = (q) => Math.round(q * 10) / 10;
-    setArea([r(Math.max(-180, x0)), r(Math.min(180, x1)), r(Math.max(-90, y0)), r(Math.min(90, y1))], "the visible map");
+    setArea(lonLatBox(projOf(), Math.min(x0, x1), Math.max(x0, x1), Math.min(y0, y1), Math.max(y0, y1)), "the visible map");
     return;
   }
   if (b.id === "s-close") { P.sel = null; P.lastSel[P.seriesKind] = null; P.series = null; drawMap(); }

@@ -3,11 +3,11 @@
 "use strict";
 
 const CAT = {
-  light: ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"],
-  dark: ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#0ca30c", "#9085e9", "#e66767"],
+  light: ["#1e9bff", "#ff6b57", "#22b07d", "#e0a11a", "#7c5cf0", "#1a46a0", "#12a5b8", "#e56aa8", "#8793a8", "#b0603a"],
+  dark: ["#4fb2ff", "#ff8674", "#3fd69a", "#ffc233", "#a78bfa", "#7f9be8", "#4cc9d8", "#f08cc0", "#9fb0cc", "#d98a5f"],
 };
 const isDark = () => getComputedStyle(document.documentElement).colorScheme === "dark";
-const catColor = (i) => (isDark() ? CAT.dark : CAT.light)[i % 8];
+const catColor = (i) => (isDark() ? CAT.dark : CAT.light)[i % CAT.light.length];
 const median = (xs) => { if (!xs?.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const pctl = (xs, q) => { if (!xs?.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(q * (s.length - 1)))]; };
 const hours = (sec) => (sec == null ? "—" : sec >= 36000 ? `${Math.round(sec / 3600)} h` : sec >= 3600 ? `${(sec / 3600).toFixed(1)} h` : fmtDur(sec));
