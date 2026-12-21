@@ -129,12 +129,39 @@ an account. It is a climate-model state, not an analysis.
   are interpolated to the 37 standard levels in log-pressure. Surface geopotential and
   land-sea mask come from the constant fields of the EERIE IFS AMIP Tco1279 simulation,
   ``slt``/``sdor``/``slor`` from the static file and ``u100``/``v100``/``clwc``/``ciwc``
-  from the ERA5 climatology. No ocean-wave fields (AIFS ENS v2 is not supported).
+  from the ERA5 climatology. The ocean-wave fields come from the ERA5 wave climatology
+  (see below).
 * **SST and sea ice.** NeuralGCM takes them from the same simulation, held at their
   start-date values over the hindcast. AMIP runs are refused with these ICs, since
   they would force the simulated state with observed SST and sea ice.
 * **Licence.** CC BY 4.0 in the dataset metadata (AWI); CC BY-NC-SA 4.0 in the WDCC
   archive entry. Check the terms before redistributing outputs.
+
+Ocean waves for EERIE
+---------------------
+
+AIFS ENS 2.0 needs eleven ocean-wave inputs (``swh mwd mwp cdww wmb h1012 … h2530``),
+which neither EERIE source (``eerie``, ``eerie-fesom``) publishes. ``PREPARE_ICS`` fills
+them from an ERA5 climatology of the calendar day and UTC hour (1991–2020), precomputed
+once in ``WAVE_CLIMATOLOGY_DATA`` (``<SUPPORT_FOLDER>/climatology/AIUQ-wave-climatology.zarr``,
+built by ``runscripts/build_wave_climatology.sh``, ~4 GB).
+
+* **Fields.** ``swh``, ``mwp``, ``cdww``: means over the years; ``mwd``: circular mean;
+  ``h1012`` … ``h2530``: square root of the mean band energy, the bands of each year
+  derived from the ERA5 wind-sea and swell partitions as for ``era5``; ``wmb``: the
+  ERA5 model bathymetry. 29 February averages the leap years only.
+* **Masks.** The fields follow EERIE's own surface: NaN over land (where its SST is
+  undefined) and, except ``cdww`` and ``wmb``, over sea ice above 30 %, as the ERA5 wave
+  fields are. Open-water points of EERIE where the ERA5 climatology is undefined (a
+  different coastline or ice edge, within 1°) take the nearest climatological value,
+  and 0 for the period bands; farther points stay NaN.
+* **Provenance.** Each wave variable carries ``source`` and ``fallback_reason``
+  attributes, and the initial conditions a ``wave_fields`` attribute.
+* **Effect.** On ERA5 start dates, AIFS ENS 2.0 with climatological waves was not worse
+  than with the true ERA5 waves (better in days 1–10, equal in days 11–20, 0.4–2 %
+  worse in days 21–30).
+* Without the store, the wave fields are left out of EERIE ICs with a warning; only
+  AIFS ENS 2.0 needs them.
 
 Experiment controls
 -------------------
