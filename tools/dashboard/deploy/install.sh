@@ -32,6 +32,8 @@ fetch() { [ -s "$VENDOR/$2" ] || curl -fsSL --retry 2 -o "$VENDOR/$2" "$1"; }
 fetch "https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js" plotly.min.js
 fetch "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" topojson-client.min.js
 fetch "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-110m.json" land-110m.json
+fetch "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json" countries-110m.json
+fetch "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json" countries-50m.json
 mkdir -p "$VENDOR/fonts"
 FS="https://cdn.jsdelivr.net/fontsource/fonts"
 fetch "$FS/outfit:vf@5.2.6/latin-wght-normal.woff2" fonts/outfit-latin-wght.woff2

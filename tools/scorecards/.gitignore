@@ -1,5 +1,7 @@
-scorecard_*.html
 *.pdf
-pv_*.png
-sheet_*.png
 __pycache__/
+extracts/
+pdf/
+pv_*.png
+scorecard_*.html
+sheet_*.png

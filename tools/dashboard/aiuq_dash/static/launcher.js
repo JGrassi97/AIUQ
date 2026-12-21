@@ -2,6 +2,9 @@
    Every write goes through POST /api/launcher/* with the X-AIUQ-Launcher header and an explicit confirmation. */
 "use strict";
 
+// command output may carry terminal colour codes (ESC[33m, or just "[33;20m" once the ESC byte was dropped)
+const noAnsi = (x) => String(x).replace(/\x1b?\[[0-9;]+m/g, "");
+
 function launcherViewFromUrl() {
   const v = new URLSearchParams(location.search).get("view");
   return ["new", "runs", "delete", "activity"].includes(v) ? v : "new";
@@ -907,7 +910,7 @@ function showTask() {
   d.innerHTML = `<div class="task"><div class="dlg-head"><span class="dlg-ico ${failed ? "bad" : done ? "ok" : "run"}">${running ? '<span class="spinner"></span>' : failed ? LI.cross : LI.check}</span>
       <div><h3>${esc(done ? taskDone(t) : taskTitle(t))}</h3><div class="note">${failed ? "Failed" : done ? "Done" : "Running"} · started at ${fmtTime(t.started, false)} · ${fmtDur((t.finished || Date.now() / 1000) - t.started)}</div></div></div>
     <ol class="steps">${t.steps.map((s) => `<li class="${s.state}"><span>${mark(s.state)}</span>${esc(s.name)}</li>`).join("")}</ol>
-    <pre class="log" id="task-log" tabindex="0" aria-label="Output of the commands">${esc(t.lines.join("\n"))}</pre>
+    <pre class="log" id="task-log" tabindex="0" aria-label="Output of the commands">${esc(noAnsi(t.lines.join("\n")))}</pre>
     ${failed ? `<div class="dlg-err">${esc(t.error)}</div>` : ""}
     <div class="dlg-actions">
       ${done && t.kind === "create" ? `<button type="button" id="t-open">Open in the Monitor</button><button type="button" class="primary btn-ico" id="t-launch">${LI.play}Launch ${esc(t.expid)} now</button>` : ""}
@@ -940,7 +943,7 @@ async function renderTasks() {
   if (!$("#ln-task-list")) return;
   let ts = L.tasks || [];
   try { ts = L.tasks = (await api("/api/launcher/tasks")).tasks; } catch { /* keep what was shown */ }
-  setHTML($("#ln-task-list"), ts.length ? `<ul class="act-list">${ts.map((t) => { const last = t.error || t.lines[t.lines.length - 1] || "";
+  setHTML($("#ln-task-list"), ts.length ? `<ul class="act-list">${ts.map((t) => { const last = noAnsi(t.error || t.lines[t.lines.length - 1] || "");
     return `<li><button type="button" class="act-row" data-task="${esc(t.id)}" title="Show the steps and the output of this action">
       <span class="act-ico ${esc(t.status)}">${t.status === "done" ? LI.check : t.status === "failed" ? LI.cross : '<span class="spinner"></span>'}</span>
       <span class="act-main"><span class="act-t"><b>${TASK_VERB[t.kind] || esc(t.kind)}</b> ${esc(t.expid || "a new experiment")}<span class="badge ${t.status === "done" ? "done" : t.status === "failed" ? "bad" : "active"}">${t.status === "done" ? "done" : t.status === "failed" ? "failed" : "running"}</span></span>

@@ -54,7 +54,7 @@ does not depend on an installed font), and PNG exports.
 | Sunflower | `#ffc233` | logo disc; a fill only, never text on white |
 | Action blue | `#1668e3` | buttons, links, focus ring (white text on it) |
 | White | `#ffffff` | page background |
-| Mist | `#f5f8fc` | cards and panels |
+| Mist | `#f5f8fc` | page behind white cards in apps; panels inside a card |
 | Line | `#e3e8f0` | borders, grid lines |
 | Muted text | `#55627a` | captions, axis labels |
 
@@ -142,6 +142,9 @@ Sentence case for titles. Numbers in tables and axes use tabular figures.
 - Coastlines in ink, 0.4 px. No ticks or frame; a thin Line-coloured border.
 - One horizontal colour bar per figure, with the quantity and the unit in the label.
 - Panel titles name the model in ink, with a small disc of the model colour before the name.
+- Interactive maps (Monitor) may use the weather-bulletin look: a smooth field at 80 % opacity over a light land and
+  sea base map, country borders, values on the main cities, H and L centres. Same two scales; bands and plain grid
+  cells stay available as options.
 
 ### Matplotlib starting point
 
