@@ -4,15 +4,19 @@ The store (zarr v2, ``WAVE_CLIMATOLOGY_DATA`` in templates/config.yml, by defaul
 ``<SUPPORT_FOLDER>/climatology/AIUQ-wave-climatology.zarr``) holds, for each day of the leap-year calendar
 (``dayofyear`` 1..366) and UTC hour of the IC states (``hour``, 0 and 6 by default), on the ARCO ERA5 0.25 deg
 grid, the 1991-2020 climatology of swh, mwp, cdww (means), mwd (circular mean) and the period bands
-h1012 ... h2530 (sqrt of the mean band energy, bands of each year from the wind-sea + 3 swell partitions), plus
-the constant model bathymetry wmb. See AIUQst_lib/wave_climatology.py for the definitions and how the ICs use it.
+h1012 ... h2530 (sqrt of the mean band energy), plus the constant model bathymetry wmb. The bands are built as
+those of the ERA5 ICs: integrated from the ERA5 2D wave spectrum (param 140251, CDS ``reanalysis-era5-complete``,
+AIUQst_lib.era5_spectra), on every ``band_day_step``-th calendar day (default 8) of each year; ``finalize``
+interpolates the band energy in between (the band climatology is smooth in the season). A store built with
+``--band-step 0`` takes the bands from the ARCO wave partitions instead (the old method, not recommended). See AIUQst_lib/wave_climatology.py for the definitions and how the ICs use it.
 
-The data are read anonymously from ARCO ERA5 on Google Cloud: 12 fields per (year, day, hour), about 264,000
-chunks for 30 years x 366 days x 2 hours. The work is split in day ranges that can run in parallel (Slurm
+The bulk fields are read anonymously from ARCO ERA5 on Google Cloud: 4 fields per (year, day, hour), 30 years x
+366 days x 2 hours; the spectra (about 125 MB, 30 s each) come from the CDS: 30 x 92 x 2 = 1,380 (one per year and sampled day, at 00 UTC, for every hour) with the default step 8. The work is split in day ranges that can run in parallel (Slurm
 array, runscripts/build_wave_climatology.sh) and resumes: finished days are recorded next to the store.
 
     python build_wave_climatology.py init     --output STORE [--hours 0 6] [--first-year 1991] [--last-year 2020]
-    python build_wave_climatology.py days     --output STORE --days 1-31 [--workers 32]
+                                              [--band-step 8]
+    python build_wave_climatology.py days     --output STORE --days 1-31 [--workers 32] [--spectrum-workers 3]
     python build_wave_climatology.py finalize --output STORE
 """
 
@@ -32,9 +36,13 @@ import numpy as np
 import xarray as xr
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from AIUQst_lib.era5_spectra import read_spectrum, retrieve_spectrum, spectrum_bands_on_grid  # noqa: E402,F401
 from AIUQst_lib.wave_climatology import (  # noqa: E402
     BANDS, CLIMATOLOGY_VARIABLES, WaveAccumulator, dates_of_calendar_day,
 )
+from AIUQst_lib.waves import ERA5_SPECTRUM_FREQUENCIES, WAVE_PERIOD_BANDS, bands_from_spectrum  # noqa: E402
+
+BAND_DAY_STEP = 8               # default: spectra on days 1, 9, 17 ... of the leap-year calendar
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
@@ -88,7 +96,8 @@ def parse_days(text: str) -> list:
 
 # ------------------------------------------------------------------------------- init
 
-def init(output: str, hours, first_year: int, last_year: int, store: str = ARCO_ERA5) -> None:
+def init(output: str, hours, first_year: int, last_year: int, store: str = ARCO_ERA5,
+         band_step: int = BAND_DAY_STEP) -> None:
     """Create the empty store (metadata, coordinates, the constant wmb)."""
     import dask.array as dsa
     from numcodecs import Blosc
@@ -127,9 +136,13 @@ def init(output: str, hours, first_year: int, last_year: int, store: str = ARCO_
         years=f"{first_year}-{last_year}",
         first_year=first_year, last_year=last_year,
         hours=[int(h) for h in hours],
+        band_day_step=int(band_step),
         method=("swh, mwp, cdww: mean over the years where defined; mwd: circular mean (cos/sin); h1012 ... h2530: "
-                "sqrt of the mean band energy, bands of each year from the wind-sea and three swell partitions "
-                "(AIUQst_lib.waves.wave_period_bands); wmb: ERA5 model bathymetry at the given valid_time"),
+                + ("sqrt of the mean band energy of each year's bands integrated from the ERA5 2D wave spectrum "
+                   f"(AIUQst_lib.waves.bands_from_spectrum) on every {band_step}-th calendar day, interpolated in "
+                   "between" if band_step else "sqrt of the mean band energy, bands of each year from the wind-sea "
+                   "and three swell partitions (AIUQst_lib.waves.wave_period_bands)")
+                + "; wmb: ERA5 model bathymetry at the given valid_time"),
         complete="false",
         history=f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%MZ} created by runscripts/build_wave_climatology.py",
     )
@@ -141,8 +154,8 @@ def init(output: str, hours, first_year: int, last_year: int, store: str = ARCO_
 
 # ------------------------------------------------------------------------------- days
 
-def read_sample(arco: xr.Dataset, when: np.datetime64, inner: ThreadPoolExecutor) -> dict:
-    names = list(BULK_NAMES.values()) + [name for pair in PARTITIONS for name in pair]
+def read_sample(arco: xr.Dataset, when: np.datetime64, inner: ThreadPoolExecutor, partitions: bool = True) -> dict:
+    names = list(BULK_NAMES.values()) + ([name for pair in PARTITIONS for name in pair] if partitions else [])
 
     def get(name):
         for attempt in range(6):
@@ -157,20 +170,61 @@ def read_sample(arco: xr.Dataset, when: np.datetime64, inner: ThreadPoolExecutor
     return dict(inner.map(get, names))
 
 
-def build_day(arco, dayofyear: int, hours, years, workers: int) -> tuple:
-    """{name: (hour, lat, lon) float32} and the number of years of each hour for one calendar day."""
+def spectrum_bands(when: np.datetime64, latitude, longitude, tmpdir: str) -> dict:
+    """{band: height[latitude, longitude]} integrated from the ERA5 2D spectrum at ``when`` (as the ERA5 ICs)."""
+    target = os.path.join(tmpdir, f"spectrum_{np.datetime_as_string(when, unit='h')}.grib")
+    try:
+        for attempt in range(5):
+            try:
+                retrieve_spectrum(when, target)
+                break
+            except Exception as err:                # queue or network problems: retry with back-off
+                if attempt == 4:
+                    raise
+                logging.warning(f"spectrum {when}: {err}; retrying")
+                time.sleep(30 * (attempt + 1))
+        return spectrum_bands_on_grid(target, latitude, longitude)
+    finally:
+        for path in (target, target + ".part"):
+            if os.path.exists(path):
+                os.remove(path)
+
+
+def build_day(arco, dayofyear: int, hours, years, workers: int, band_step: int = 0, spectrum_workers: int = 3,
+              tmpdir: str = ".") -> tuple:
+    """{name: (hour, lat, lon) float32} and the number of years of each hour for one calendar day.
+
+    With ``band_step`` > 0 the bands come from the 2D spectrum on the days 1, 1 + step, ... (and are left out of
+    the other days: ``interpolate_band_days`` fills them); with 0, from the ARCO wave partitions."""
+    spectrum_day = band_step > 0 and (dayofyear - 1) % band_step == 0
     jobs = [(h, t) for h in hours for t in dates_of_calendar_day(dayofyear, h, years)]
     accumulators = {h: WaveAccumulator() for h in hours}
     outer = max(1, workers // 4)
-    with ThreadPoolExecutor(4 * outer) as inner, ThreadPoolExecutor(outer) as pool:
-        futures = [(h, pool.submit(read_sample, arco, t, inner)) for h, t in jobs]
-        for h, future in futures:
+    with ThreadPoolExecutor(4 * outer) as inner, ThreadPoolExecutor(outer) as pool, \
+            ThreadPoolExecutor(spectrum_workers) as spectra:
+        # One spectrum per (year, day), at the first hour: the band climatology hardly changes in 6 h, so every
+        # hour of the day takes the same bands (the CDS spectra are the slow part: ~0.3 per minute per job).
+        requests = {}
+        for h, t in jobs:
+            day = t.astype("datetime64[D]").astype("datetime64[ns]") + np.timedelta64(int(hours[0]), "h")
+            if spectrum_day and day not in requests:
+                requests[day] = spectra.submit(spectrum_bands, day, arco["latitude"].values,
+                                               arco["longitude"].values, tmpdir)
+        futures = [(h, t, pool.submit(read_sample, arco, t, inner, band_step == 0),
+                    requests.get(t.astype("datetime64[D]").astype("datetime64[ns]") + np.timedelta64(int(hours[0]), "h"))
+                    if spectrum_day else None) for h, t in jobs]
+        for h, t, future, spectrum in futures:
             sample = future.result()
+            kwargs = {}
+            if spectrum is not None:                # waves exist only where the sample's own swh is defined
+                sea = np.isfinite(sample[BULK_NAMES["swh"]])
+                kwargs["bands"] = {name: np.where(sea, values, np.nan) for name, values in spectrum.result().items()}
+            elif band_step == 0:
+                kwargs["partitions"] = [(sample[hn], sample[pn]) for hn, pn in PARTITIONS]
             accumulators[h].add(swh=sample[BULK_NAMES["swh"]], mwp=sample[BULK_NAMES["mwp"]],
-                                mwd=sample[BULK_NAMES["mwd"]], cdww=sample[BULK_NAMES["cdww"]],
-                                partitions=[(sample[hn], sample[pn]) for hn, pn in PARTITIONS])
+                                mwd=sample[BULK_NAMES["mwd"]], cdww=sample[BULK_NAMES["cdww"]], **kwargs)
     results = {h: accumulators[h].result() for h in hours}
-    fields = {name: np.stack([results[h][name] for h in hours]) for name in CLIMATOLOGY_VARIABLES}
+    fields = {name: np.stack([results[h][name] for h in hours]) for name in results[hours[0]]}
     return fields, [accumulators[h].samples for h in hours]
 
 
@@ -187,10 +241,13 @@ def write_day(output: str, dayofyear: int, fields: dict, years: list) -> None:
     xr.Dataset(data).to_zarr(output, region=region, mode="r+", zarr_format=2)
 
 
-def days(output: str, wanted, workers: int, store: str = ARCO_ERA5) -> None:
+def days(output: str, wanted, workers: int, store: str = ARCO_ERA5, spectrum_workers: int = 3) -> None:
     with xr.open_zarr(output, chunks=None) as existing:
         hours = [int(h) for h in existing["hour"].values]
         first, last = int(existing.attrs["first_year"]), int(existing.attrs["last_year"])
+        band_step = int(existing.attrs.get("band_day_step", 0))
+    tmpdir = os.path.normpath(output) + ".spectra"
+    os.makedirs(tmpdir, exist_ok=True)
     years = list(range(first, last + 1))
     arco = open_arco(store)
     marker = done_dir(output)
@@ -198,7 +255,7 @@ def days(output: str, wanted, workers: int, store: str = ARCO_ERA5) -> None:
         if os.path.exists(os.path.join(marker, str(day))):
             continue
         started = time.time()
-        fields, counts = build_day(arco, day, hours, years, workers)
+        fields, counts = build_day(arco, day, hours, years, workers, band_step, spectrum_workers, tmpdir)
         write_day(output, day, fields, counts)
         with open(os.path.join(marker, str(day)), "w") as f:
             json.dump({"years": counts, "seconds": round(time.time() - started)}, f)
@@ -206,6 +263,31 @@ def days(output: str, wanted, workers: int, store: str = ARCO_ERA5) -> None:
 
 
 # ------------------------------------------------------------------------------- finalize
+
+def interpolate_band_days(output: str, step: int) -> None:
+    """Fill the band climatology of the days without spectra: linear in the calendar day (period 366) between
+    the neighbouring sample days, on the band energy H**2."""
+    samples = np.arange(1, 367, step)
+    with xr.open_zarr(output, chunks=None) as ds:
+        energy = {name: ds[name].isel(dayofyear=samples - 1).values.astype("float64") ** 2 for name in BANDS}
+    for day in range(1, 367):
+        if (day - 1) % step == 0:
+            continue
+        i = int(np.searchsorted(samples, day)) - 1
+        lo, hi = int(samples[i]), int(samples[i + 1]) if i + 1 < samples.size else int(samples[0]) + 366
+        weight = (day - lo) / (hi - lo)
+        data = {}
+        for name in BANDS:
+            e_lo, e_hi = energy[name][i], energy[name][(i + 1) % samples.size]
+            both = np.isfinite(e_lo) & np.isfinite(e_hi)
+            mixed = np.where(both, (1 - weight) * e_lo + weight * e_hi, np.where(np.isfinite(e_lo), e_lo, e_hi))
+            values = np.sqrt(mixed)
+            top = PACKING[name] * 65534
+            values = np.where(np.isfinite(values), np.minimum(values, top - PACKING[name]), np.nan)
+            data[name] = (("dayofyear", "hour", "latitude", "longitude"), values[None].astype("float32"))
+        xr.Dataset(data).to_zarr(output, region={"dayofyear": slice(day - 1, day)}, mode="r+", zarr_format=2)
+    logging.info(f"band energy interpolated between the sample days (step {step})")
+
 
 def finalize(output: str) -> None:
     import zarr
@@ -219,12 +301,16 @@ def finalize(output: str) -> None:
         expected = int(ds.attrs["last_year"]) - int(ds.attrs["first_year"]) + 1
     if (years[np.arange(366) != 59] != expected).any():
         raise SystemExit(f"Unexpected numbers of years: {np.unique(years)}")
+    step = int(zarr.open_group(output, mode="r").attrs.get("band_day_step", 0))
+    if step > 0:
+        interpolate_band_days(output, step)
     group = zarr.open_group(output, mode="r+")
     group.attrs["complete"] = "true"
     group.attrs["history"] = (group.attrs.get("history", "") +
                               f"; {datetime.now(timezone.utc):%Y-%m-%dT%H:%MZ} finalized")
     zarr.consolidate_metadata(output)
     shutil.rmtree(marker)
+    shutil.rmtree(os.path.normpath(output) + ".spectra", ignore_errors=True)
     logging.info(f"{output} complete")
 
 
@@ -237,12 +323,15 @@ def main(argv=None) -> None:
     parser.add_argument("--last-year", type=int, default=2020)
     parser.add_argument("--days", default="1-366")
     parser.add_argument("--workers", type=int, default=32)
+    parser.add_argument("--band-step", type=int, default=BAND_DAY_STEP,
+                        help="init: spectra every N-th calendar day (0: bands from the ARCO partitions)")
+    parser.add_argument("--spectrum-workers", type=int, default=3, help="days: parallel CDS spectrum requests")
     parser.add_argument("--store", default=ARCO_ERA5)
     args = parser.parse_args(argv)
     if args.step == "init":
-        init(args.output, args.hours, args.first_year, args.last_year, args.store)
+        init(args.output, args.hours, args.first_year, args.last_year, args.store, args.band_step)
     elif args.step == "days":
-        days(args.output, parse_days(args.days), args.workers, args.store)
+        days(args.output, parse_days(args.days), args.workers, args.store, args.spectrum_workers)
     else:
         finalize(args.output)
 

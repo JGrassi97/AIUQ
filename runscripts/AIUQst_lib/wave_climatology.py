@@ -11,8 +11,9 @@ The climatology is precomputed by ``runscripts/build_wave_climatology.py`` (zarr
 
     swh, mwp, cdww       arithmetic mean over the years where the field is defined
     mwd                  circular mean (mean of cos and sin, then the angle)
-    h1012 ... h2530      sqrt of the mean band energy H**2; each year's bands come from
-                         AIUQst_lib.waves.wave_period_bands applied to the ERA5 wind-sea + 3 swell partitions
+    h1012 ... h2530      sqrt of the mean band energy H**2; each year's bands are integrated from the ERA5 2D
+                         wave spectrum, exactly as the bands of ERA5 ICs (AIUQst_lib.era5_spectra), on every
+                         ``band_day_step``-th calendar day; the days in between interpolate the band energy
     wmb                  the ERA5 model bathymetry (constant)
 
 indexed by ``dayofyear`` (day of a leap year: 1 March is always 61; 29 February averages the leap years
@@ -88,17 +89,20 @@ class WaveAccumulator:
         self.sums[key] = self.sums.get(key, 0.0) + np.where(ok, values, 0.0)
         self.counts[key] = self.counts.get(key, 0) + ok.astype("int32")
 
-    def add(self, swh, mwp, mwd, cdww, partitions):
-        """One year's state: bulk fields and the wave partitions [(height, period), ...] (numpy arrays)."""
+    def add(self, swh, mwp, mwd, cdww, partitions=None, bands=None):
+        """One year's state: bulk fields and the period bands, either given as ``bands`` {name: height} (from the
+        2D spectrum, the method of the ERA5 ICs) or derived from the wave partitions [(height, period), ...]
+        (numpy arrays); with neither, the band climatology is left out of the result."""
         self._add("swh", swh)
         self._add("mwp", mwp)
         self._add("cdww", cdww)
         cos_mwd, sin_mwd = direction_to_cos_sin(np.asarray(mwd, dtype="float64"))
         self._add("mwd_cos", cos_mwd)
         self._add("mwd_sin", sin_mwd)
-        for name, height in wave_period_bands([(np.asarray(h, "float64"), np.asarray(p, "float64"))
-                                               for h, p in partitions]).items():
-            self._add("energy_" + name, height ** 2)
+        if bands is None and partitions is not None:
+            bands = wave_period_bands([(np.asarray(h, "float64"), np.asarray(p, "float64")) for h, p in partitions])
+        for name, height in (bands or {}).items():
+            self._add("energy_" + name, np.asarray(height, "float64") ** 2)
         self.samples += 1
 
     def mean(self, key):
@@ -112,7 +116,8 @@ class WaveAccumulator:
         out = {name: self.mean(name) for name in ("swh", "mwp", "cdww")}
         out["mwd"] = cos_sin_to_direction(self.mean("mwd_cos"), self.mean("mwd_sin"))
         for name in BANDS:
-            out[name] = np.sqrt(self.mean("energy_" + name))
+            if "energy_" + name in self.sums:
+                out[name] = np.sqrt(self.mean("energy_" + name))
         return {name: values.astype("float32") for name, values in out.items()}
 
 

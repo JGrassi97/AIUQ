@@ -189,3 +189,39 @@ def test_config_and_build_script_agree():
     import build_wave_climatology as bwc
     assert bwc.parse_days("1-3,60") == [1, 2, 3, 60]
     assert set(bwc.PACKING) == set(wc.CLIMATOLOGY_VARIABLES)
+
+
+# ---------------------------------------------------------------- bands from the 2D spectrum
+
+def test_accumulator_takes_bands_from_the_spectrum_and_leaves_them_out_without_any():
+    acc = wc.WaveAccumulator()
+    bands = {name: np.array([2.0, np.nan]) for name in BANDS}
+    acc.add(swh=np.array([3.0, 1.0]), mwp=np.array([8.0, 6.0]), mwd=np.array([0.0, 0.0]), cdww=np.array([1e-3, 1e-3]),
+            bands=bands)
+    acc.add(swh=np.array([3.0, 1.0]), mwp=np.array([8.0, 6.0]), mwd=np.array([0.0, 0.0]), cdww=np.array([1e-3, 1e-3]),
+            bands={name: np.array([4.0, 1.0]) for name in BANDS})
+    out = acc.result()
+    assert out["h1012"][0] == pytest.approx(np.sqrt((4.0 + 16.0) / 2))
+    assert out["h1012"][1] == pytest.approx(1.0)                          # one year only
+    bare = wc.WaveAccumulator()
+    bare.add(swh=np.array([3.0]), mwp=np.array([8.0]), mwd=np.array([0.0]), cdww=np.array([1e-3]))
+    assert not set(BANDS) & set(bare.result())
+
+
+def test_band_days_between_the_spectrum_days_are_interpolated(tmp_path):
+    sys.path.insert(0, str(ROOT / "runscripts"))
+    import build_wave_climatology as bwc
+    path = str(write_climatology(tmp_path / "c.zarr"))
+    ds = xr.open_zarr(path, chunks=None).load()
+    for name in BANDS:                                      # H = day/1000 on the sample days, junk elsewhere
+        values = np.where(((ds["dayofyear"].values - 1) % 4 == 0)[:, None, None, None],
+                          ds["dayofyear"].values[:, None, None, None].astype("float32") * 0.001, 99.0)
+        ds[name] = ds[name].copy(data=values * np.ones_like(ds[name].values))
+    ds.to_zarr(path, mode="w", zarr_format=2)
+    bwc.interpolate_band_days(path, 4)
+    out = xr.open_zarr(path, chunks=None)["h1012"].isel(hour=0, latitude=2, longitude=6).values
+    assert out[2 - 1] == pytest.approx(np.sqrt(0.75 * 0.001 ** 2 + 0.25 * 0.005 ** 2), abs=1e-6)   # H**2 is linear in the day
+    assert out[5 - 1] == pytest.approx(0.005, abs=1e-6)                                            # sample days are kept
+    w = 0.5   # day 366: halfway from 365 to day 1 (wraps)
+    assert out[366 - 1] == pytest.approx(np.sqrt((1 - w) * 0.365 ** 2 + w * 0.001 ** 2), abs=1e-5)
+    assert out[60 - 1] < 1.0                                                                        # no junk survives
