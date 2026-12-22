@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-# AIUQ scorecards: experiment in the output store -> PDF.  Usage: scorecard <run> [<run> ...] [--host H] [--out DIR]
-# Needs uv and Google Chrome on this machine; the host that reads the store needs uv (~/.local/bin/uv) or
-# AIUQ_SCORECARD_PYTHON set to a Python with numpy, xarray and netCDF4.
-exec uv run -q --no-project --with numpy --with matplotlib --with cartopy --with scipy --with shapely --with pyproj --with pyyaml --with contourpy \
-  python "$(cd "$(dirname "$0")" && pwd)/scorecard.py" "$@"
