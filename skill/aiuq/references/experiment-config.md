@@ -33,7 +33,7 @@ followed by `autosubmit create <expid> -np`. Always run `aiuq preview` first; fi
 |---|---|
 | `branch` | A branch that exists on GitHub (`git ls-remote`); the experiment clones it. Default `main`. |
 | `description` | Required, one line, < 200 chars. Shows up in `aiuq list`. |
-| `model` | `neuralgcm`, `aifs`, `ms-aurora`, `weathernext` (ACE is not implemented). |
+| `model` | `neuralgcm`, `aifs`, `ms-aurora`, `weathernext`. |
 | `checkpoint` | Must exist in `<support>/models/<model>/` on the HPC (`aiuq options` shows ON HPC / MISSING). |
 | `ics` | `era5`, `eerie`, `ecmwf-an`, `ec-earth3`, `eerie-fesom` (see below). |
 | `run_type` | `hindcast` (all models) or `amip` (NeuralGCM only; not with `eerie-fesom`). |

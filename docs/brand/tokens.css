@@ -22,7 +22,6 @@
   --aiuq-model-aurora: #d5523d;
   --aiuq-model-neuralgcm: #2e9e84;
   --aiuq-model-weathernext: #fc45c7;
-  --aiuq-model-ace: #c7840d;
 
   /* job states (text / background) */
   --aiuq-ok: #0f5a3c;        --aiuq-ok-bg: #d8f5e8;
@@ -54,7 +53,6 @@
     --aiuq-model-aurora: #ff8674;
     --aiuq-model-neuralgcm: #4fd6a8;
     --aiuq-model-weathernext: #ff7fd8;
-    --aiuq-model-ace: #ffc233;
   }
 }
 :root[data-theme="dark"] {
@@ -69,5 +67,4 @@
   --aiuq-model-aurora: #ff8674;
   --aiuq-model-neuralgcm: #4fd6a8;
   --aiuq-model-weathernext: #ff7fd8;
-  --aiuq-model-ace: #ffc233;
 }
