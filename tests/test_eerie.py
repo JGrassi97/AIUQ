@@ -12,7 +12,8 @@ pytest.importorskip("cfgrib")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "runscripts"))
 from download_eerie import (
-    add_fallback, build_base_request, build_request, mars_variables, normalize_soil,
+    add_fallback, build_base_request, build_request, ic_source, mars_variables, normalize_soil,
+    source_attributes,
 )
 
 
@@ -24,14 +25,43 @@ def test_requests_match_historical_archive():
     eerie = card("eerie")
     standard = yaml.safe_load((ROOT / "conf/AIUQ-st/v100/variables.yml").read_text())["data"]
     params = mars_variables(eerie, standard)
-    base = build_base_request("1980-01-01", ".25/.25", eerie["expver"])
-    assert base["expver"] == "0001"
+    source = ic_source(eerie)
+    base = build_base_request("1980-01-01", ".25/.25", source["expver"], source["realization"])
+    # The 10-member Tco399 ensemble, member 1: the simulation of the verification store.
+    assert (base["class"], base["expver"], base["realization"]) == ("ed", "0002", "1")
     assert base["time"] == "00:00:00/06:00:00"
     assert params["sol"] == [260199, 260360]
     assert not {228246, 228247}.intersection(params["sfc"])
     assert not any(140000 <= p < 141000 for p in params["sfc"])   # no wave fields from EERIE
     assert build_request(base, "sol", params["sol"])["levelist"] == "1/2"
     assert "levelist" not in build_request(base, "sfc", params["sfc"])
+
+
+def test_source_is_an_explicit_experiment_setting():
+    eerie = card("eerie")
+    assert ic_source(eerie, {"IC_EXPERIMENT": "%MODEL.ICS_EXPERIMENT%", "IC_MEMBER": ""}) == ic_source(eerie)
+    # Autosubmit hands an unquoted 0001 over as 1; members may be written r03.
+    single = ic_source(eerie, {"IC_EXPERIMENT": "1", "IC_MEMBER": "1"})
+    assert (single["expver"], single["realization"]) == ("0001", 1) and "Tco1279" in single["description"]
+    member = ic_source(eerie, {"IC_MEMBER": "r03"})
+    assert (member["expver"], member["realization"]) == ("0002", 3) and "Tco399" in member["description"]
+    request = build_base_request("1991-01-01", ".25/.25", member["expver"], member["realization"])
+    assert (request["expver"], request["realization"]) == ("0002", "3")
+    with pytest.raises(ValueError, match="no realization 2"):        # the 9 km run has one member
+        ic_source(eerie, {"IC_EXPERIMENT": "0001", "IC_MEMBER": "2"})
+    with pytest.raises(ValueError, match="Unknown EERIE expver"):
+        ic_source(eerie, {"IC_EXPERIMENT": "0003"})
+    with pytest.raises(ValueError, match="not a realization number"):
+        ic_source(eerie, {"IC_MEMBER": "r1i1p1f1"})
+
+
+def test_source_attributes_name_class_expver_realization_date_and_time():
+    attrs = source_attributes(ic_source(card("eerie")), "1991-01-01")
+    assert attrs["aiuq_ics_class"] == "ed" and attrs["aiuq_ics_expver"] == "0002"
+    assert attrs["aiuq_ics_realization"] == "1" and attrs["aiuq_ics_date"] == "1991-01-01"
+    assert attrs["aiuq_ics_time"] == "00:00 and 06:00 UTC, instantaneous"
+    assert "expver=0002 realization=1" in attrs["aiuq_ics_source"] and "Tco399" in attrs["aiuq_ics_source"]
+    assert (attrs["aiuq_ics_experiment"], attrs["aiuq_ics_member"]) == ("0002", "1")
 
 
 def test_soil_moisture_uses_actual_layers():

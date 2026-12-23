@@ -1,6 +1,7 @@
 """AIFS input planning from the checkpoint metadata, wave helpers and the AIUQ-st v100 contracts."""
 from pathlib import Path
 import sys
+import types
 
 import numpy as np
 import pytest
@@ -262,3 +263,34 @@ def test_era5_card_asks_for_the_spectrum_with_a_partition_fallback():
     card = yaml.safe_load((ROOT / "conf" / "cards" / "ics" / "era5_card.yml").read_text())
     assert card["auxiliary"]["wave_spectrum"]["dataset"] == "reanalysis-era5-complete"
     assert card["auxiliary"]["wave_partition_shape"] == "jonswap"
+
+
+def test_spectrum_request_takes_several_dates_of_one_hour():
+    times = [np.datetime64("2008-01-01T00"), np.datetime64("2008-01-09T00")]
+    assert era5_spectra.spectrum_request(times)["date"] == "2008-01-01/2008-01-09"
+    with pytest.raises(ValueError):
+        era5_spectra.spectrum_request([times[0], np.datetime64("2008-01-09T06")])
+
+
+def test_a_cds_job_given_up_on_is_cancelled(tmp_path, monkeypatch):
+    deleted = []
+
+    class Response:
+        def __init__(self, body):
+            self.body = body
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return self.body
+
+    fake = types.SimpleNamespace(post=lambda *a, **k: Response({"jobID": "abc"}),
+                                 get=lambda *a, **k: Response({"status": "accepted"}),
+                                 delete=lambda url, **k: deleted.append(url) or Response({}))
+    monkeypatch.setitem(sys.modules, "requests", fake)
+    monkeypatch.setenv("CDSAPI_URL", "https://example.invalid/api")
+    monkeypatch.setenv("CDSAPI_KEY", "abc-123")
+    with pytest.raises(TimeoutError):
+        era5_spectra.retrieve_spectrum(np.datetime64("2008-01-11T00"), str(tmp_path / "s.grib"), timeout=0, poll=0)
+    assert deleted == ["https://example.invalid/api/retrieve/v1/jobs/abc"]

@@ -55,7 +55,11 @@ Model and initial conditions
    ``eerie-fesom``.
    Availability varies by checkpoint; see :doc:`models`.
 ``MODEL.ICS_EXPERIMENT``, ``MODEL.ICS_MEMBER``
-   ``ec-earth3`` only, optional: CMIP6 experiment (``historical``, ``ssp119`` …
+   Optional: the simulation and member the state is read from.
+   ``eerie``: MARS ``expver`` (``"0002"``, the default: Tco399, 10 members; ``"0001"``:
+   Tco1279, one member) and ``realization`` (``1``, the default, to ``10``); see
+   :ref:`eerie-amip`.
+   ``ec-earth3``: CMIP6 experiment (``historical``, ``ssp119`` …
    ``ssp585``) and member of EC-Earth3. By default dates up to 2014 use
    ``historical`` and later dates the scenario of ``conf/cards/ics/ec-earth3_card.yml``.
    ``eerie-fesom``: experiment (``hist-1950``/``historical`` or
@@ -104,6 +108,45 @@ without credentials. It is a climate-model state, not an analysis.
 * **Derived.** ``sp`` (``msl`` reduced to the static orography), ``d2m``, ``tcwv``,
   ``tcw``, ``skt``, ``sot`` and the cloud layers; static fields and ``clwc``/``ciwc``
   come from the support files. No ocean-wave fields (AIFS ENS v2 is not supported).
+
+.. _eerie-amip:
+
+EERIE AMIP simulations (``eerie``)
+----------------------------------
+
+``eerie`` initialises the models from the state of the EERIE IFS AMIP historical
+simulations (IFS CY48R1, 1980-2023) at 00 and 06 UTC of the start date, read from the
+ECMWF MARS archive (``class=ed``, ``stream=clte``, ``type=fc``) with ECMWF Web API
+credentials. It is a climate-model state, not an analysis.
+
+* **Two simulations.** ``expver=0002`` is the 10-member ensemble at Tco399 (28 km),
+  ``expver=0001`` a single member at Tco1279 (9 km). They share SST and sea ice but
+  have independent weather: a forecast started from one is as far from the other at
+  lead 0 as from any unrelated state. The default is ``expver 0002``, ``realization 1``
+  (``conf/cards/ics/eerie_card.yml``); ``MODEL.ICS_EXPERIMENT`` (expver) and
+  ``MODEL.ICS_MEMBER`` (realization) change it per experiment. Unknown combinations
+  are refused before the retrieval.
+* **Request.** Four MARS requests per start date (surface, 2 m, soil, 19 pressure
+  levels) on 0.25°, instantaneous fields at 00 and 06 UTC.
+* **Provenance.** The initial conditions carry ``aiuq_ics_class``, ``aiuq_ics_expver``,
+  ``aiuq_ics_realization``, ``aiuq_ics_date``, ``aiuq_ics_time``, ``aiuq_ics_source``
+  and ``aiuq_ics_check``; every output file repeats them (see :doc:`outputs`).
+* **Identity check.** Every GRIB message returned by MARS must carry the requested
+  class, expver, realization, date and time, or ``PREPARE_ICS`` fails.
+* **Lead-0 check.** T850 of the state (mean of 00 and 06 UTC) is compared with the
+  daily mean of the same day of every member in a store of daily means of the
+  simulation, ``IC_CHECK.STORE`` (layout
+  ``<store>/t/r<NN>/*-t-r<NN>-<YYYY>-<MM>.nc``, variable ``t(valid_time, level,
+  latitude, longitude)``, a ``source`` attribute naming the expver). ``PREPARE_ICS``
+  fails when the area-weighted mean absolute difference from the source member exceeds
+  the limit (2 K: ``check.max_mae`` in the card, ``IC_CHECK.MAX_MAE`` per experiment) or
+  another member is closer. Measured on expver 0002: 0.8-1.0 K from the own member,
+  2.8-3.8 K from the others and from expver 0001. When the store is missing, holds
+  another expver, or lacks the month or the member, the check is not run: the log
+  and ``aiuq_ics_check`` say why.
+* **Fields from elsewhere.** ``orog``, ``lsm``, ``slt``, ``sdor``, ``slor`` come from the
+  static file (operational IFS), ``u100``/``v100``/``clwc``/``ciwc`` from the ERA5
+  climatology, the ocean-wave fields from the ERA5 wave climatology (see below).
 
 EERIE coupled simulations (``eerie-fesom``)
 -------------------------------------------

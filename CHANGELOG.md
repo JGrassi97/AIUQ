@@ -4,7 +4,25 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
 
 ## [1.1.0] - unreleased
 
+### Fixed
+- **EERIE initial conditions came from another simulation than the 10-member ensemble** (`ICS: eerie`): the MARS
+  request used `expver=0001`, the single-member Tco1279 (9 km) run, while the EERIE ensemble used for verification is
+  `expver=0002` (Tco399, 28 km, 10 members). The two share SST and sea ice but have independent weather, so forecasts
+  "from EERIE" were as far from member 1 of the ensemble at lead 0 as from any other member (T850: 3.2 K against 0.8-1.2 K
+  for the right state, instantaneous field against daily mean). The source is now explicit: `expver` and `realization`
+  in `conf/cards/ics/eerie_card.yml` (default `0002`, `1`), per experiment `MODEL.ICS_EXPERIMENT` (expver) and
+  `MODEL.ICS_MEMBER` (realization); `0001` stays available. All models share the retrieval (`download_eerie.py`).
+  Experiments run before this change with `ICS: eerie` started from `expver 0001`, whatever their outputs say.
+
 ### Added
+- **Provenance and checks of the EERIE initial conditions**: the ICs and every output file carry `aiuq_ics_class`,
+  `aiuq_ics_expver`, `aiuq_ics_realization`, `aiuq_ics_date`, `aiuq_ics_time`, `aiuq_ics_source` and `aiuq_ics_check`
+  (`RunInfo` copies the `aiuq_ics_*` attributes of the ICs of the start date, `ICS_PROVENANCE_PATH`). `PREPARE_ICS`
+  fails when a GRIB message is not of the requested class, expver, realization, date and time, and when the state is
+  not the source member of a store of daily means of the simulation (`IC_CHECK.STORE`, default
+  `/data/users/<user>/eerie/daily`): T850 (mean of 00 and 06 UTC) further than 2 K from the member's daily mean, or
+  closer to another member. Not run, and said so in the log and in `aiuq_ics_check`, when the store, the month or the
+  member is missing or the store holds another expver. New `AIUQst_lib/ic_check.py`, tests in `tests/test_ic_check.py`.
 - **AIFS ENS 2.0 from EERIE with climatological ocean waves** (`ICS: eerie` and `eerie-fesom`): EERIE has no wave
   fields, so `PREPARE_ICS` fills the eleven wave inputs of AIFS ENS 2.0 (`swh mwd mwp cdww wmb h1012 … h2530`) from an
   ERA5 climatology of the calendar day and UTC hour, 1991-2020 (means; circular mean for `mwd`; square root of the mean

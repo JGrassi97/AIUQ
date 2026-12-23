@@ -142,8 +142,14 @@ Global attributes
    * - ``aiuq_model``, ``aiuq_checkpoint``
      - ``MODEL.NAME`` and ``MODEL.CHECKPOINT_NAME``.
    * - ``aiuq_initial_conditions``
-     - ``MODEL.ICS``; for ``ec-earth3`` and ``eerie-fesom`` also ``aiuq_ics_experiment`` and
-       ``aiuq_ics_member``.
+     - ``MODEL.ICS``; for ``eerie``, ``ec-earth3`` and ``eerie-fesom`` also
+       ``aiuq_ics_experiment`` and ``aiuq_ics_member``.
+   * - ``aiuq_ics_class``, ``aiuq_ics_expver``, ``aiuq_ics_realization``, ``aiuq_ics_date``,
+       ``aiuq_ics_time``, ``aiuq_ics_source``, ``aiuq_ics_check``
+     - ``eerie`` only: the MARS class, expver and realization, date and times of the
+       state the forecast starts from, the same in one line, and the result of the
+       lead-0 check of the initial conditions (``passed: ...`` or ``not run: ...``).
+       Copied from the initial conditions of the start date.
    * - ``aiuq_run_type``, ``aiuq_forcing``
      - ``hindcast`` or ``amip``, and the AMIP forcing.
    * - ``aiuq_experiment``, ``aiuq_member``

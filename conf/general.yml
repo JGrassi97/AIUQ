@@ -3,13 +3,26 @@ DIRS:
   OUTPUT_DIR: "%HPCROOTDIR%/output"
   INI_DATA_PATH: "%HPCROOTDIR%/ics/%MODEL.ICS%"
 
-# ICS: ec-earth3 and eerie-fesom only - experiment and member of the climate simulation (empty: the defaults
-# of conf/cards/ics/<ics>_card.yml, the historical experiment up to 2014 and the card's scenario after).
+# ICS: eerie, ec-earth3 and eerie-fesom - experiment and member of the climate simulation the state is read
+# from (empty: the defaults of conf/cards/ics/<ics>_card.yml; for ec-earth3 and eerie-fesom the historical
+# experiment up to 2014 and the card's scenario after).
 # Set them in the experiment's conf/main.yml, e.g. MODEL: {ICS_EXPERIMENT: ssp245, ICS_MEMBER: r4i1p1f1}
 # (ec-earth3) or MODEL: {ICS_EXPERIMENT: ssp245, ICS_MEMBER: r2i1p1f1} (eerie-fesom).
+# eerie: ICS_EXPERIMENT is the MARS expver and ICS_MEMBER the realization, e.g. MODEL: {ICS_EXPERIMENT: "0002",
+# ICS_MEMBER: 1} (the default: Tco399, 10 members) or {ICS_EXPERIMENT: "0001", ICS_MEMBER: 1} (Tco1279, one member).
 MODEL:
   ICS_EXPERIMENT: ""
   ICS_MEMBER: ""
+
+# Lead-0 check of the EERIE initial conditions (ICS eerie, PREPARE_ICS): the retrieved state is compared with the
+# daily means of every member in a store of the same simulation (<STORE>/<var>/r<NN>/*-<var>-r<NN>-<YYYY>-<MM>.nc,
+# see runscripts/AIUQst_lib/ic_check.py). The job fails when the source member is further than MAX_MAE (K, T850;
+# empty: the card's limit) or another member is closer. Dates or members that are not in the store, and a store
+# that is not there, are reported in the log and in the metadata ("not run") without failing.
+# The default folder belongs to the HPC user of the experiment (PLATFORM.USER_CODE in main.yml).
+IC_CHECK:
+  STORE: "/data/users/%PLATFORM.USER_CODE%/eerie/daily"
+  MAX_MAE: ""
 
 # Output files (CF-compliant NetCDF, see "Output format" in the documentation).
 OUTPUT_FORMAT:

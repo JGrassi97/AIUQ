@@ -10,6 +10,8 @@ MODEL_CHECKPOINT_NAME=%MODEL.CHECKPOINT_NAME%
 INI_DATA_PATH=%DIRS.INI_DATA_PATH%
 
 IC_SOURCE=%MODEL.ICS%
+# ICS eerie: store of daily means used by the lead-0 check (read-only; skipped when the folder is not there)
+IC_CHECK_STORE="%IC_CHECK.STORE%"
 
 JOBNAME=%JOBNAME%
 EXPID=%DEFAULT.EXPID%
@@ -42,7 +44,7 @@ if [ "$IC_SOURCE" = "era5" ]; then
 
 elif [ "$IC_SOURCE" = "eerie" ]; then
     SIF_PATH=%PATHS.SIF_FOLDER%/image_eerie.sif
-    prepare_ics_eerie_mars $HPCROOTDIR $LOGS_DIR $CONFIGFILE $SIF_PATH
+    prepare_ics_eerie_mars $HPCROOTDIR $LOGS_DIR $CONFIGFILE $SIF_PATH "$IC_CHECK_STORE"
 
 elif [ "$IC_SOURCE" = "ecmwf-an" ]; then
     # cfgrib/xarray image shared with EERIE; Open Data needs no credentials.

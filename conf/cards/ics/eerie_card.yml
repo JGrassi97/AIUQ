@@ -1,6 +1,30 @@
 ic_name: eerie
 ic_source: mars
-expver: "0001"
+
+# Source of the initial conditions: the EERIE IFS AMIP historical simulations in the ECMWF MARS archive
+# (class=ed, stream=clte, type=fc), instantaneous states at 00 and 06 UTC of the start date.
+#   expver 0002  IFS Tco399 (28 km), 10 members (realization 1-10)                               <- default
+#   expver 0001  IFS Tco1279 (9 km), one member (realization 1): same SST and sea ice, independent weather
+# The two are different simulations: a forecast started from one is not close to the other at lead 0.
+# Override per experiment with MODEL.ICS_EXPERIMENT (expver) and MODEL.ICS_MEMBER (realization).
+expver: "0002"
+realization: 1
+experiments:
+  "0001":
+    description: "EERIE IFS AMIP historical, Tco1279 L137 (9 km), single member"
+    realizations: [1]
+  "0002":
+    description: "EERIE IFS AMIP historical, Tco399 L137 (28 km), 10-member ensemble"
+    realizations: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+# Lead-0 check (PREPARE_ICS, see AIUQst_lib/ic_check.py): T850 of the initial conditions (mean of 00 and
+# 06 UTC) against the daily mean of every member of a store of the same simulation (IC_CHECK.STORE). The job
+# fails when the source member is further than max_mae (K) or another member is closer. An instantaneous state
+# is 0.8-1.2 K from the daily mean of its own member and about 3.3 K from any other member.
+check:
+  variable: t
+  level: 850
+  max_mae: 2.0
 
 # The ocean-wave fields of AIUQ-st v100 (optional) are not retrieved from EERIE: the AIFS ENS
 # 2.0 checkpoint, which needs them, cannot be initialised from EERIE for now.

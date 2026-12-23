@@ -1,6 +1,7 @@
 """ERA5 ocean-wave climatology for ICs without wave fields (EERIE): calendar, accumulation, lookup and masks."""
 from pathlib import Path
 import logging
+import os
 import sys
 
 import numpy as np
@@ -225,3 +226,41 @@ def test_band_days_between_the_spectrum_days_are_interpolated(tmp_path):
     w = 0.5   # day 366: halfway from 365 to day 1 (wraps)
     assert out[366 - 1] == pytest.approx(np.sqrt((1 - w) * 0.365 ** 2 + w * 0.001 ** 2), abs=1e-5)
     assert out[60 - 1] < 1.0                                                                        # no junk survives
+
+
+def test_spectra_are_fetched_by_month_and_days_without_them_are_skipped(tmp_path, monkeypatch):
+    import build_wave_climatology as build
+
+    output = str(tmp_path / "clim.zarr")
+    latitude, longitude = np.array([10.0, -10.0]), np.array([0.0, 180.0])
+    xr.Dataset(coords={"hour": [0, 6]}, attrs={"first_year": 2001, "last_year": 2002, "band_day_step": 8}
+               ).to_zarr(output, zarr_format=2)
+    calls = []
+
+    def retrieve(times, target, **kwargs):
+        calls.append(list(times))
+        Path(target).write_text("")
+
+    def read(path):
+        energy = np.ones((30, 3))
+        return {t: (energy, np.array([10.0, -10.0, 0.0]), np.array([0.0, 180.0, 90.0]), np.array([True, True, False]))
+                for t in calls[-1]}
+
+    monkeypatch.setattr(build, "retrieve_spectrum", retrieve)
+    monkeypatch.setattr(build, "read_spectra", read)
+    build.fetch_spectra(output, [1, 2, 9, 17], spectrum_workers=1)
+    assert [[str(t) for t in c] for c in calls] == [["2001-01-01T00", "2001-01-09T00", "2001-01-17T00"],
+                                                    ["2002-01-01T00", "2002-01-09T00", "2002-01-17T00"]]
+    build.fetch_spectra(output, [1, 9, 17], spectrum_workers=1)
+    assert len(calls) == 2                                      # everything is in the cache
+    tmpdir = output + ".spectra"
+    bands = build.cached_bands(np.datetime64("2001-01-01T00"), latitude, longitude, tmpdir)
+    assert bands["h1012"].shape == (2, 2) and (bands["h1012"] > 0).all()
+
+    built = []
+    monkeypatch.setattr(build, "open_arco", lambda store: None)
+    monkeypatch.setattr(build, "build_day", lambda arco, day, *a: built.append(day) or ({}, [2, 2]))
+    monkeypatch.setattr(build, "write_day", lambda *a: None)
+    os.makedirs(build.done_dir(output))
+    build.days(output, [2, 9, 25], workers=4)
+    assert built == [2, 9]                                      # 25 is a sample day without spectra

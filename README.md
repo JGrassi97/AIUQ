@@ -386,6 +386,45 @@ Open Data does not publish every variable of the standard, so:
 
 Data: © ECMWF, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+#### Starting from the EERIE AMIP simulations (MARS)
+
+With `ICS: eerie`, `PREPARE_ICS` reads the state of the EERIE IFS AMIP historical simulations (IFS CY48R1, 1980-2023)
+at `DATELIST` 00 and 06 UTC from the ECMWF MARS archive (`class=ed`, `stream=clte`, `type=fc`; 19 pressure levels,
+0.25°). The archive holds two simulations, told apart by `expver`:
+
+| `expver` | Simulation | Members (`realization`) |
+|---|---|---|
+| `0002` (default) | IFS Tco399 L137, 28 km | 10 (`1` … `10`) |
+| `0001` | IFS Tco1279 L137, 9 km | 1 |
+
+They share the SST and sea-ice forcing but have independent weather: a forecast started from one is as far from the
+other at lead 0 as from any unrelated state. The default is member 1 of the 10-member ensemble; choose the simulation
+and the member per experiment:
+
+```
+MODEL:
+  ICS: eerie
+  ICS_EXPERIMENT: "0002"     # MARS expver: "0002" (Tco399, 10 members) or "0001" (Tco1279, one member)
+  ICS_MEMBER: 1              # MARS realization
+```
+
+- **Provenance.** The initial conditions and every output file say where the state comes from: `aiuq_ics_class`,
+  `aiuq_ics_expver`, `aiuq_ics_realization`, `aiuq_ics_date`, `aiuq_ics_time`, `aiuq_ics_source` (one line) and
+  `aiuq_ics_check` (the result of the check below).
+- **Checks before the ICs are written.** Every GRIB message must carry the requested class, expver, realization, date
+  and time. Then T850 of the state (mean of 00 and 06 UTC) is compared with the daily mean of the same day of every
+  member in a store of daily means of the simulation (`IC_CHECK.STORE` in `conf/general.yml`, layout
+  `<store>/t/r<NN>/*-t-r<NN>-<YYYY>-<MM>.nc`): `PREPARE_ICS` fails when the source member is further than the limit
+  (2 K, `check.max_mae` in the card or `IC_CHECK.MAX_MAE`) or another member is closer. The state of a member is
+  0.8-1.0 K from its own daily mean and about 3.3 K from any other member. Without the store, or for dates and members
+  that are not in it, the check is reported as "not run" in the log and in `aiuq_ics_check`.
+- **Fields from elsewhere.** `orog`, `lsm`, `slt`, `sdor`, `slor` come from the static file (operational IFS, not the
+  EERIE constants), `u100`, `v100`, `clwc`, `ciwc` from the ERA5 climatology and the ocean waves from the ERA5 wave
+  climatology (see [Ocean waves for EERIE](#ocean-waves-for-eerie)).
+
+Data: EERIE project, ECMWF ([expver 0002](https://apps.ecmwf.int/ifs-experiments/ed/0002/),
+[expver 0001](https://apps.ecmwf.int/ifs-experiments/ed/0001/)).
+
 #### Starting from an EC-Earth3 climate simulation
 
 With `ICS: ec-earth3`, `PREPARE_ICS` reads the state of the EC-Earth3 CMIP6 simulations at `DATELIST` 00 and 06 UTC from

@@ -31,6 +31,7 @@ The format has a version (global attribute ``aiuq_output_format``); readers can 
 
 # Built-in/Generics
 import datetime as dt
+import json
 import os
 import re
 from dataclasses import dataclass, field
@@ -77,6 +78,20 @@ def _clean(value) -> str:
     return "" if (text.startswith("%") and text.endswith("%")) or text in ("None", "null") else text
 
 
+def ics_provenance(path: str) -> dict:
+    """Global attributes ``aiuq_ics_*`` that PREPARE_ICS recorded in the initial conditions (a Zarr v2 store).
+
+    They say where the state comes from (for EERIE: MARS class, expver, realization, date, times and the result
+    of the lead-0 check) and are copied to every output file. Empty when the store or the attributes are missing.
+    """
+    try:
+        with open(os.path.join(path, ".zattrs"), encoding="utf-8") as handle:
+            attrs = json.load(handle)
+    except (OSError, ValueError, TypeError):
+        return {}
+    return {k: v for k, v in attrs.items() if k.startswith("aiuq_ics_") and isinstance(v, (str, int, float))}
+
+
 @dataclass
 class RunInfo:
     """What a file says about the run that wrote it (global attributes)."""
@@ -103,6 +118,8 @@ class RunInfo:
         get = lambda key: _clean(config.get(key))                                    # noqa: E731
         checkpoint = get("CHECKPOINT_NAME") or os.path.basename(get("MODEL_CHECKPOINT"))
         run_type = (get("RUN_TYPE") or "hindcast").lower()
+        # The initial conditions of the start date say where they come from (also for later chunks).
+        extra = {**ics_provenance(get("ICS_PROVENANCE_PATH") or get("INI_DATA_PATH")), **extra}
         return cls(model=get("MODEL_NAME"), checkpoint=checkpoint, ics=get("IC_NAME"), member=get("RNG_KEY"),
                    run_type=run_type, expid=get("EXPID"), std_version=get("STD_VERSION"), commit=get("GIT_COMMIT"),
                    branch=get("GIT_BRANCH"), repository=get("GIT_ORIGIN"), institution=get("INSTITUTION"),

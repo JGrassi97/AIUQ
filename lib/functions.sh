@@ -98,14 +98,22 @@ prepare_ics_eerie_mars() {
     local logs_dir="$2"
     local configfile="$3"
     local sif_path="$4"
+    local check_store="${5:-}"      # store of daily means for the lead-0 check (optional)
 
     aiuq_root=$(dirname "$(dirname "$sif_path")")
+
+    # The store is only read; without the folder the check reports "not run" instead of failing.
+    local bind_store=()
+    if [ -n "$check_store" ] && [ -d "$check_store" ]; then
+        bind_store=(--bind "$check_store:$check_store:ro")
+    fi
 
     echo "Downloading EERIE data..."
     singularity exec \
         --nv \
         --bind "$hpc_rootdir","$logs_dir" \
         --bind "$aiuq_root:$aiuq_root:ro" \
+        "${bind_store[@]}" \
         --env HPCROOTDIR="$hpc_rootdir" \
         --env configfile="$configfile" \
         "$sif_path" \

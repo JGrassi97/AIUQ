@@ -4,8 +4,14 @@ IC_NAME: "%MODEL.ICS%"
 # defaults apply when unset.
 IC_EXPERIMENT: "%MODEL.ICS_EXPERIMENT%"
 IC_MEMBER: "%MODEL.ICS_MEMBER%"
+# ICS eerie: store of daily means of the same simulation for the lead-0 check of the initial conditions, and its
+# limit (K); empty: the check is skipped / the card's limit applies.
+IC_CHECK_STORE: "%IC_CHECK.STORE%"
+IC_CHECK_MAX_MAE: "%IC_CHECK.MAX_MAE%"
 STD_VERSION: "v100"
 INI_DATA_PATH: "%DIRS.INI_DATA_PATH%/%CHUNK_START_DATE%"
+# Initial conditions of the start date: their aiuq_ics_* attributes (source of the state) go in every output file.
+ICS_PROVENANCE_PATH: "%DIRS.INI_DATA_PATH%/%SDATE%"
 START_TIME: '%CHUNK_START_YEAR%-%CHUNK_START_MONTH%-%CHUNK_START_DAY%'
 END_TIME: '%CHUNK_END_YEAR%-%CHUNK_END_MONTH%-%CHUNK_END_DAY%'
 DATA_INNER_STEPS: 24  

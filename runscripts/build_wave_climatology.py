@@ -10,19 +10,23 @@ AIUQst_lib.era5_spectra), on every ``band_day_step``-th calendar day (default 8)
 interpolates the band energy in between (the band climatology is smooth in the season). A store built with
 ``--band-step 0`` takes the bands from the ARCO wave partitions instead (the old method, not recommended). See AIUQst_lib/wave_climatology.py for the definitions and how the ICs use it.
 
+``spectra`` asks the CDS for one request per year and month and keeps the band heights in ``STORE.spectra``;
+``days`` skips the sample days whose spectra are not there yet.
+
 The bulk fields are read anonymously from ARCO ERA5 on Google Cloud: 4 fields per (year, day, hour), 30 years x
 366 days x 2 hours; the spectra (about 125 MB, 30 s each) come from the CDS: 30 x 92 x 2 = 1,380 (one per year and sampled day, at 00 UTC, for every hour) with the default step 8. The work is split in day ranges that can run in parallel (Slurm
 array, runscripts/build_wave_climatology.sh) and resumes: finished days are recorded next to the store.
 
     python build_wave_climatology.py init     --output STORE [--hours 0 6] [--first-year 1991] [--last-year 2020]
                                               [--band-step 8]
-    python build_wave_climatology.py days     --output STORE --days 1-31 [--workers 32] [--spectrum-workers 3]
+    python build_wave_climatology.py spectra  --output STORE [--spectrum-workers 4]
+    python build_wave_climatology.py days     --output STORE --days 1-31 [--workers 32]
     python build_wave_climatology.py finalize --output STORE
 """
 
 # Built-in/Generics
 import argparse
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import json
 import logging
@@ -36,13 +40,15 @@ import numpy as np
 import xarray as xr
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from AIUQst_lib.era5_spectra import read_spectrum, retrieve_spectrum, spectrum_bands_on_grid  # noqa: E402,F401
+from AIUQst_lib.era5_spectra import heights_on_grid, read_spectra, retrieve_spectrum  # noqa: E402
 from AIUQst_lib.wave_climatology import (  # noqa: E402
     BANDS, CLIMATOLOGY_VARIABLES, WaveAccumulator, dates_of_calendar_day,
 )
-from AIUQst_lib.waves import ERA5_SPECTRUM_FREQUENCIES, WAVE_PERIOD_BANDS, bands_from_spectrum  # noqa: E402
+from AIUQst_lib.waves import bands_from_spectrum  # noqa: E402
 
 BAND_DAY_STEP = 8               # default: spectra on days 1, 9, 17 ... of the leap-year calendar
+SPECTRUM_TIMEOUT = 6 * 3600     # s in the CDS queue before a request is cancelled and sent again
+SPECTRUM_ATTEMPTS = 12
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
@@ -170,27 +176,89 @@ def read_sample(arco: xr.Dataset, when: np.datetime64, inner: ThreadPoolExecutor
     return dict(inner.map(get, names))
 
 
-def spectrum_bands(when: np.datetime64, latitude, longitude, tmpdir: str) -> dict:
-    """{band: height[latitude, longitude]} integrated from the ERA5 2D spectrum at ``when`` (as the ERA5 ICs)."""
-    target = os.path.join(tmpdir, f"spectrum_{np.datetime_as_string(when, unit='h')}.grib")
+def spectrum_cache(tmpdir: str, when: np.datetime64) -> str:
+    return os.path.join(tmpdir, f"bands_{np.datetime_as_string(when, unit='h')}.npz")
+
+
+def band_times(dayofyear: int, hours, years) -> list:
+    """Spectrum times of one calendar day: one per year, at the first hour (the band climatology hardly changes
+    in 6 h, so every hour of the day takes the same bands)."""
+    return [np.datetime64(t, "h") for t in dates_of_calendar_day(dayofyear, int(hours[0]), years)]
+
+
+def fetch_month(times: list, tmpdir: str) -> None:
+    """One CDS request for the spectra of ``times`` (same month and hour); the band heights of each, on the sea
+    points of the native wave grid, are written to the cache."""
+    times = [t for t in times if not os.path.exists(spectrum_cache(tmpdir, t))]
+    if not times:
+        return
+    target = os.path.join(tmpdir, f"spectra_{np.datetime_as_string(times[0], unit='h')}.grib")
     try:
-        for attempt in range(5):
+        for attempt in range(SPECTRUM_ATTEMPTS):
             try:
-                retrieve_spectrum(when, target)
+                retrieve_spectrum(times, target, timeout=SPECTRUM_TIMEOUT, poll=20)
                 break
             except Exception as err:                # queue or network problems: retry with back-off
-                if attempt == 4:
+                if attempt == SPECTRUM_ATTEMPTS - 1:
                     raise
-                logging.warning(f"spectrum {when}: {err}; retrying")
-                time.sleep(30 * (attempt + 1))
-        return spectrum_bands_on_grid(target, latitude, longitude)
+                logging.warning(f"spectra {[str(t) for t in times]}: {err}; retrying")
+                time.sleep(min(60 * 2 ** attempt, 900))
+        spectra = read_spectra(target)
+        if set(spectra) != set(times):
+            raise ValueError(f"Asked for {times}, got {sorted(spectra)}")
+        for when, (energy, latitude, longitude, sea) in spectra.items():
+            path = spectrum_cache(tmpdir, when)
+            with open(path + ".part", "wb") as handle:
+                np.savez(handle, latitude=latitude[sea], longitude=longitude[sea],
+                         **{name: values.astype("float32")
+                            for name, values in bands_from_spectrum(energy[:, sea]).items()})
+            os.replace(path + ".part", path)
     finally:
         for path in (target, target + ".part"):
             if os.path.exists(path):
                 os.remove(path)
 
 
-def build_day(arco, dayofyear: int, hours, years, workers: int, band_step: int = 0, spectrum_workers: int = 3,
+def fetch_spectra(output: str, wanted, spectrum_workers: int) -> None:
+    """Fill the cache with the spectra that the days not built yet still need, one request per year and month."""
+    with xr.open_zarr(output, chunks=None) as existing:
+        hours = [int(h) for h in existing["hour"].values]
+        years = list(range(int(existing.attrs["first_year"]), int(existing.attrs["last_year"]) + 1))
+        step = int(existing.attrs.get("band_day_step", 0))
+    if not step:
+        return
+    tmpdir = os.path.normpath(output) + ".spectra"
+    os.makedirs(tmpdir, exist_ok=True)
+    months = {}
+    for day in wanted:
+        if (day - 1) % step or os.path.exists(os.path.join(done_dir(output), str(day))):
+            continue
+        for when in band_times(day, hours, years):
+            if not os.path.exists(spectrum_cache(tmpdir, when)):
+                months.setdefault(str(when)[:7], []).append(when)
+    logging.info(f"{sum(map(len, months.values()))} spectra to fetch in {len(months)} monthly requests")
+    failed = []
+    with ThreadPoolExecutor(spectrum_workers) as pool:
+        futures = {pool.submit(fetch_month, times, tmpdir): month for month, times in sorted(months.items())}
+        for n, future in enumerate(as_completed(futures), 1):
+            try:
+                future.result()
+                logging.info(f"request {n}/{len(months)} done: {futures[future]}")
+            except Exception as err:
+                failed.append(futures[future])
+                logging.error(f"request for {futures[future]} failed: {err}")
+    if failed:
+        raise SystemExit(f"{len(failed)} monthly requests failed, run 'spectra' again: {sorted(failed)}")
+
+
+def cached_bands(when: np.datetime64, latitude, longitude, tmpdir: str) -> dict:
+    """{band: height[latitude, longitude]} integrated from the ERA5 2D spectrum at ``when`` (as the ERA5 ICs)."""
+    with np.load(spectrum_cache(tmpdir, when)) as cache:
+        heights = {name: cache[name] for name in cache.files if name not in ("latitude", "longitude")}
+        return heights_on_grid(heights, cache["latitude"], cache["longitude"], latitude, longitude)
+
+
+def build_day(arco, dayofyear: int, hours, years, workers: int, band_step: int = 0,
               tmpdir: str = ".") -> tuple:
     """{name: (hour, lat, lon) float32} and the number of years of each hour for one calendar day.
 
@@ -200,25 +268,20 @@ def build_day(arco, dayofyear: int, hours, years, workers: int, band_step: int =
     jobs = [(h, t) for h in hours for t in dates_of_calendar_day(dayofyear, h, years)]
     accumulators = {h: WaveAccumulator() for h in hours}
     outer = max(1, workers // 4)
-    with ThreadPoolExecutor(4 * outer) as inner, ThreadPoolExecutor(outer) as pool, \
-            ThreadPoolExecutor(spectrum_workers) as spectra:
-        # One spectrum per (year, day), at the first hour: the band climatology hardly changes in 6 h, so every
-        # hour of the day takes the same bands (the CDS spectra are the slow part: ~0.3 per minute per job).
-        requests = {}
-        for h, t in jobs:
-            day = t.astype("datetime64[D]").astype("datetime64[ns]") + np.timedelta64(int(hours[0]), "h")
-            if spectrum_day and day not in requests:
-                requests[day] = spectra.submit(spectrum_bands, day, arco["latitude"].values,
-                                               arco["longitude"].values, tmpdir)
+    bands = {}
+    if spectrum_day:                            # one spectrum per (year, day), reused for every hour
+        for t in band_times(dayofyear, hours, years):
+            bands[t.astype("datetime64[D]")] = cached_bands(t, arco["latitude"].values, arco["longitude"].values,
+                                                            tmpdir)
+    with ThreadPoolExecutor(4 * outer) as inner, ThreadPoolExecutor(outer) as pool:
         futures = [(h, t, pool.submit(read_sample, arco, t, inner, band_step == 0),
-                    requests.get(t.astype("datetime64[D]").astype("datetime64[ns]") + np.timedelta64(int(hours[0]), "h"))
-                    if spectrum_day else None) for h, t in jobs]
+                    bands.get(t.astype("datetime64[D]"))) for h, t in jobs]
         for h, t, future, spectrum in futures:
             sample = future.result()
             kwargs = {}
             if spectrum is not None:                # waves exist only where the sample's own swh is defined
                 sea = np.isfinite(sample[BULK_NAMES["swh"]])
-                kwargs["bands"] = {name: np.where(sea, values, np.nan) for name, values in spectrum.result().items()}
+                kwargs["bands"] = {name: np.where(sea, values, np.nan) for name, values in spectrum.items()}
             elif band_step == 0:
                 kwargs["partitions"] = [(sample[hn], sample[pn]) for hn, pn in PARTITIONS]
             accumulators[h].add(swh=sample[BULK_NAMES["swh"]], mwp=sample[BULK_NAMES["mwp"]],
@@ -241,21 +304,25 @@ def write_day(output: str, dayofyear: int, fields: dict, years: list) -> None:
     xr.Dataset(data).to_zarr(output, region=region, mode="r+", zarr_format=2)
 
 
-def days(output: str, wanted, workers: int, store: str = ARCO_ERA5, spectrum_workers: int = 3) -> None:
+def days(output: str, wanted, workers: int, store: str = ARCO_ERA5) -> None:
     with xr.open_zarr(output, chunks=None) as existing:
         hours = [int(h) for h in existing["hour"].values]
         first, last = int(existing.attrs["first_year"]), int(existing.attrs["last_year"])
         band_step = int(existing.attrs.get("band_day_step", 0))
     tmpdir = os.path.normpath(output) + ".spectra"
-    os.makedirs(tmpdir, exist_ok=True)
     years = list(range(first, last + 1))
     arco = open_arco(store)
     marker = done_dir(output)
     for day in wanted:
         if os.path.exists(os.path.join(marker, str(day))):
             continue
+        if band_step and (day - 1) % band_step == 0:
+            missing = [t for t in band_times(day, hours, years) if not os.path.exists(spectrum_cache(tmpdir, t))]
+            if missing:
+                logging.info(f"day {day}: {len(missing)} spectra not fetched yet, skipped")
+                continue
         started = time.time()
-        fields, counts = build_day(arco, day, hours, years, workers, band_step, spectrum_workers, tmpdir)
+        fields, counts = build_day(arco, day, hours, years, workers, band_step, tmpdir)
         write_day(output, day, fields, counts)
         with open(os.path.join(marker, str(day)), "w") as f:
             json.dump({"years": counts, "seconds": round(time.time() - started)}, f)
@@ -316,7 +383,7 @@ def finalize(output: str) -> None:
 
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["init", "days", "finalize"])
+    parser.add_argument("step", choices=["init", "spectra", "days", "finalize"])
     parser.add_argument("--output", required=True)
     parser.add_argument("--hours", type=int, nargs="+", default=[0, 6])
     parser.add_argument("--first-year", type=int, default=1991)
@@ -325,13 +392,15 @@ def main(argv=None) -> None:
     parser.add_argument("--workers", type=int, default=32)
     parser.add_argument("--band-step", type=int, default=BAND_DAY_STEP,
                         help="init: spectra every N-th calendar day (0: bands from the ARCO partitions)")
-    parser.add_argument("--spectrum-workers", type=int, default=3, help="days: parallel CDS spectrum requests")
+    parser.add_argument("--spectrum-workers", type=int, default=4, help="spectra: parallel CDS requests")
     parser.add_argument("--store", default=ARCO_ERA5)
     args = parser.parse_args(argv)
     if args.step == "init":
         init(args.output, args.hours, args.first_year, args.last_year, args.store, args.band_step)
+    elif args.step == "spectra":
+        fetch_spectra(args.output, parse_days(args.days), args.spectrum_workers)
     elif args.step == "days":
-        days(args.output, parse_days(args.days), args.workers, args.store, args.spectrum_workers)
+        days(args.output, parse_days(args.days), args.workers, args.store)
     else:
         finalize(args.output)
 

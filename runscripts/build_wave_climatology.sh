@@ -7,8 +7,8 @@
 # SIF        Singularity image with xarray, zarr and gcsfs (image_era.sif)
 # PARTITION  CPU partition (default felipe); TASKS parallel array tasks (default 6); DAYS (default 1-366)
 #
-# Submits: init (unless STORE exists) -> an array of TASKS jobs over the days -> finalize. Re-running the script
-# resumes: days already built are skipped.
+# Submits: init (unless STORE exists) -> the CDS spectra -> an array of TASKS jobs over the days -> finalize. Re-running
+# the script resumes: spectra already fetched and days already built are skipped.
 set -euo pipefail
 STORE=$(readlink -m "$1"); SIF=$2; PARTITION=${3:-felipe}; TASKS=${4:-6}; DAYS=${5:-1-366}
 CODE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -22,11 +22,13 @@ if [ ! -e "$STORE" ]; then
         --wrap "$RUN init --output $STORE")
     DEP="--dependency=afterok:$INIT"
 fi
-ARRAY=$(sbatch --parsable $DEP -p "$PARTITION" -c 8 --mem=24G -t 2-00:00:00 -J wclim_days \
+SPECTRA=$(sbatch --parsable $DEP -p "$PARTITION" -c 2 --mem=24G -t 2-00:00:00 -J wclim_spectra -o "$LOGS/spectra.out" \
+    --wrap "$RUN spectra --output $STORE --days $DAYS")
+ARRAY=$(sbatch --parsable --dependency=afterok:$SPECTRA -p "$PARTITION" -c 8 --mem=24G -t 2-00:00:00 -J wclim_days \
     --array=0-$((TASKS - 1)) -o "$LOGS/days_%a.out" --wrap "
         N=\$(( ($LAST - $FIRST + 1 + $TASKS - 1) / $TASKS )); A=\$(( $FIRST + SLURM_ARRAY_TASK_ID * N ))
         B=\$(( A + N - 1 )); [ \$B -gt $LAST ] && B=$LAST; [ \$A -gt $LAST ] && exit 0
         $RUN days --output $STORE --days \$A-\$B --workers 32")
 FINAL=$(sbatch --parsable --dependency=afterok:$ARRAY -p "$PARTITION" -c 1 --mem=4G -t 00:30:00 -J wclim_final \
     -o "$LOGS/finalize.out" --wrap "$RUN finalize --output $STORE")
-echo "init ${INIT:-skipped}, days $ARRAY (array of $TASKS), finalize $FINAL; logs in $LOGS"
+echo "init ${INIT:-skipped}, spectra $SPECTRA, days $ARRAY (array of $TASKS), finalize $FINAL; logs in $LOGS"
