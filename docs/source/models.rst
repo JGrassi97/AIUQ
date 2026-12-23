@@ -37,7 +37,6 @@ Simulation modes
      ``WeatherNext2_2025`` (0.25°) does not run on FELIPE: one forecast step does
      not fit in the 46 GB of an NVIDIA L40S (upstream recommends an 80 GB GPU).
      ``WeatherNextCyclones_Mini_2024`` (1°) runs there.
-* **ACE:** AMIP integration in development; check the matrix before planning a run.
 
 Output variables
 ----------------

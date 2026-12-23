@@ -44,7 +44,7 @@ Model and initial conditions
 
 ``MODEL.NAME``
    Model identifier used by the job configurations: ``aifs``, ``neuralgcm``,
-   ``ms-aurora`` or ``weathernext``. ACE appears in the support matrix as an integration in development.
+   ``ms-aurora`` or ``weathernext``.
 ``MODEL.CHECKPOINT_NAME``
    Checkpoint filename. It must match the checkpoint installed under
    ``<SUPPORT_FOLDER>/models/<MODEL.NAME>/``. For ``weathernext`` it is a folder

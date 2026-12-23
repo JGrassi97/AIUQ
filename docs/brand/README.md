@@ -72,20 +72,19 @@ model looks lighter or less important than another. No dashes, no dots, no diffe
 | Aurora | `#d5523d` | `#ff8674` |
 | NeuralGCM | `#2e9e84` | `#4fd6a8` |
 | WeatherNext | `#fc45c7` | `#ff7fd8` |
-| ACE | `#c7840d` | `#ffc233` |
 
 - The colour belongs to the model family in every figure, table, chip and legend. Checkpoints of one family
   share its colour; tell them apart with labels or separate panels.
-- The five light-background colours have a similar contrast against white (3.1:1 to 4.2:1), which is what gives
+- The four light-background colours have a similar contrast against white (3.1:1 to 4.2:1), which is what gives
   the lines equal visual weight. Do not swap one for a paler or darker shade.
 - **Always label lines directly**, at the end of each line, in the line's colour. The set was chosen to stay as
   far apart as possible for colour-blind readers, but with colour as the only difference some pairs come close
   (Aurora and WeatherNext, AIFS and WeatherNext for red-green colour blindness). The label is what makes the
   figure readable for everyone; a legend far from the lines is not enough.
-- Keep a fixed order in legends and panels: AIFS, Aurora, NeuralGCM, WeatherNext, ACE.
+- Keep a fixed order in legends and panels: AIFS, Aurora, NeuralGCM, WeatherNext.
 - The dark-background shades are the same hues, lightened. They have not been checked numerically for
   colour-blind separation.
-- A sixth model needs a new colour chosen against these five, and added here first.
+- A fifth model needs a new colour chosen against these four, and added here first.
 
 ### Job states
 
@@ -152,7 +151,7 @@ Sentence case for titles. Numbers in tables and axes use tabular figures.
 from matplotlib.colors import LinearSegmentedColormap
 
 MODEL = {"aifs": "#1479f1", "ms-aurora": "#d5523d", "neuralgcm": "#2e9e84",
-         "weathernext": "#fc45c7", "ace": "#c7840d"}
+         "weathernext": "#fc45c7"}
 INK, LINE, MUTED = "#14213d", "#e3e8f0", "#55627a"
 DIVERGING = LinearSegmentedColormap.from_list(
     "aiuq_div", ["#1668e3", "#1e9bff", "#a9d9ff", "#ffffff", "#ffc2b8", "#ff6b57", "#c23a28"], N=11)

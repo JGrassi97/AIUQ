@@ -32,7 +32,7 @@ REPO_DIR = settings.STATE_DIR / "repo.git"
 AUDIT = settings.STATE_DIR / "launcher.log"
 AS_BIN = os.path.join(os.path.dirname(settings.AS_PYTHON), "autosubmit")
 
-MODEL_NAMES = {"aifs": "AIFS", "ms-aurora": "Aurora", "neuralgcm": "NeuralGCM", "weathernext": "WeatherNext", "ace": "ACE"}
+MODEL_NAMES = {"aifs": "AIFS", "ms-aurora": "Aurora", "neuralgcm": "NeuralGCM", "weathernext": "WeatherNext"}
 # Support status per checkpoint and IC source (ok / wip / no), read from docs/support-matrix.yml of the chosen
 # branch (the file behind the README table), so the Launcher never disagrees with the documentation.
 MATRIX_ICS = {"ERA5": "era5", "EERIE (AMIP)": "eerie", "ECMWF analysis": "ecmwf-an", "EC-Earth3 (CMIP6)": "ec-earth3",

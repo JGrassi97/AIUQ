@@ -158,6 +158,11 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   lives and how to add a machine. `tests/test_no_site_paths.py` fails when a personal path or a built-in host
   comes back.
 
+### Removed
+- **ACE**: the planned ACE2-ERA5 integration is dropped. The model is gone from the support matrix
+  (`docs/support-matrix.yml`, README table, Launcher), the documentation, the brand colours (`docs/brand`, four
+  model colours are left) and the dashboard. No code, job or image for it had been added.
+
 ### Fixed
 - **Full float32 precision for NeuralGCM on the GPU**: the `SIM` job now sets `NVIDIA_TF32_OVERRIDE=0`
   (`templates/sim_neuralgcm.sh`; also `templates/sim_weathernext.sh`, the other JAX model, not tested there). On

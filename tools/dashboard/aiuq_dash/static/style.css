@@ -20,7 +20,7 @@
   --skeleton-a: #e6ecf4; --skeleton-b: #f0f4f9;
   --hero-a: #14213d; --hero-b: #1c2c4f;
   --disc-azure: #1e9bff; --disc-coral: #ff6b57; --disc-green: #36c98e; --disc-sun: #ffc233;
-  --model-aifs: #1479f1; --model-ms-aurora: #d5523d; --model-neuralgcm: #2e9e84; --model-weathernext: #fc45c7; --model-ace: #c7840d;
+  --model-aifs: #1479f1; --model-ms-aurora: #d5523d; --model-neuralgcm: #2e9e84; --model-weathernext: #fc45c7;
   --sans: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --display: "Outfit", "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -41,7 +41,7 @@
     --st-held: #ffc233; --st-failed: #ff7a6b; --st-unknown: #7d8db0; --st-skipped: #3a4d75;
     --coast: #f5f8ff; --map-ocean: #182a4d;
     --skeleton-a: #1f3055; --skeleton-b: #263a63;
-    --model-aifs: #4fb2ff; --model-ms-aurora: #ff8674; --model-neuralgcm: #4fd6a8; --model-weathernext: #ff7fd8; --model-ace: #ffc233;
+    --model-aifs: #4fb2ff; --model-ms-aurora: #ff8674; --model-neuralgcm: #4fd6a8; --model-weathernext: #ff7fd8;
   }
 }
 :root[data-theme="dark"] {
@@ -57,7 +57,7 @@
   --st-held: #ffc233; --st-failed: #ff7a6b; --st-unknown: #7d8db0; --st-skipped: #3a4d75;
   --coast: #f5f8ff; --map-ocean: #182a4d;
   --skeleton-a: #1f3055; --skeleton-b: #263a63;
-  --model-aifs: #4fb2ff; --model-ms-aurora: #ff8674; --model-neuralgcm: #4fd6a8; --model-weathernext: #ff7fd8; --model-ace: #ffc233;
+  --model-aifs: #4fb2ff; --model-ms-aurora: #ff8674; --model-neuralgcm: #4fd6a8; --model-weathernext: #ff7fd8;
 }
 
 * { box-sizing: border-box; }
@@ -355,7 +355,6 @@ label.inline { display: inline-flex; align-items: center; gap: 6px; color: var(-
 .mdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--mc, var(--text-muted)); flex: none; margin-right: 6px; vertical-align: 0; }
 [data-model=aifs] { --mc: var(--model-aifs); } [data-model=ms-aurora] { --mc: var(--model-ms-aurora); }
 [data-model=neuralgcm] { --mc: var(--model-neuralgcm); } [data-model=weathernext] { --mc: var(--model-weathernext); }
-[data-model=ace] { --mc: var(--model-ace); }
 
 /* info tooltip */
 .info { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; border: 1.3px solid currentColor; color: var(--text-muted);

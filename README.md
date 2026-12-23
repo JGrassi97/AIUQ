@@ -185,16 +185,6 @@ The framework supports both deterministic and stochastic models. Deterministic m
 <td align="center">⚠️</td>
 <td align="center">⚠️</td>
 </tr>
-<tr>
-<td rowspan="1"><b>ACE</b></td>
-<td rowspan="1">amip (planned)</td>
-<td><a href="https://huggingface.co/allenai/ACE2-ERA5">ACE2-ERA5</a></td>
-<td align="center">❌</td>
-<td align="center">❌</td>
-<td align="center">❌</td>
-<td align="center">❌</td>
-<td align="center">❌</td>
-</tr>
 </table>
 </td>
 <td style="padding-left:20px; vertical-align:top;">

@@ -38,7 +38,7 @@ const SEC_NAME = {
   STORE: "Store outputs", ARCHIVE: "Archive",
 };
 const SEC_SHORT = { PREPARE_ICS: "ICs", SAVE_ICS: "Save", SIM: "Sim", POSTPROCESS: "Post", CLEAN: "Clean", STORE: "Store" };
-const MODEL_NAMES = { aifs: "AIFS", "ms-aurora": "Aurora", neuralgcm: "NeuralGCM", weathernext: "WeatherNext", ace: "ACE" };
+const MODEL_NAMES = { aifs: "AIFS", "ms-aurora": "Aurora", neuralgcm: "NeuralGCM", weathernext: "WeatherNext" };
 const ICS_INFO = { eerie: ["EERIE", "MARS · ECMWF Web API"], era5: ["ERA5", "Google Cloud · ARCO-ERA5"], climatology: ["Climatology", "local fallback"] };
 
 // ------------------------------------------------------------------ helpers
