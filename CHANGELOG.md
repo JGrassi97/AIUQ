@@ -169,6 +169,10 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   With the setting the GPU matches the CPU and the jumps are gone; run time is unchanged. NeuralGCM runs made before
   this fix carry the offset, most visibly in `z`. The PyTorch models (AIFS, Aurora) do not use TF32 for matrix
   products by default.
+- **ERA5 wave spectra fetched only for models that read the wave bands**: `PREPARE_ICS` with `ICS: era5` asked the
+  CDS for the two 2D wave spectra of every start date (about 125 MB each, up to an hour in the CDS queue) for every
+  model. `download_era5.py` now does it only when the model's card lists the period bands (AIFS); for NeuralGCM,
+  Aurora and WeatherNext the bands are approximated from the wave partitions, as before the spectra were introduced.
 - **Ocean-wave period bands from ERA5 for AIFS ENS 2.0** (`h1012` … `h2530`, which ERA5 does not archive): they are
   now integrated from the ERA5 2D wave spectrum (param 140251, 24 directions × 30 frequencies), fetched from the CDS
   dataset `reanalysis-era5-complete` for each initial time (about 125 MB, deleted after use; needs a CDS key in

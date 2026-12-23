@@ -19,7 +19,7 @@ import xarray as xr
 # Local
 from AIUQst_lib.functions import parse_arguments, read_config
 from AIUQst_lib.pressure_levels import check_pressure_levels
-from AIUQst_lib.cards import read_ic_card, read_std_version
+from AIUQst_lib.cards import read_ic_card, read_model_card, read_std_version
 from AIUQst_lib.variables import reassign_long_names_units, define_ics_mappers, drop_optional_missing
 from AIUQst_lib.waves import wave_period_bands
 from AIUQst_lib.era5_spectra import retrieve_spectrum, spectrum_bands_on_grid
@@ -50,13 +50,27 @@ def spectrum_bands(selected: xr.Dataset, spectrum: dict, workdir: str | None) ->
                                coords=coords) for name in per_time[0]}
 
 
+def model_uses_wave_bands(hpcrootdir: str, model: str, ic_card: dict) -> bool:
+    """True if the model's card lists one of the period bands (or if the card cannot be read).
+
+    Only then are the ERA5 2D wave spectra worth fetching (two CDS requests of about 125 MB per start
+    date, which can queue for an hour); the other models never read the bands.
+    """
+    bands = {code for code, spec in ic_card["variables"].items() if spec.get("derived") == "wave_period_bands"}
+    try:
+        return bool(bands & set(read_model_card(hpcrootdir, model)["variables"]))
+    except (OSError, KeyError, TypeError):
+        return True
+
+
 def derive_wave_bands(archive: xr.Dataset, selected: xr.Dataset, ic_card: dict,
-                      missing: dict | None, workdir: str | None = None) -> tuple:
+                      missing: dict | None, workdir: str | None = None, use_spectrum: bool = True) -> tuple:
     """Significant wave heights per period band ('derived: wave_period_bands' in the card).
 
     ERA5 does not archive h1012 ... h2530. With ``auxiliary.wave_spectrum`` in the card they are
-    integrated from the ERA5 2D wave spectrum (CDS, needs a CDS key); if that is not configured or
-    fails, they are approximated from the wave partitions listed under ``auxiliary.wave_partitions``
+    integrated from the ERA5 2D wave spectrum (CDS, needs a CDS key); if that is not configured,
+    fails or ``use_spectrum`` is False (a model that does not read the bands), they are approximated
+    from the wave partitions listed under ``auxiliary.wave_partitions``
     with the spectral shape ``auxiliary.wave_partition_shape`` (default 'jonswap'; see
     AIUQst_lib.waves). The partitions also give the sea mask. Returns the dataset with the derived
     fields and the still-missing variables.
@@ -78,7 +92,7 @@ def derive_wave_bands(archive: xr.Dataset, selected: xr.Dataset, ic_card: dict,
     shape = auxiliary.get("wave_partition_shape", "jonswap")
     bands = wave_period_bands([(source[h], source[p]) for h, p in partitions], shape=shape)
     origin = f"derived from the ERA5 wave partitions ({shape} spectral shape)"
-    spectrum = auxiliary.get("wave_spectrum")
+    spectrum = auxiliary.get("wave_spectrum") if use_spectrum else None
     if spectrum:
         try:
             from_spectrum = spectrum_bands(selected, spectrum, workdir)
@@ -109,6 +123,7 @@ def main() -> None:
     _HPCROOTDIR     = config.get("HPCROOTDIR", "")
     _IC             = config.get("IC_NAME", "")
     _STD_VERSION    = config.get("STD_VERSION", "")
+    _MODEL          = config.get("MODEL_NAME", "")
 
     # Skip download if output already exists and is non-empty
     if os.path.exists(_INI_DATA_PATH) and os.listdir(_INI_DATA_PATH):
@@ -168,7 +183,8 @@ def main() -> None:
     workdir = os.path.dirname(os.path.abspath(_INI_DATA_PATH)) if _INI_DATA_PATH else None
     if workdir:
         os.makedirs(workdir, exist_ok=True)
-    selected, missing_vars = derive_wave_bands(full_era5, selected, ic_card, missing_vars, workdir)
+    selected, missing_vars = derive_wave_bands(full_era5, selected, ic_card, missing_vars, workdir,
+                                               use_spectrum=model_uses_wave_bands(_HPCROOTDIR, _MODEL, ic_card))
 
     # FALLBACK FOR STATIC VARIABLES
     remaining = missing_vars

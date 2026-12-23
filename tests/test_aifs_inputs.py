@@ -247,6 +247,17 @@ def test_spectrum_request_and_cds_credentials(tmp_path, monkeypatch):
         era5_spectra.cds_credentials()
 
 
+def test_only_models_that_read_the_bands_fetch_the_spectrum():
+    # Two CDS requests of ~125 MB per start date, which can queue for an hour: not for models that never read the bands.
+    pytest.importorskip("gcsfs")
+    import download_era5
+    card = yaml.safe_load((ROOT / "conf" / "cards" / "ics" / "era5_card.yml").read_text())
+    uses = {model: download_era5.model_uses_wave_bands(str(ROOT), model, card)
+            for model in ("aifs", "neuralgcm", "ms-aurora", "weathernext")}
+    assert uses == {"aifs": True, "neuralgcm": False, "ms-aurora": False, "weathernext": False}
+    assert download_era5.model_uses_wave_bands(str(ROOT), "", card)        # unknown model: as before
+
+
 def test_era5_card_asks_for_the_spectrum_with_a_partition_fallback():
     card = yaml.safe_load((ROOT / "conf" / "cards" / "ics" / "era5_card.yml").read_text())
     assert card["auxiliary"]["wave_spectrum"]["dataset"] == "reanalysis-era5-complete"
