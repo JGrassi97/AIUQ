@@ -59,3 +59,11 @@ def test_store_scripts(path):
         assert not PLACEHOLDER.search(text)                                # sourced as is, never rendered
     if shutil.which("bash"):
         subprocess.run(["bash", "-n", str(ROOT / path)], check=True)
+
+
+@pytest.mark.parametrize("name", ["sim_neuralgcm.sh", "sim_weathernext.sh"])
+def test_jax_models_run_with_full_float32_on_the_gpu(name):
+    # TF32 (default on recent NVIDIA cards) rounds the inputs of JAX matrix products to a 10-bit mantissa:
+    # in NeuralGCM the global-mean geopotential was offset and jumped by about 90 m2 s-2.
+    text = (ROOT / "templates" / name).read_text()
+    assert "--env NVIDIA_TF32_OVERRIDE=0" in text

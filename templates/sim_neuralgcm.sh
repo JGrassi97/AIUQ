@@ -20,12 +20,15 @@ if [ "$PLATFORM_NAME" = "MARENOSTRUM5" ]; then
     ml singularity
 fi
 
+# NVIDIA_TF32_OVERRIDE=0: full float32 matrix products on the GPU. With TF32 (the default on recent NVIDIA
+# cards) JAX rounds their inputs to a 10-bit mantissa, which shifts the global-mean geopotential in steps.
 singularity exec --nv \
     --bind "$HPCROOTDIR:$HPCROOTDIR" \
     --bind "$AIUQ_ROOT:$AIUQ_ROOT:ro" \
     --env HPCROOTDIR="$HPCROOTDIR" \
     --env configfile="$configfile" \
     --env AIUQ_OUTPUT_RECORD="$OUTPUT_RECORD" \
+    --env NVIDIA_TF32_OVERRIDE=0 \
     "$SIF_PATH" \
     python3 "$HPCROOTDIR/runscripts/sim_neuralgcm.py" \
         -c "$configfile"

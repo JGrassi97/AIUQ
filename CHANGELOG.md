@@ -159,6 +159,16 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   comes back.
 
 ### Fixed
+- **Full float32 precision for NeuralGCM on the GPU**: the `SIM` job now sets `NVIDIA_TF32_OVERRIDE=0`
+  (`templates/sim_neuralgcm.sh`; also `templates/sim_weathernext.sh`, the other JAX model, not tested there). On
+  recent NVIDIA cards (FELIPE's L40S) JAX matrix products use TF32 by default, which rounds their inputs to a 10-bit
+  mantissa. In NeuralGCM this rounds the global mean of log surface pressure in the spectral transform: the decoded
+  geopotential was offset at every level (global mean at 1000 hPa 796 instead of 920 m² s⁻² for 1992-08-23, as on the
+  CPU) and jumped by about 90 m² s⁻² (1.1 hPa) in one model step whenever that mean crossed a rounding boundary
+  (212 of 300 30-day runs had one to three jumps); the hour-to-hour noise of the global mean was four times larger.
+  With the setting the GPU matches the CPU and the jumps are gone; run time is unchanged. NeuralGCM runs made before
+  this fix carry the offset, most visibly in `z`. The PyTorch models (AIFS, Aurora) do not use TF32 for matrix
+  products by default.
 - **Ocean-wave period bands from ERA5 for AIFS ENS 2.0** (`h1012` … `h2530`, which ERA5 does not archive): they are
   now integrated from the ERA5 2D wave spectrum (param 140251, 24 directions × 30 frequencies), fetched from the CDS
   dataset `reanalysis-era5-complete` for each initial time (about 125 MB, deleted after use; needs a CDS key in
