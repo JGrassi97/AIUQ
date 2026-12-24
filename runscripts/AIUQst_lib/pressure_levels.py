@@ -70,27 +70,24 @@ def check_pressure_levels(in_dataset: xr.Dataset, ic_card: dict, pressure_levels
         logging.warning(f"Units found '{units_found}' do not match expected '{units_expected}'")
         logging.info("Looking for conversion methods available")
 
-    # CHECK 3 - Levels are as expected - Include reinterpolation if necessary
-    if len(levels_expected) != len(levels_found):
-        logging.info("Levels match the expected values")
-
-        if len(levels_required) > len(levels_found):
-            logging.warning("WARNING - Levels found are less than required values")
-        elif len(levels_required) < len(levels_found):
-            logging.warning("WARNING - Levels found are more than required values")
-        in_dataset = in_dataset.interp(level=levels_required)
-
+    # CHECK 3 - Levels are the required ones - otherwise interpolate linearly in log(p), as the other IC sources do.
+    # Linear in p overestimates the geopotential between two levels (tens of metres in the troposphere, kilometres
+    # between 1 and 5 hPa).
+    if len(levels_found) == len(levels_required) and np.array_equal(np.sort(levels_found), np.sort(levels_required)):
+        logging.info("Levels match the required values")
+        if not np.array_equal(levels_found, levels_required):
+            in_dataset = in_dataset.sel(level=levels_required)
     else:
-        if all(levels_expected == levels_found):
-            logging.info("Levels match the expected values")
-        else:
-            logging.info("Reinterpolating to required levels")
-            in_dataset = in_dataset.interp(level=levels_required)
+        logging.info(f"Interpolating {len(levels_found)} levels to the {len(levels_required)} required ones, "
+                     "linearly in log(p)")
+        in_dataset = to_standard_levels(in_dataset, levels_required)
+        if not in_dataset.attrs.get("levels_extrapolated_hPa"):
+            in_dataset.attrs.pop("levels_extrapolated_hPa", None)
 
     return in_dataset
 
 
-# Interpolation to the standard levels (shared by the ECMWF Open Data, EC-Earth3 and EERIE coupled ICs) ---------
+# Interpolation to the standard levels (shared by all the IC sources) -------------------------------------------------
 
 # US Standard Atmosphere 1976 layers: (base pressure Pa, base temperature K, lapse rate dT/dh K/m)
 _STD_ATMOSPHERE = [

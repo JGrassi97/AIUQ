@@ -128,6 +128,8 @@ credentials. It is a climate-model state, not an analysis.
   are refused before the retrieval.
 * **Request.** Four MARS requests per start date (surface, 2 m, soil, 19 pressure
   levels) on 0.25°, instantaneous fields at 00 and 06 UTC.
+* **Levels.** The 19 pressure levels (1000–1 hPa) are interpolated to the 37 standard
+  levels in log-pressure; the 19 archived levels are kept as they are.
 * **Provenance.** The initial conditions carry ``aiuq_ics_class``, ``aiuq_ics_expver``,
   ``aiuq_ics_realization``, ``aiuq_ics_date``, ``aiuq_ics_time``, ``aiuq_ics_source``
   and ``aiuq_ics_check``; every output file repeats them (see :doc:`outputs`).

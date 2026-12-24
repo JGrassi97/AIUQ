@@ -408,6 +408,8 @@ MODEL:
   ICS_MEMBER: 1              # MARS realization
 ```
 
+- **Levels.** The 19 archived pressure levels (1000-1 hPa) are interpolated to the 37 standard levels in
+  log-pressure; the archived levels are kept as they are.
 - **Provenance.** The initial conditions and every output file say where the state comes from: `aiuq_ics_class`,
   `aiuq_ics_expver`, `aiuq_ics_realization`, `aiuq_ics_date`, `aiuq_ics_time`, `aiuq_ics_source` (one line) and
   `aiuq_ics_check` (the result of the check below).

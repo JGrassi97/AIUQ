@@ -5,6 +5,14 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
 ## [1.1.0] - unreleased
 
 ### Fixed
+- **EERIE initial conditions were interpolated linearly in pressure between levels** (`ICS: eerie`): MARS holds 19
+  pressure levels, and the 18 other standard levels were filled by `check_pressure_levels` with an interpolation linear in
+  p, while every other source (`ecmwf-an`, `ec-earth3`, `eerie-fesom`) interpolates in log(p). Geopotential is close to
+  linear in log(p), so on those levels it was too high: about 40 m at 775 hPa, 70 m at 350 hPa, 120 m at 125 hPa and
+  2 km at 2-3 hPa (global means of two start dates); t, u, v and q went through the same interpolation. The 19 archived
+  levels were not affected. `check_pressure_levels` now calls `to_standard_levels` (log(p)), for every caller; ERA5 has
+  all 37 levels and is unchanged. Initial conditions from EERIE made before this change, and the forecasts started
+  from them, carry the old interpolation.
 - **EERIE initial conditions came from another simulation than the 10-member ensemble** (`ICS: eerie`): the MARS
   request used `expver=0001`, the single-member Tco1279 (9 km) run, while the EERIE ensemble used for verification is
   `expver=0002` (Tco399, 28 km, 10 members). The two share SST and sea ice but have independent weather, so forecasts
