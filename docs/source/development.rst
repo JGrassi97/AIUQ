@@ -49,7 +49,12 @@ of the missing fields. ERA5 provides them from ARCO ERA5; the period bands, whic
 ERA5 does not archive, are integrated from the ERA5 2D wave spectrum fetched from
 the Copernicus Climate Data Store (``reanalysis-era5-complete``, needs a CDS key in
 ``~/.cdsapirc``), or, if that fails, approximated from the wave partitions spread
-over the bands with a JONSWAP spectrum. The ECMWF analysis takes all of them from
+over the bands with a JONSWAP spectrum. Each of the two requests of a start date
+waits in the CDS queue for up to ``auxiliary.wave_spectrum.timeout_s`` seconds
+(``conf/cards/ics/era5_card.yml``, 6 hours), so ``PREPARE_ICS`` has a wallclock of
+13 hours; the approximation costs forecast skill in the first week, and the only
+trace of it is a warning in the ``PREPARE_ICS`` log and the ``source`` attribute
+of the bands in the initial conditions. The ECMWF analysis takes all of them from
 the ``wave`` stream of ECMWF Open Data.
 
 Output-only variables (diagnostics, accumulations, mean rates and fluxes such as

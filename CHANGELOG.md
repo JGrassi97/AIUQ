@@ -5,6 +5,16 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
 ## [1.1.0] - unreleased
 
 ### Fixed
+- **ERA5 wave spectra: the wait for the CDS was too short** (`ICS: era5` with AIFS ENS 2.0): `PREPARE_ICS` gave up on a
+  2D wave spectrum after one hour in the CDS queue and built the period bands `h1012` … `h2530` from the wave
+  partitions instead, with only a warning in the log. In two reforecasts of December 2026 this happened on 5 of 16 start
+  dates, every time with the request still queued; when the spectrum came, it came within a quarter of an hour. The wait
+  is now 6 hours per request (`auxiliary.wave_spectrum.timeout_s` in `conf/cards/ics/era5_card.yml`, and the default of
+  `retrieve_spectrum`), the status of the CDS job is asked less often as the wait grows (every 5 s at first, up to every
+  60 s) and its changes are logged. `PREPARE_ICS` with ERA5 has a wallclock of 13 hours and its platforms
+  (`FELIPE`, `MARENOSTRUM5-LOGIN-NOOVERLAP-2`) a `MAX_WALLCLOCK` of 14 hours. Initial conditions made before this change
+  may carry the approximation: look for "wave spectrum not available" in the `PREPARE_ICS` log, or at the `source`
+  attribute of the bands.
 - **EERIE initial conditions were interpolated linearly in pressure between levels** (`ICS: eerie`): MARS holds 19
   pressure levels, and the 18 other standard levels were filled by `check_pressure_levels` with an interpolation linear in
   p, while every other source (`ecmwf-an`, `ec-earth3`, `eerie-fesom`) interpolates in log(p). Geopotential is close to

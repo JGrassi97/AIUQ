@@ -55,7 +55,8 @@ PLATFORMS:
     TEMP_DIR: ''
     PROCESSORS_PER_NODE: 112
     CUSTOM_DIRECTIVES: ''
-    MAX_WALLCLOCK: '01:30'
+    # Above the longest job of this platform: PREPARE_ICS with ERA5 (13 h, the wait for the CDS wave spectra).
+    MAX_WALLCLOCK: '14:00'
     MAX_WAITING_JOBS: 20
     TOTAL_JOBS: 2
 
@@ -86,7 +87,8 @@ PLATFORMS:
     SCRATCH_DIR: "/work/users/%PLATFORM.USER_CODE%/autosubmit_scratch"
     QUEUE: serial
     TOTAL_JOBS: 1
-    MAX_WALLCLOCK: "02:00"
+    # Above the longest job of this platform: PREPARE_ICS with ERA5 (13 h, the wait for the CDS wave spectra).
+    MAX_WALLCLOCK: "14:00"
 
   FELIPE-INFERENCE:
     TYPE: SLURM

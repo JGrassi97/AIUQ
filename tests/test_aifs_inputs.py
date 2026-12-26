@@ -265,6 +265,53 @@ def test_era5_card_asks_for_the_spectrum_with_a_partition_fallback():
     assert card["auxiliary"]["wave_partition_shape"] == "jonswap"
 
 
+def test_prepare_ics_outlasts_the_wait_for_the_two_wave_spectra():
+    """One hour per CDS request was too short (the request was still queued); the job must outlast two waits."""
+    from AIUQst_lib import era5_spectra
+
+    def seconds(wallclock):
+        hours, minutes = str(wallclock).split(":")[:2]
+        return int(hours) * 3600 + int(minutes) * 60
+
+    card = yaml.safe_load((ROOT / "conf" / "cards" / "ics" / "era5_card.yml").read_text())
+    timeout = card["auxiliary"]["wave_spectrum"]["timeout_s"]
+    assert timeout == era5_spectra.DEFAULT_TIMEOUT >= 6 * 3600
+    platforms = yaml.safe_load((ROOT / "conf" / "platforms.yml").read_text())["PLATFORMS"]
+    for site in ("FELIPE", "MARENOSTRUM5"):
+        job = yaml.safe_load((ROOT / "conf" / "jobs" / site / "ics" / "era5" / "era5.yml").read_text())["JOBS"]["PREPARE_ICS"]
+        assert seconds(job["WALLCLOCK"]) > 2 * timeout, site
+        assert seconds(platforms[job["PLATFORM"]]["MAX_WALLCLOCK"]) >= seconds(job["WALLCLOCK"]), site
+
+
+def test_the_status_of_a_cds_job_is_asked_less_often_as_the_wait_grows(tmp_path, monkeypatch):
+    import sys
+    import types
+    from AIUQst_lib import era5_spectra
+
+    class Response:
+        def __init__(self, body):
+            self.body = body
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return self.body
+
+    states = iter(["accepted"] * 9 + ["failed"])
+    fake = types.SimpleNamespace(post=lambda *a, **k: Response({"jobID": "abc"}),
+                                 get=lambda *a, **k: Response({"status": next(states)}),
+                                 delete=lambda url, **k: Response({}))
+    waits = []
+    monkeypatch.setitem(sys.modules, "requests", fake)
+    monkeypatch.setattr(era5_spectra._time, "sleep", waits.append)
+    monkeypatch.setenv("CDSAPI_URL", "https://example.invalid/api")
+    monkeypatch.setenv("CDSAPI_KEY", "abc-123")
+    with pytest.raises(RuntimeError):
+        era5_spectra.retrieve_spectrum(np.datetime64("2008-01-11T00"), str(tmp_path / "s.grib"))
+    assert waits[0] == 5 and waits == sorted(waits) and waits[-1] == era5_spectra.MAX_POLL
+
+
 def test_spectrum_request_takes_several_dates_of_one_hour():
     times = [np.datetime64("2008-01-01T00"), np.datetime64("2008-01-09T00")]
     assert era5_spectra.spectrum_request(times)["date"] == "2008-01-01/2008-01-09"
