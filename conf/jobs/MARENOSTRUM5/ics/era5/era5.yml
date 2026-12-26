@@ -4,3 +4,6 @@ JOBS:
     FILE: templates/prepare_ics.sh,templates/config.yml
     PLATFORM: "MARENOSTRUM5-LOGIN-NOOVERLAP-2"
     RUNNING: DATE
+    # The ERA5 2D wave spectra (AIFS ENS 2.0) wait in the CDS queue for up to 6 h each, two per start date
+    # (auxiliary.wave_spectrum.timeout_s in conf/cards/ics/era5_card.yml): keep this above twice that.
+    WALLCLOCK: "13:00"

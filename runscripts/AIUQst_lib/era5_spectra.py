@@ -22,6 +22,11 @@ from AIUQst_lib.waves import ERA5_SPECTRUM_FREQUENCIES, WAVE_PERIOD_BANDS, bands
 
 DEFAULT_DATASET = "reanalysis-era5-complete"
 DIRECTIONS = 24
+# Longest wait for one CDS request (s). The request goes to the MARS tapes and its time is almost all queue:
+# under a minute to a quarter of an hour on a quiet day, more than an hour on a busy one. One hour was too
+# short (5 of 16 start dates of two reforecasts gave up with the request still queued).
+DEFAULT_TIMEOUT = 6 * 3600
+MAX_POLL = 60     # s between two status requests, once the wait is long
 
 
 def cds_credentials() -> tuple:
@@ -52,10 +57,12 @@ def spectrum_request(when) -> dict:
             "date": "/".join(stamp.strftime("%Y-%m-%d") for stamp in stamps), "time": stamps[0].strftime("%H:00:00")}
 
 
-def retrieve_spectrum(when, target, dataset=DEFAULT_DATASET, timeout=3600, poll=5):
+def retrieve_spectrum(when, target, dataset=DEFAULT_DATASET, timeout=DEFAULT_TIMEOUT, poll=5):
     """Download the ERA5 2D wave spectrum at ``when`` (one time or several, see ``spectrum_request``) into
-    ``target`` (GRIB) through the CDS API. A job given up on (timeout, error, interrupt) is cancelled: left
-    behind, it stays in the account's queue and delays or gets rejected the following ones."""
+    ``target`` (GRIB) through the CDS API, waiting up to ``timeout`` seconds for the CDS job. The status is
+    asked every ``poll`` seconds at first, then less and less often (up to every ``MAX_POLL`` seconds). A job
+    given up on (timeout, error, interrupt) is cancelled: left behind, it stays in the account's queue and
+    delays or gets rejected the following ones."""
     import requests
     url, key = cds_credentials()
     headers = {"PRIVATE-TOKEN": key}
@@ -64,18 +71,24 @@ def retrieve_spectrum(when, target, dataset=DEFAULT_DATASET, timeout=3600, poll=
     response.raise_for_status()
     job = response.json()["jobID"]
     start = _time.monotonic()
+    delay, last_state = poll, None
     try:
         while True:
             status = requests.get(f"{url}/retrieve/v1/jobs/{job}", headers=headers, timeout=60)
             status.raise_for_status()
             state = status.json().get("status")
+            if state != last_state:
+                logging.info(f"CDS job {job} for the wave spectrum at {when}: {state} "
+                             f"after {_time.monotonic() - start:.0f} s")
+                last_state = state
             if state == "successful":
                 break
             if state in ("failed", "rejected", "dismissed", "deleted"):
                 raise RuntimeError(f"CDS job {job} for the wave spectrum at {when}: {state}")
             if _time.monotonic() - start > timeout:
                 raise TimeoutError(f"CDS job {job} for the wave spectrum at {when} still {state} after {timeout} s")
-            _time.sleep(poll)
+            _time.sleep(delay)
+            delay = min(delay * 1.5, max(poll, MAX_POLL))
     except BaseException:
         try:
             requests.delete(f"{url}/retrieve/v1/jobs/{job}", headers=headers, timeout=60).raise_for_status()

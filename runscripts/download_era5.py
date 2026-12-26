@@ -22,7 +22,7 @@ from AIUQst_lib.pressure_levels import check_pressure_levels
 from AIUQst_lib.cards import read_ic_card, read_model_card, read_std_version
 from AIUQst_lib.variables import reassign_long_names_units, define_ics_mappers, drop_optional_missing
 from AIUQst_lib.waves import wave_period_bands
-from AIUQst_lib.era5_spectra import retrieve_spectrum, spectrum_bands_on_grid
+from AIUQst_lib.era5_spectra import DEFAULT_TIMEOUT, retrieve_spectrum, spectrum_bands_on_grid
 from AIUQst_lib.support_data import align_support_grid
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
@@ -37,7 +37,7 @@ def spectrum_bands(selected: xr.Dataset, spectrum: dict, workdir: str | None) ->
     fetched or read. The spectra are downloaded to a temporary folder and deleted afterwards.
     """
     dataset = spectrum.get("dataset", "reanalysis-era5-complete")
-    timeout = int(spectrum.get("timeout_s", 3600))
+    timeout = int(spectrum.get("timeout_s", DEFAULT_TIMEOUT))
     latitude, longitude = selected["latitude"].values, selected["longitude"].values
     per_time = []
     with tempfile.TemporaryDirectory(prefix="era5_wave_spectra_", dir=workdir) as tmp:
@@ -54,7 +54,7 @@ def model_uses_wave_bands(hpcrootdir: str, model: str, ic_card: dict) -> bool:
     """True if the model's card lists one of the period bands (or if the card cannot be read).
 
     Only then are the ERA5 2D wave spectra worth fetching (two CDS requests of about 125 MB per start
-    date, which can queue for an hour); the other models never read the bands.
+    date, which can queue for more than an hour); the other models never read the bands.
     """
     bands = {code for code, spec in ic_card["variables"].items() if spec.get("derived") == "wave_period_bands"}
     try:
