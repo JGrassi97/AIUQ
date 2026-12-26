@@ -3,8 +3,8 @@ ERA5 ocean-wave climatology for initial conditions without wave fields (EERIE AM
 
 AIFS ENS 2.0 takes eleven ocean-wave inputs (``type: wave`` in AIUQ-st v100): swh, mwd, mwp, cdww, the
 significant wave heights of six period bands (h1012 ... h2530) and the model bathymetry wmb. Climate-model
-states such as EERIE have none of them; tests on ERA5 start dates (December 2026) showed that the ERA5
-climatology of the calendar day does not degrade the atmospheric forecast against the true ERA5 waves.
+states such as EERIE have none of them. They take the ERA5 climatology of the calendar day: on 5 ERA5 start dates
+(December 2026) its fair CRPS against the true ERA5 waves was about 1 % worse on days 1-7 and within 1 % afterwards.
 
 The climatology is precomputed by ``runscripts/build_wave_climatology.py`` (zarr store,
 ``WAVE_CLIMATOLOGY_DATA`` in templates/config.yml) from ARCO ERA5 1991-2020 on the 0.25 deg grid:

@@ -189,12 +189,15 @@ AIFS ENS 2.0 needs eleven ocean-wave inputs (``swh mwd mwp cdww wmb h1012 … h2
 which neither EERIE source (``eerie``, ``eerie-fesom``) publishes. ``PREPARE_ICS`` fills
 them from an ERA5 climatology of the calendar day and UTC hour (1991–2020), precomputed
 once in ``WAVE_CLIMATOLOGY_DATA`` (``<SUPPORT_FOLDER>/climatology/AIUQ-wave-climatology.zarr``,
-built by ``runscripts/build_wave_climatology.sh``, ~4 GB).
+built by ``runscripts/build_wave_climatology.sh``, ~4 GB). The build needs a CDS key for
+the ERA5 2D wave spectra and takes one to a few days, set by the CDS queue; it resumes
+when run again.
 
 * **Fields.** ``swh``, ``mwp``, ``cdww``: means over the years; ``mwd``: circular mean;
   ``h1012`` … ``h2530``: square root of the mean band energy, the bands of each year
-  derived from the ERA5 wind-sea and swell partitions as for ``era5``; ``wmb``: the
-  ERA5 model bathymetry. 29 February averages the leap years only.
+  integrated from the ERA5 2D wave spectrum as for ``era5``, on every 8th calendar
+  day and interpolated in between; ``wmb``: the ERA5 model bathymetry. 29 February
+  averages the leap years only.
 * **Masks.** The fields follow EERIE's own surface: NaN over land (where its SST is
   undefined) and, except ``cdww`` and ``wmb``, over sea ice above 30 %, as the ERA5 wave
   fields are. Open-water points of EERIE where the ERA5 climatology is undefined (a
@@ -202,9 +205,9 @@ built by ``runscripts/build_wave_climatology.sh``, ~4 GB).
   and 0 for the period bands; farther points stay NaN.
 * **Provenance.** Each wave variable carries ``source`` and ``fallback_reason``
   attributes, and the initial conditions a ``wave_fields`` attribute.
-* **Effect.** On ERA5 start dates, AIFS ENS 2.0 with climatological waves was not worse
-  than with the true ERA5 waves (better in days 1–10, equal in days 11–20, 0.4–2 %
-  worse in days 21–30).
+* **Effect.** On 5 ERA5 start dates, the fair CRPS of AIFS ENS 2.0 with climatological
+  waves, against the true ERA5 waves, was about 1 % worse on days 1–7 and within 1 %
+  on days 8–30.
 * Without the store, the wave fields are left out of EERIE ICs with a warning; only
   AIFS ENS 2.0 needs them.
 

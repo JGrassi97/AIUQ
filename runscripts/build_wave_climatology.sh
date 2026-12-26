@@ -4,7 +4,8 @@
 #   bash runscripts/build_wave_climatology.sh <STORE> <SIF> [PARTITION] [TASKS] [DAYS]
 #
 # STORE      output zarr, e.g. <SUPPORT_FOLDER>/climatology/AIUQ-wave-climatology.zarr (WAVE_CLIMATOLOGY_DATA)
-# SIF        Singularity image with xarray, zarr and gcsfs (image_era.sif)
+# SIF        Singularity image with xarray, zarr, gcsfs, cdsapi and eccodes (image_era.sif); the spectra need a CDS
+#            key (~/.cdsapirc) and take one to a few days in the CDS queue
 # PARTITION  CPU partition (default felipe); TASKS parallel array tasks (default 6); DAYS (default 1-366)
 #
 # Submits: init (unless STORE exists) -> the CDS spectra -> an array of TASKS jobs over the days -> finalize. Re-running
