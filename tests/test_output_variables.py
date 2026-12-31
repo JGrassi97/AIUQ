@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "runscripts"))
 from AIUQst_lib.cards import read_std_version  # noqa: E402
 from AIUQst_lib.output import time_cell, variable_attributes  # noqa: E402
 from AIUQst_lib.variables import (checkpoint_entry, deaccumulate, output_specs,  # noqa: E402
-                                  resample_daily, resolve_outputs)
+                                  resample_daily, resolve_outputs, split_unfinished_day)
 
 STD = read_std_version(str(ROOT), "v100")
 MODELS = ("aifs", "ms-aurora", "neuralgcm", "weathernext")
@@ -168,6 +168,18 @@ def test_daily_totals_use_periods_ending_in_the_day():
     assert list(daily.tp.values) == [2.0, 4.0] and "step" not in daily.coords
     mean = resample_daily(ds, "tp", accumulated=False)
     assert list(mean.tp.values) == [1.0, 1.0, 1.0]
+
+
+@pytest.mark.parametrize("accumulated, finished", [(False, 4), (True, 5)])
+def test_split_unfinished_day(accumulated, finished):
+    """00 UTC starts the day of a mean and ends the day of a total."""
+    t = pd.date_range("2020-01-01T00", periods=7, freq="6h")          # to 12 UTC of the second day
+    ds = xr.Dataset({"x": ("valid_time", np.arange(7.0))}, coords={"valid_time": t})
+    done, rest = split_unfinished_day(ds, accumulated, np.datetime64("2020-01-02T18"))
+    assert list(done.x.values) == list(range(finished)) and list(rest.x.values) == list(range(finished, 7))
+    # 00 UTC of the third day comes next: the second day is finished only for a mean
+    done, rest = split_unfinished_day(ds, accumulated, np.datetime64("2020-01-03T00"))
+    assert (done.sizes["valid_time"], rest.sizes["valid_time"]) == ((5, 2) if accumulated else (7, 0))
 
 
 def test_daily_output_of_values_that_change_within_the_day():

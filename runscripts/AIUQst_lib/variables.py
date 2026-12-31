@@ -295,3 +295,19 @@ def resample_daily(dataset, variable: str, accumulated: bool):
         out = out.groupby(day).sum(min_count=1).rename({"day": "valid_time"})
         return out
     return dataset.resample(valid_time="1D").mean()
+
+
+def day_of(valid_time, accumulated: bool):
+    """Day (datetime64[D]) whose daily value takes the step at ``valid_time``, as in :func:`resample_daily`."""
+    seconds = np.asarray(valid_time).astype("datetime64[s]")
+    return (seconds - np.timedelta64(int(accumulated), "s")).astype("datetime64[D]")
+
+
+def split_unfinished_day(dataset, accumulated: bool, next_time):
+    """Split the steps of a part of a run into ``(steps of finished days, steps of the unfinished day)``.
+
+    ``next_time`` is the valid time of the first step still to come: its day is not finished. Used by runs
+    that write their daily output in parts, to keep the steps of that day for the next part.
+    """
+    unfinished = day_of(dataset["valid_time"].values, accumulated) == day_of(next_time, accumulated)
+    return tuple(dataset.isel(valid_time=np.flatnonzero(steps)) for steps in (~unfinished, unfinished))
