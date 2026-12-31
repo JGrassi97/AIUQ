@@ -19,6 +19,7 @@ const context = vm.createContext({
   S: { list: [] }, ICONS: { warn: "", info: "" }, esc,
   fmtBytes: (b) => `${(b / 1e9).toFixed(1)} GB`, fmtDate: (d) => d, fmtDur: (s) => `${s} s`,
   seg: (k, options, current) => `<div class="seg" data-k="${k}">${options.map(([v, t]) => `<button data-v="${v}" class="${v === current ? "on" : ""}">${t}</button>`).join("")}</div>`,
+  addEventListener() {},   // the script listens to the page's scroll as soon as it is loaded
   toast() {}, api: async () => ({}), groupedExps: () => [],
 });
 vm.runInContext(source + "\n;globalThis.__L = L; globalThis.__f = { fixCfg, buildForm, compressionBlock, cmpPreset, cmpStorageText, onFormClick, onFormChange, onFormInput, outVars };", context);
@@ -46,28 +47,28 @@ const change = (k, value) => f.onFormChange({ target: { dataset: { k }, value } 
 // the default follows the initial conditions until a preset is chosen
 f.fixCfg(); f.buildForm();
 assert.equal(f.cmpPreset(), "lossless");
-assert.match(form.innerHTML, /Output compression/);
-assert.match(form.innerHTML, /Proposed for ERA5 initial conditions/);
+assert.match(form.innerHTML, /<span>Compression<\/span>/);
+assert.match(form.innerHTML, /<span class="cnt">proposed for ERA5<\/span>/);
 click("ics", "ecmwf-an");
 assert.equal(f.cmpPreset(), "mixed");
 assert.equal(L.cfg.out_compression, null, "nothing is sent while the default is used: the server applies the same default");
-assert.match(form.innerHTML, /t2m<\/span> step 1 °C/);
-assert.match(form.innerHTML, /tp<\/span> step 0\.1 mm/);
-assert.match(form.innerHTML, /q<\/span> 12 significant bits/);
-assert.match(form.innerHTML, /z<\/span> step 1 m/);
+assert.match(form.innerHTML, /<b class="mono">t2m<\/b> step 1 °C<\/span>/);
+assert.match(form.innerHTML, /<b class="mono">tp<\/b> step 0\.1 mm<\/span>/);
+assert.match(form.innerHTML, /<b class="mono">q<\/b> 12 significant bits<\/span>/);
+assert.match(form.innerHTML, /<b class="mono">z<\/b> step 1 m<\/span>/);
 
 // choosing a preset, sizes from the preview
 L.preview = { compression: { preset: "integer", sizes: { none: 64e9, lossless: 21e9, bits: 8e9, integer: 2.9e9, mixed: 3.2e9 } } };
 click("out_compression", "integer");
 assert.equal(L.cfg.out_compression, "integer");
-assert.match(form.innerHTML, /tp<\/span> step 1 mm/);
+assert.match(form.innerHTML, /<b class="mono">tp<\/b> step 1 mm<\/span>/);
 assert.match(form.innerHTML, /~2\.9 GB/);
 assert.match(form.innerHTML, /Back to the default \(mixed\)/);
 
 // advanced options: only what differs from the default is kept
 input("cmp.keepbits", "9"); input("cmp.complevel", "3"); segClick("cmp.chunks", "map");
 assert.deepEqual({ ...L.cfg.out_compression_opts }, { keepbits: 9, complevel: 3, chunks: "map" });
-assert.match(form.innerHTML, /q<\/span> 9 significant bits/);
+assert.match(form.innerHTML, /<b class="mono">q<\/b> 9 significant bits<\/span>/);
 input("cmp.keepbits", "12"); input("cmp.complevel", "1"); segClick("cmp.chunks", "point");
 assert.deepEqual({ ...L.cfg.out_compression_opts }, {});
 
