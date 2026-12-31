@@ -1,0 +1,530 @@
+{
+  "about": [
+    "Support files of AIUQ, read by remote_set/support_folder.py (setup and check).",
+    "path: destination in the support folder. needed_by: rules; a file is needed when one rule matches, and a rule matches when each of its keys (models, checkpoints, ics, forcings) has a value among the user's choices.",
+    "Source: url + size (bytes) + sha256 or md5 as published by the source (checked 2026-12-31), recipe (a file of remote_set/; the image can be built as soon as the recipe exists), or no_source: reason. long_job: a script that builds the file; it is only suggested, never started.",
+    "Every checkpoint of docs/support-matrix.yml must be here (tests/test_support_folder.py)."
+  ],
+  "folders": [
+    "models/neuralgcm",
+    "models/aifs",
+    "models/ms-aurora",
+    "models/weathernext",
+    "sif",
+    "static",
+    "climatology",
+    "amip-forcings"
+  ],
+  "models": {
+    "neuralgcm": [
+      "stochastic_1_4_deg.pkl",
+      "stochastic_precip_2_8_deg.pkl",
+      "stochastic_evap_2_8_deg.pkl",
+      "deterministic_0_7_deg.pkl",
+      "deterministic_1_4_deg.pkl",
+      "deterministic_2_8_deg.pkl"
+    ],
+    "aifs": [
+      "aifs-single-mse-1.1.ckpt",
+      "aifs-ens-crps-1.0.ckpt",
+      "aifs-ens-crps-2.0.ckpt"
+    ],
+    "ms-aurora": [
+      "aurora-0.25-pretrained.ckpt",
+      "aurora-0.25-finetuned.ckpt",
+      "aurora-0.25-v1.5.ckpt",
+      "aurora-0.25-v1.5-ensemble.ckpt"
+    ],
+    "weathernext": [
+      "WeatherNext2_2025",
+      "WeatherNextCyclones_Mini_2024"
+    ]
+  },
+  "ics": [
+    "era5",
+    "eerie",
+    "ecmwf-an",
+    "ec-earth3",
+    "eerie-fesom"
+  ],
+  "forcings": [
+    "ESA-CCI-v3.0",
+    "AIMIP"
+  ],
+  "files": [
+    {
+      "path": "models/neuralgcm/stochastic_1_4_deg.pkl",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "stochastic_1_4_deg.pkl"
+          ]
+        }
+      ],
+      "url": "https://storage.googleapis.com/neuralgcm/models/v1/stochastic_1_4_deg.pkl",
+      "size": 46753391,
+      "md5": "ac7c9dc27eb1c633184491ef3ec6db2b"
+    },
+    {
+      "path": "models/neuralgcm/stochastic_precip_2_8_deg.pkl",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "stochastic_precip_2_8_deg.pkl"
+          ]
+        }
+      ],
+      "url": "https://storage.googleapis.com/neuralgcm/models/v1_precip/stochastic_precip_2_8_deg.pkl",
+      "size": 44898125,
+      "md5": "6de9d67070f8fd64384a2ca667d3f3f7"
+    },
+    {
+      "path": "models/neuralgcm/stochastic_evap_2_8_deg.pkl",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "stochastic_evap_2_8_deg.pkl"
+          ]
+        }
+      ],
+      "url": "https://storage.googleapis.com/neuralgcm/models/v1_precip/stochastic_evap_2_8_deg.pkl",
+      "size": 44620745,
+      "md5": "dd3b5420e2cac88901711453fa3b8fce"
+    },
+    {
+      "path": "models/neuralgcm/deterministic_0_7_deg.pkl",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "deterministic_0_7_deg.pkl"
+          ]
+        }
+      ],
+      "url": "https://storage.googleapis.com/neuralgcm/models/v1/deterministic_0_7_deg.pkl",
+      "size": 126711460,
+      "md5": "d1ad1427b6a0d226bf87550e4888be63"
+    },
+    {
+      "path": "models/neuralgcm/deterministic_1_4_deg.pkl",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "deterministic_1_4_deg.pkl"
+          ]
+        }
+      ],
+      "url": "https://storage.googleapis.com/neuralgcm/models/v1/deterministic_1_4_deg.pkl",
+      "size": 74015488,
+      "md5": "3584265177087d3a56c1aa26fe57cd58"
+    },
+    {
+      "path": "models/neuralgcm/deterministic_2_8_deg.pkl",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "deterministic_2_8_deg.pkl"
+          ]
+        }
+      ],
+      "url": "https://storage.googleapis.com/neuralgcm/models/v1/deterministic_2_8_deg.pkl",
+      "size": 58340087,
+      "md5": "8c44eae1710779f6bf4786530b60f5d6"
+    },
+    {
+      "path": "models/aifs/aifs-single-mse-1.1.ckpt",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "aifs-single-mse-1.1.ckpt"
+          ]
+        }
+      ],
+      "url": "https://huggingface.co/ecmwf/aifs-single-1.1/resolve/main/aifs-single-mse-1.1.ckpt",
+      "size": 993937386,
+      "sha256": "6acedcd2baee0e4a9ac6e8a9193b594247305801a26932aca5a3dee49ac3da8c"
+    },
+    {
+      "path": "models/aifs/aifs-ens-crps-1.0.ckpt",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "aifs-ens-crps-1.0.ckpt"
+          ]
+        }
+      ],
+      "url": "https://huggingface.co/ecmwf/aifs-ens-1.0/resolve/main/aifs-ens-crps-1.0.ckpt",
+      "size": 921591109,
+      "sha256": "5f176e2e018f2c8f54cbb8927f7ee64a948bfdb6960a4867645304e1f6e3134a"
+    },
+    {
+      "path": "models/aifs/aifs-ens-crps-2.0.ckpt",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "aifs-ens-crps-2.0.ckpt"
+          ]
+        }
+      ],
+      "url": "https://huggingface.co/ecmwf/aifs-ens-2.0/resolve/main/aifs-ens-crps-2.0.ckpt",
+      "size": 2553843230,
+      "sha256": "e383027ee9a20469b920ed11f9af2ecc9268ebcf826447638c5c9fa296fbbbdb"
+    },
+    {
+      "path": "models/ms-aurora/aurora-0.25-pretrained.ckpt",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "aurora-0.25-pretrained.ckpt"
+          ]
+        }
+      ],
+      "url": "https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-pretrained.ckpt",
+      "size": 5025579446,
+      "sha256": "64e6c62a7043498292a6462e8c3a08171300bc166cba6b2b557021c4b684a4c9"
+    },
+    {
+      "path": "models/ms-aurora/aurora-0.25-finetuned.ckpt",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "aurora-0.25-finetuned.ckpt"
+          ]
+        }
+      ],
+      "url": "https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-finetuned.ckpt",
+      "size": 5038339714,
+      "sha256": "25e429a3d615b4e2ef449fbb433eddaffbcc9c3678306585ef9567721bde6146"
+    },
+    {
+      "path": "models/ms-aurora/aurora-0.25-v1.5.ckpt",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "aurora-0.25-v1.5.ckpt"
+          ]
+        }
+      ],
+      "url": "https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-v1.5.ckpt",
+      "size": 5030469281,
+      "sha256": "25aaf2bccc04e2df30006ebc539ebb2f9aee5ac64cbfbe814f6c0a441850d285"
+    },
+    {
+      "path": "models/ms-aurora/aurora-0.25-v1.5-ensemble.ckpt",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "aurora-0.25-v1.5-ensemble.ckpt"
+          ]
+        }
+      ],
+      "url": "https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-v1.5-ensemble.ckpt",
+      "size": 5040967051,
+      "sha256": "d99b9192a39a32d79ee5ffa2bbebefce8abaff1c395399cc07cc72132bef3b71"
+    },
+    {
+      "path": "models/weathernext/WeatherNext2_2025/model1.npz",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "WeatherNext2_2025"
+          ]
+        }
+      ],
+      "url": "https://storage.googleapis.com/dm_graphcast/weathernext2/params/WeatherNext2_%3C2025_model1.npz",
+      "size": 735348710,
+      "md5": "9db181fab016c18624fd8717dacf27d5"
+    },
+    {
+      "path": "models/weathernext/WeatherNext2_2025/model2.npz",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "WeatherNext2_2025"
+          ]
+        }
+      ],
+      "url": "https://storage.googleapis.com/dm_graphcast/weathernext2/params/WeatherNext2_%3C2025_model2.npz",
+      "size": 735348710,
+      "md5": "277c81dfc39eb37a44ac71991c4038cb"
+    },
+    {
+      "path": "models/weathernext/WeatherNext2_2025/model3.npz",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "WeatherNext2_2025"
+          ]
+        }
+      ],
+      "url": "https://storage.googleapis.com/dm_graphcast/weathernext2/params/WeatherNext2_%3C2025_model3.npz",
+      "size": 735348710,
+      "md5": "30bb69fc70e2a361d3ccd18349011238"
+    },
+    {
+      "path": "models/weathernext/WeatherNext2_2025/model4.npz",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "WeatherNext2_2025"
+          ]
+        }
+      ],
+      "url": "https://storage.googleapis.com/dm_graphcast/weathernext2/params/WeatherNext2_%3C2025_model4.npz",
+      "size": 735348710,
+      "md5": "eb35426335b0c90befaa87fc008da028"
+    },
+    {
+      "path": "models/weathernext/WeatherNextCyclones_Mini_2024/model1.npz",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "WeatherNextCyclones_Mini_2024"
+          ]
+        }
+      ],
+      "url": "https://storage.googleapis.com/dm_graphcast/weathernext2/params/WeatherNextCyclones_Mini_%3C2024.npz",
+      "size": 226897594,
+      "md5": "475a863dfbcda2a365eb6c7325fcfa5c"
+    },
+    {
+      "path": "sif/image_era.sif",
+      "needed_by": [
+        {
+          "ics": [
+            "era5"
+          ]
+        }
+      ],
+      "recipe": "image_era.def"
+    },
+    {
+      "path": "sif/image_eerie.sif",
+      "needed_by": [
+        {
+          "ics": [
+            "eerie",
+            "ecmwf-an",
+            "ec-earth3",
+            "eerie-fesom"
+          ]
+        }
+      ],
+      "recipe": "image_eerie.def"
+    },
+    {
+      "path": "sif/image_neuralgcm.sif",
+      "needed_by": [
+        {
+          "models": [
+            "neuralgcm"
+          ]
+        }
+      ],
+      "recipe": "image_neuralgcm.def"
+    },
+    {
+      "path": "sif/image_anemoi.sif",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "aifs-single-mse-1.1.ckpt",
+            "aifs-ens-crps-1.0.ckpt"
+          ]
+        }
+      ],
+      "recipe": "image_anemoi.def"
+    },
+    {
+      "path": "sif/image_anemoi-2.sif",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "aifs-ens-crps-2.0.ckpt"
+          ]
+        }
+      ],
+      "recipe": "image_anemoi-2.def"
+    },
+    {
+      "path": "sif/image_aurora.sif",
+      "needed_by": [
+        {
+          "models": [
+            "ms-aurora"
+          ]
+        }
+      ],
+      "recipe": "image_aurora.def"
+    },
+    {
+      "path": "sif/image_weathernext.sif",
+      "needed_by": [
+        {
+          "models": [
+            "weathernext"
+          ]
+        }
+      ],
+      "recipe": "image_weathernext.def"
+    },
+    {
+      "path": "static/AIUQ-static.nc",
+      "needed_by": [
+        {
+          "ics": [
+            "era5",
+            "eerie",
+            "ecmwf-an",
+            "ec-earth3",
+            "eerie-fesom"
+          ]
+        }
+      ],
+      "no_source": "no public source yet (issue #59)"
+    },
+    {
+      "path": "static/aurora-0.25-static.pickle",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "aurora-0.25-pretrained.ckpt",
+            "aurora-0.25-finetuned.ckpt"
+          ]
+        }
+      ],
+      "url": "https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-static.pickle",
+      "size": 12459115,
+      "sha256": "e382103f6b24bcf1f996cc0af217c71ff2fc66507a5221e1300b5017581bd318"
+    },
+    {
+      "path": "static/aurora-0.25-v1.5-static.pickle",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "aurora-0.25-v1.5.ckpt",
+            "aurora-0.25-v1.5-ensemble.ckpt"
+          ]
+        }
+      ],
+      "url": "https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-v1.5-static.pickle",
+      "size": 149508612,
+      "sha256": "c38a44e3970e876f2880cbbda3f3a521ddedba1a468bca5ccd5313ece7e6d0bd"
+    },
+    {
+      "path": "climatology/AIUQ-climatology.nc",
+      "needed_by": [
+        {
+          "ics": [
+            "eerie",
+            "ecmwf-an",
+            "ec-earth3",
+            "eerie-fesom"
+          ]
+        }
+      ],
+      "no_source": "no public source yet (issue #59)",
+      "long_job": {
+        "script": "runscripts/build_climatology.sh",
+        "about": "12 Slurm jobs, about 2 TB read from ARCO ERA5, up to 15 GB for the file plus 30 GB of temporary files"
+      }
+    },
+    {
+      "path": "climatology/AIUQ-wave-climatology.zarr",
+      "kind": "zarr",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "aifs-ens-crps-2.0.ckpt"
+          ],
+          "ics": [
+            "eerie",
+            "eerie-fesom"
+          ]
+        }
+      ],
+      "no_source": "no public source yet (issue #59)",
+      "long_job": {
+        "script": "runscripts/build_wave_climatology.sh",
+        "about": "one to a few days in the CDS queue, needs a CDS key (~/.cdsapirc), about 4 GB"
+      }
+    },
+    {
+      "path": "amip-forcings/ESA-CCI-v3.0",
+      "kind": "netcdf-folder",
+      "needed_by": [
+        {
+          "forcings": [
+            "ESA-CCI-v3.0"
+          ]
+        }
+      ],
+      "no_source": "no preparation steps or public source yet (issue #60)"
+    },
+    {
+      "path": "amip-forcings/AIMIP",
+      "kind": "netcdf-folder",
+      "needed_by": [
+        {
+          "forcings": [
+            "AIMIP"
+          ]
+        }
+      ],
+      "no_source": "no preparation steps or public source yet (issue #60)"
+    },
+    {
+      "path": "aifs_grid.txt",
+      "needed_by": [
+        {
+          "models": [
+            "aifs"
+          ]
+        }
+      ],
+      "no_source": "no public source yet (issue #59)"
+    }
+  ],
+  "credentials": [
+    {
+      "name": "ECMWF Web API key",
+      "needed_by": [
+        {
+          "ics": [
+            "eerie"
+          ]
+        }
+      ],
+      "file": "~/.ecmwfapirc",
+      "file_variable": "ECMWF_API_RC_FILE",
+      "variables": [
+        "ECMWF_API_KEY",
+        "ECMWF_API_URL",
+        "ECMWF_API_EMAIL"
+      ],
+      "required": true,
+      "why": "PREPARE_ICS reads EERIE from MARS",
+      "help": "https://www.ecmwf.int/en/computing/software/ecmwf-web-api"
+    },
+    {
+      "name": "CDS key",
+      "needed_by": [
+        {
+          "checkpoints": [
+            "aifs-ens-crps-2.0.ckpt"
+          ],
+          "ics": [
+            "era5"
+          ]
+        }
+      ],
+      "file": "~/.cdsapirc",
+      "file_variable": "CDSAPI_RC",
+      "variables": [
+        "CDSAPI_KEY"
+      ],
+      "required": false,
+      "why": "ERA5 2D wave spectra; without it the wave bands are approximated from the wave partitions",
+      "help": "https://cds.climate.copernicus.eu/how-to-api"
+    }
+  ]
+}

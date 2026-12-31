@@ -1,64 +1,7 @@
-mkdir -p models/neuralgcm models/aifs models/ms-aurora static
-
-# NeuralGCM models
-curl -fL "https://storage.googleapis.com/neuralgcm/models/v1/stochastic_1_4_deg.pkl" \
-  -o "models/neuralgcm/stochastic_1_4_deg.pkl"
-
-curl -fL "https://storage.googleapis.com/neuralgcm/models/v1_precip/stochastic_precip_2_8_deg.pkl" \
-  -o "models/neuralgcm/stochastic_precip_2_8_deg.pkl"
-
-curl -fL "https://storage.googleapis.com/neuralgcm/models/v1_precip/stochastic_evap_2_8_deg.pkl" \
-  -o "models/neuralgcm/stochastic_evap_2_8_deg.pkl"
-
-curl -fL "https://storage.googleapis.com/neuralgcm/models/v1/deterministic_0_7_deg.pkl" \
-  -o "models/neuralgcm/deterministic_0_7_deg.pkl"
-
-curl -fL "https://storage.googleapis.com/neuralgcm/models/v1/deterministic_1_4_deg.pkl" \
-  -o "models/neuralgcm/deterministic_1_4_deg.pkl"
-
-curl -fL "https://storage.googleapis.com/neuralgcm/models/v1/deterministic_2_8_deg.pkl" \
-  -o "models/neuralgcm/deterministic_2_8_deg.pkl"
-
-
-# AIFS models
-curl -fL "https://huggingface.co/ecmwf/aifs-single-1.1/resolve/main/aifs-single-mse-1.1.ckpt" \
-  -o "models/aifs/aifs-single-mse-1.1.ckpt"
-
-curl -fL "https://huggingface.co/ecmwf/aifs-ens-1.0/resolve/main/aifs-ens-crps-1.0.ckpt" \
-  -o "models/aifs/aifs-ens-crps-1.0.ckpt"
-
-# AIFS ENS v2 (needs the image built from image_anemoi-2.def)
-curl -fL "https://huggingface.co/ecmwf/aifs-ens-2.0/resolve/main/aifs-ens-crps-2.0.ckpt" \
-  -o "models/aifs/aifs-ens-crps-2.0.ckpt"
-
-
-# MS Aurora models & static pickles
-curl -fL "https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-pretrained.ckpt" \
-  -o "models/ms-aurora/aurora-0.25-pretrained.ckpt"
-
-curl -fL "https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-finetuned.ckpt" \
-  -o "models/ms-aurora/aurora-0.25-finetuned.ckpt"
-
-curl -fL "https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-v1.5.ckpt" \
-  -o "models/ms-aurora/aurora-0.25-v1.5.ckpt"
-
-curl -fL "https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-v1.5-ensemble.ckpt" \
-  -o "models/ms-aurora/aurora-0.25-v1.5-ensemble.ckpt"
-
-curl -fL "https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-static.pickle" \
-  -o "static/aurora-0.25-static.pickle"
-
-curl -fL "https://huggingface.co/microsoft/aurora/resolve/main/aurora-0.25-v1.5-static.pickle" \
-  -o "static/aurora-0.25-v1.5-static.pickle"
-
-# WeatherNext 2 (Google DeepMind; code Apache 2.0, weights CC BY 4.0). One folder per checkpoint
-# (MODEL.CHECKPOINT_NAME) with the independently trained seeds as model<k>.npz; the upstream names
-# (WeatherNext2_<2025_model1.npz, ...) contain '<', which the folders avoid. Needs image_weathernext.sif.
-WN=https://storage.googleapis.com/dm_graphcast/weathernext2/params
-mkdir -p models/weathernext/WeatherNext2_2025 models/weathernext/WeatherNextCyclones_Mini_2024
-for k in 1 2 3 4; do
-  curl -fL "$WN/WeatherNext2_%3C2025_model$k.npz" \
-    -o "models/weathernext/WeatherNext2_2025/model$k.npz"
-done
-curl -fL "$WN/WeatherNextCyclones_Mini_%3C2024.npz" \
-  -o "models/weathernext/WeatherNextCyclones_Mini_2024/model1.npz"
+# Replaced by remote_set/support_folder.py, which installs only the files needed, resumes and verifies the downloads:
+#
+#   python3 remote_set/support_folder.py setup <SUPPORT_FOLDER> --model <MODEL> --ics <ICS> --dry-run
+#
+# The addresses are in remote_set/support_files.json.
+echo "get_models.txt is replaced by: python3 remote_set/support_folder.py setup --help" >&2
+exit 1

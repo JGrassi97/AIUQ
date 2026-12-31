@@ -39,7 +39,7 @@ pressure_levels :
 
 # Checkpoints. MODEL.CHECKPOINT_NAME is a folder under <support>/models/weathernext/ holding the
 # weights of the independently trained models ('seeds') as model1.npz, model2.npz, ... (see
-# remote_set/get_models.txt). As in the paper, the ensemble takes an equal number of members from each
+# remote_set/support_files.json). As in the paper, the ensemble takes an equal number of members from each
 # seed, one seed for the whole trajectory: member m runs seed ((m - 1) mod n_seeds) + 1, with its own
 # noise (a new 32-dimensional draw at every step, from RNG key m).
 #   config      model configuration shipped with the weathernext package (weathernext2/configs/)

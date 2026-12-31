@@ -33,6 +33,13 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   Experiments run before this change with `ICS: eerie` started from `expver 0001`, whatever their outputs say.
 
 ### Added
+- **Command that creates and checks the support folder** (`remote_set/support_folder.py`, issue #55): `setup` creates
+  the folder tree and installs what the chosen models, checkpoints and IC sources need (`--dry-run` shows files, sizes,
+  credentials and long jobs); `check` only reads, names what is missing and returns a non-zero exit code. Downloads
+  resume, are verified by size and checksum and get their name only at the end; existing files are never overwritten
+  without `--replace`. Images are built from the recipes in `remote_set/`. Files without a public source are reported
+  as missing and can be copied with `--from`. The files are listed in `remote_set/support_files.json`, which replaces
+  the downloads of `remote_set/get_models.txt` (now only a pointer to the command). Python 3.8 or newer, no packages.
 - **Recipes of the ERA5 and NeuralGCM images** (`remote_set/image_era.def`, `remote_set/image_neuralgcm.def`), the two
   images a NeuralGCM forecast from ERA5 needs. The package versions are those of the images in use on FELIPE; the
   NeuralGCM recipe starts from the official Python image, with the CUDA 12 libraries from pip, instead of the Docker image
