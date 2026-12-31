@@ -53,6 +53,20 @@ def hours(times):
     return (np.asarray(times) - np.datetime64("1970-01-01", "ns")) / standins.HOUR
 
 
+DAYS = START + np.arange(3) * np.timedelta64(1, "D")
+DAILY_TOTALS = [24, 24, 18]                      # 1 per hour; the period 18-24 UTC of the last day is not run
+
+
+def check_daily(ds, name, member):
+    """Daily values of a run of three days."""
+    np.testing.assert_array_equal(ds.valid_time, DAYS)
+    if name == "tp":
+        expected = np.broadcast_to(np.array(DAILY_TOTALS)[:, None, None], ds.tp.shape)
+    else:                                        # mean of 00, 06, 12 and 18 UTC: the value at 09 UTC
+        expected = truth_array(name, *GRID, DAYS + 9 * standins.HOUR, [850, 500]) + neuralgcm.SEED_OFFSET * member
+    np.testing.assert_allclose(ds[name], expected, atol=standins.ATOL)
+
+
 # Hindcast ===============================================================================================
 
 def test_hindcast_values_belong_to_their_times(make_job, monkeypatch):
@@ -109,6 +123,15 @@ def test_hindcast_daily_means_on_a_regular_grid(make_job, monkeypatch):
     # Mean of 00, 06, 12 and 18 UTC: the value at 09 UTC. Beyond the outermost rows of the model: their value.
     expected = truth_array("u", latitude.clip(-75, 75), ds.longitude, ds.valid_time + 9 * standins.HOUR, [850, 500])
     np.testing.assert_allclose(ds.u, expected + neuralgcm.SEED_OFFSET, atol=standins.ATOL)
+
+
+def test_hindcast_daily_totals_start_with_the_run(make_job, monkeypatch):
+    neuralgcm.install(monkeypatch)
+    job = make_job()
+    job.run("sim_neuralgcm.py", job.config(end="2020-01-03", out_vars=["t", "tp"], freq="daily", CHUNK_STEPS=5))
+    for name in ("t", "tp"):
+        assert [path.name for path in job.files(name)] == [f"out-2020-01-01-2020-01-03-1-{name}.nc"]
+        check_daily(job.output(name), name, member=1)
 
 
 # AMIP ===================================================================================================
@@ -172,3 +195,87 @@ def test_amip_resumes_from_its_checkpoint(make_job, monkeypatch):
     check_amip_outputs(job, member=3)
     check_amip_forcing(model, step_times(24, 66))
     assert not list(job.outputs.glob("checkpoints/3/*.pkl"))
+
+
+# AMIP, daily output =====================================================================================
+
+def daily_config(job, chunk_steps, out_vars=("t", "tp")):
+    return job.config(end="2020-01-03", member=3, run_type="amip", out_vars=out_vars, freq="daily",
+                      CHUNK_STEPS=chunk_steps)
+
+
+def check_daily_files(job, names=("t", "tp")):
+    """The files of a variable hold every day of the run once, and are named after their days."""
+    for name in names:
+        parts = [read_output(path) for path in job.files(name, member=3)]
+        for path, ds in zip(job.files(name, member=3), parts):
+            first, last = (str(ds.valid_time.values[i])[:10] for i in (0, -1))
+            assert path.name == f"out-{first}-{last}-3-{name}.nc"
+        check_daily(xr.concat(parts, dim="valid_time", data_vars="minimal"), name, member=3)
+
+
+# 12 steps: a single chunk. 4: whole days. The others end within a day, 1 and 3 also without finishing one.
+@pytest.mark.parametrize("chunk_steps", [12, 4, 5, 3, 1])
+def test_amip_daily_values_do_not_depend_on_the_chunks(make_job, monkeypatch, chunk_steps):
+    model, job = neuralgcm.install(monkeypatch), make_job()
+    write_amip_forcing(job)
+    job.run("sim_neuralgcm.py", daily_config(job, chunk_steps))
+    assert len(model.unrolls) == -(-12 // chunk_steps)
+    check_daily_files(job)
+
+
+@pytest.mark.parametrize("chunk_steps, fail_at", [(4, 1), (4, 2), (5, 1), (3, 2)])
+def test_amip_daily_output_resumes_from_its_checkpoint(make_job, monkeypatch, chunk_steps, fail_at):
+    job = make_job()
+    write_amip_forcing(job)
+    neuralgcm.install(monkeypatch, fail_at_unroll=fail_at)
+    with pytest.raises(neuralgcm.Interrupted):
+        job.run("sim_neuralgcm.py", daily_config(job, chunk_steps))
+    written = {path: path.stat().st_mtime_ns for name in ("t", "tp") for path in job.files(name, member=3)}
+
+    model = neuralgcm.install(monkeypatch)
+    job.run("sim_neuralgcm.py", daily_config(job, chunk_steps))
+    assert model.unrolls[0][0] == hours(START) + 6 * chunk_steps * fail_at          # not from the start
+    assert written == {path: path.stat().st_mtime_ns for path in written}
+    check_daily_files(job)
+
+
+def interrupt_with_old_checkpoint(job, monkeypatch, config):
+    """Stop a run after its first chunk and leave the checkpoint that AIUQ wrote before issue #67."""
+    write_amip_forcing(job)
+    neuralgcm.install(monkeypatch, fail_at_unroll=1)
+    with pytest.raises(neuralgcm.Interrupted):
+        job.run("sim_neuralgcm.py", config)
+    (path,) = job.outputs.glob("checkpoints/3/*.pkl")
+    content = pickle.loads(path.read_bytes())
+    path.write_bytes(pickle.dumps({key: content[key] for key in ("state", "step_done", "last_total")}))
+    return path
+
+
+@pytest.mark.parametrize("chunk_steps, wrong", [(4, r"\['tp'\]"), (6, r"\['t', 'tp'\]")])
+def test_old_checkpoint_within_a_day_is_refused(make_job, monkeypatch, chunk_steps, wrong):
+    job = make_job()
+    checkpoint = interrupt_with_old_checkpoint(job, monkeypatch, daily_config(job, chunk_steps))
+    before = checkpoint.read_bytes(), job.files("t", member=3), job.files("tp", member=3)
+    model = neuralgcm.install(monkeypatch)
+    with pytest.raises(RuntimeError, match=f"daily values of {wrong} would be wrong"):
+        job.run("sim_neuralgcm.py", daily_config(job, chunk_steps))
+    assert not model.unrolls
+    assert before == (checkpoint.read_bytes(), job.files("t", member=3), job.files("tp", member=3))
+
+
+def test_old_checkpoint_between_days_resumes(make_job, monkeypatch):
+    # Daily means of whole-day chunks, and 6-hourly output: nothing is missing in the checkpoint.
+    job = make_job("daily")
+    interrupt_with_old_checkpoint(job, monkeypatch, daily_config(job, 4, out_vars=["t"]))
+    model = neuralgcm.install(monkeypatch)
+    job.run("sim_neuralgcm.py", daily_config(job, 4, out_vars=["t"]))
+    assert len(model.unrolls) == 2
+    check_daily_files(job, names=["t"])
+
+    job = make_job("6-hourly")
+    interrupt_with_old_checkpoint(job, monkeypatch, amip_config(job, member=3))
+    model = neuralgcm.install(monkeypatch)
+    job.run("sim_neuralgcm.py", amip_config(job, member=3))
+    assert len(model.unrolls) == 2
+    check_amip_outputs(job, member=3)
