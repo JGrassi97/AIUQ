@@ -256,6 +256,10 @@ the support matrix above. [`remote_set/get_models.txt`](remote_set/get_models.tx
 Aurora static files, [`remote_set/image_aurora.def`](remote_set/image_aurora.def) is the recipe of the Aurora image and
 [`remote_set/image_anemoi-2.def`](remote_set/image_anemoi-2.def) the one of the anemoi image for the AIFS 2.x checkpoints
 (anemoi-inference 0.8, torch 2.7, FlashAttention; the 1.x checkpoints keep `image_anemoi.sif`).
+[`remote_set/image_era.def`](remote_set/image_era.def) (ERA5 initial conditions and climatologies) and
+[`remote_set/image_neuralgcm.def`](remote_set/image_neuralgcm.def) (NeuralGCM, JAX with CUDA 12) are the recipes of the two
+images a NeuralGCM forecast from ERA5 needs. Each recipe gives its build command, to be run on the HPC, for example
+`apptainer build image_era.sif image_era.def`; the `.sif` files go in `<SUPPORT_FOLDER>/sif/`.
 The AIFS POSTPROCESS job also needs [CDO](https://code.mpimet.mpg.de/projects/cdo) on the HPC (loaded as a module on
 MareNostrum 5, from the system on FELIPE; `SITE.MODULES_CDO` in `conf/jobs/<PLATFORM>/site.yml`).
 

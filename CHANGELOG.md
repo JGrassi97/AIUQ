@@ -33,6 +33,11 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   Experiments run before this change with `ICS: eerie` started from `expver 0001`, whatever their outputs say.
 
 ### Added
+- **Recipes of the ERA5 and NeuralGCM images** (`remote_set/image_era.def`, `remote_set/image_neuralgcm.def`), the two
+  images a NeuralGCM forecast from ERA5 needs. The package versions are those of the images in use on FELIPE; the
+  NeuralGCM recipe starts from the official Python image, with the CUDA 12 libraries from pip, instead of the Docker image
+  used so far. The recipes have not been built yet. `tests/test_image_recipes.py` checks that they cover every
+  third-party import of the scripts they run.
 - **Job templates for any Slurm site**: nothing in `templates/` checks the platform name any more. The modules of the jobs
   are a setting of the site, `SITE.MODULES` (container command) and `SITE.MODULES_CDO` (`cdo`, AIFS `POSTPROCESS`), in the
   new `conf/jobs/<PLATFORM.NAME>/site.yml`; the default is no modules. MareNostrum 5 loads the same modules as before and
