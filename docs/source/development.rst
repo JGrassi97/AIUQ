@@ -137,8 +137,17 @@ Run the tests
 
 .. code-block:: bash
 
-   python -m pip install pytest numpy xarray pyyaml
-   python -m pytest tests
+   python -m pip install -r tests/requirements.txt
+   python -m pytest -rs tests
+
+``tests/requirements.txt`` is the one list of the test dependencies: add a package
+there when a new test needs it. ``-rs`` lists the skipped tests. With these packages
+and `Node.js <https://nodejs.org>`_ installed (it runs the Launcher form test), only
+the check with the optional IOOS ``compliance-checker`` is skipped.
+
+GitHub Actions runs the same commands on Linux with Python 3.12, on every pull
+request to ``main`` and every push to ``main`` (``.github/workflows/tests.yml``). It
+needs no HPC, credentials or real data.
 
 Release a version
 -----------------
