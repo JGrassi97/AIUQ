@@ -168,3 +168,16 @@ def test_daily_totals_use_periods_ending_in_the_day():
     assert list(daily.tp.values) == [2.0, 4.0] and "step" not in daily.coords
     mean = resample_daily(ds, "tp", accumulated=False)
     assert list(mean.tp.values) == [1.0, 1.0, 1.0]
+
+
+def test_daily_output_of_values_that_change_within_the_day():
+    """Mean of the steps 00-18 UTC of each day; for totals, the sum of the periods ending from 06 to 00 UTC."""
+    t = pd.date_range("2020-01-01T00", periods=9, freq="6h")          # two whole days and 00 UTC of the third
+    values = np.array([1.0, 2.0, 4.0, 9.0, 10.0, 20.0, 30.0, 60.0, 5.0])
+    ds = xr.Dataset({"t2m": (("valid_time", "x"), np.stack([values, -values], axis=1))}, coords={"valid_time": t})
+    mean = resample_daily(ds, "t2m", accumulated=False)
+    assert [str(d)[:10] for d in mean.valid_time.values] == ["2020-01-01", "2020-01-02", "2020-01-03"]
+    assert np.allclose(mean.t2m.isel(x=0), [4.0, 30.0, 5.0]) and np.allclose(mean.t2m.isel(x=1), [-4.0, -30.0, -5.0])
+    total = resample_daily(ds, "t2m", accumulated=True)
+    assert [str(d)[:10] for d in total.valid_time.values] == ["2019-12-31", "2020-01-01", "2020-01-02"]
+    assert np.allclose(total.t2m.isel(x=0), [1.0, 2 + 4 + 9 + 10, 20 + 30 + 60 + 5])
