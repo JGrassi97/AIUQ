@@ -145,8 +145,14 @@ Run the tests
 
 ``tests/requirements.txt`` is the one list of the test dependencies: add a package
 there when a new test needs it. ``-rs`` lists the skipped tests. With these packages
-and `Node.js <https://nodejs.org>`_ installed (it runs the Launcher form test), only
-the check with the optional IOOS ``compliance-checker`` is skipped.
+and `Node.js <https://nodejs.org>`_ installed (it runs the Launcher form test), no test
+is skipped. The output files are checked against CF-1.8 with the IOOS
+``compliance-checker``, which is in the list.
+
+``tests/test_syntax.py`` parses every Python and shell file that git tracks, including
+scripts without an extension that start with ``#!``. A new file is checked once it is
+added with ``git add``. ``tests/test_workflow.py`` holds the job dependencies expected on
+FELIPE and MareNostrum 5: update it when a job file changes, or when a model is added.
 
 GitHub Actions runs the same commands on Linux with Python 3.12, on every pull
 request to ``main`` and every push to ``main`` (``.github/workflows/tests.yml``). It
