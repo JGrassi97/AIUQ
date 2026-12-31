@@ -93,7 +93,8 @@ Repository map
    ├── AIUQ-st/         # Versioned variable and pressure-level definitions
    ├── bootstrap/       # Autosubmit configuration entry point
    ├── cards/           # Model and initial-condition metadata
-   └── jobs/            # Platform / model / initial-condition jobs
+   ├── jobs/            # Platform / model / initial-condition jobs, modules of the platform (site.yml)
+   └── site-template/   # Platforms and job files to copy for a new Slurm site
    runscripts/          # Retrieval, inference and postprocessing scripts
    runscripts/AIUQst_lib/ # Shared standard utilities
    templates/           # HPC shell templates and runtime configuration
@@ -111,7 +112,9 @@ Add an integration
    convention, using the existing retrieval scripts and cards as references.
 3. For a new model, define its metadata card and inference adapter against the
    shared convention.
-4. Add the platform-specific job configuration and the required shell templates.
+4. Add the job configuration of each platform and of ``conf/site-template/jobs/``, and the
+   required shell templates. A template that runs a container calls ``load_modules`` and
+   ``container_exec`` (``lib/functions.sh``), never a module or ``singularity`` directly.
 5. Update ``docs/support-matrix.yml`` with the checkpoint, supported modes and
    actual integration status. The documentation table updates at build time; the
    README table is regenerated with

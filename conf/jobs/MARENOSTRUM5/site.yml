@@ -1,0 +1,4 @@
+# Modules of the jobs on MareNostrum 5 (see SITE in conf/general.yml).
+SITE:
+  MODULES: "singularity"
+  MODULES_CDO: "EB/apps EB/install CDO/2.2.2-gompi-2023b"

@@ -5,6 +5,9 @@ DEFAULT:
       - "%PROJDIR%/conf/platforms.yml"
       - "%PROJDIR%/conf/general.yml"
 
+      # Site specific (modules of the jobs); a platform without this file loads no modules
+      - "%PROJDIR%/conf/jobs/%PLATFORM.NAME%/site.yml"
+
       # Model specific
       - "%PROJDIR%/conf/jobs/%PLATFORM.NAME%/models/%MODEL.NAME%/%MODEL.NAME%.yml"
 

@@ -1,0 +1,7 @@
+# Modules of the jobs at this site: names separated by spaces, loaded in that order with "module load". Leave ""
+# where the commands are already in the PATH. One text, not a list.
+SITE:
+  # What provides singularity or apptainer, for every job that runs a container. Example: "apptainer/1.3"
+  MODULES: ""
+  # What provides cdo, for the POSTPROCESS job of AIFS (loaded before MODULES). Example: "gcc/13 cdo/2.4"
+  MODULES_CDO: ""

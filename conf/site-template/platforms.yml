@@ -1,0 +1,51 @@
+# Platforms of a new Slurm site. Autosubmit does not read this file: copy the three entries into PLATFORMS of
+# conf/platforms.yml and replace MYSITE, the example.org hosts and every value marked CHANGE.
+# Steps: "Running AIUQ at a new site" in the documentation (docs/source/configuration.rst).
+#
+# Experiment folders are <SCRATCH_DIR>/<PROJECT>/<USER>/<expid>: HOST may differ between the three platforms, but
+# SCRATCH_DIR, PROJECT and USER must be the same, on a file system that login and compute nodes share.
+# Keep USER as it is: the HPC user comes from PLATFORM.USER_CODE in the experiment's conf/main.yml.
+PLATFORMS:
+
+  # Login node, without Slurm (TYPE: ps): the jobs that need internet access (PREPARE_ICS, WARMUP_REGRID) and CLEAN.
+  # If the site stops long processes on the login nodes and its compute nodes reach the internet, point PREPARE_ICS
+  # to MYSITE-CPU in jobs/ics/ and raise MAX_WALLCLOCK there.
+  MYSITE:
+    TYPE: ps
+    HOST: login.example.org                 # CHANGE
+    PROJECT: my_project                     # CHANGE: Slurm account of the site
+    USER: "%PLATFORM.USER_CODE%"
+    SCRATCH_DIR: /path/to/scratch           # CHANGE
+    ADD_PROJECT_TO_HOST: false
+    # Jobs at the same time on the login node.
+    TOTAL_JOBS: 2
+    # Above the longest job of this platform: PREPARE_ICS with ERA5 (13 h, the wait for the CDS wave spectra).
+    MAX_WALLCLOCK: "14:00"
+
+  # GPU partition: the SIM jobs.
+  MYSITE-GPU:
+    TYPE: SLURM
+    HOST: login.example.org                 # CHANGE
+    PROJECT: my_project                     # CHANGE: passed to Slurm as the account (-A)
+    USER: "%PLATFORM.USER_CODE%"
+    PARTITION: my_gpu_partition             # CHANGE, or remove the line for the default partition of Slurm
+    # QUEUE: my_qos                         # only where the site asks for a QOS (--qos)
+    SCRATCH_DIR: /path/to/scratch           # CHANGE
+    ADD_PROJECT_TO_HOST: false
+    PROCESSORS_PER_NODE: 64                 # CHANGE: CPUs of a node
+    MAX_PROCESSORS: 64                      # CHANGE
+    MAX_WALLCLOCK: "02:00"
+
+  # CPU partition: SAVE_ICS and POSTPROCESS of AIFS.
+  MYSITE-CPU:
+    TYPE: SLURM
+    HOST: login.example.org                 # CHANGE
+    PROJECT: my_project                     # CHANGE
+    USER: "%PLATFORM.USER_CODE%"
+    PARTITION: my_cpu_partition             # CHANGE, or remove the line for the default partition of Slurm
+    # QUEUE: my_qos
+    SCRATCH_DIR: /path/to/scratch           # CHANGE
+    ADD_PROJECT_TO_HOST: false
+    PROCESSORS_PER_NODE: 64                 # CHANGE
+    MAX_PROCESSORS: 64                      # CHANGE
+    MAX_WALLCLOCK: "02:00"
