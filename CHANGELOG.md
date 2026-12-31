@@ -10,6 +10,15 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   every output with `INNER_STEPS` 1, 2 or 3. Any other value except 6, and any value except 6 with Aurora 1.0, stops
   the job before the model is loaded: values above 6, or below 6 with Aurora 1.0, spaced the output times by
   `INNER_STEPS` although the model steps 6 h, so outputs written that way have wrong times. The default, 6, is unchanged.
+- **NeuralGCM daily totals on the wrong days** (`tp` with `OUT_FREQ: daily`, issue #67): the zero total at the start of the
+  run made an extra day before the start date, and an AMIP run split the last day of every chunk of `CHUNK_STEPS` steps
+  between two files (and added a day of NaN to the other variables). Now the steps of an unfinished day are kept, also in
+  the restart checkpoint, and the day is written once, with the chunk that finishes it. AMIP daily files are named after
+  the days they hold: with chunks of whole days, `tp` files start and end one day before those of `t`, except at the
+  ends of the run. A daily AMIP run cannot resume in the middle of a day from a checkpoint of an older version: it stops
+  and asks to start again. Daily `tp` of AMIP runs made before this change, with chunks of whole days, can be repaired by
+  adding the two values of each day found in two files and dropping the day before the start date. 6-hourly output and
+  the other models are unchanged.
 - **ERA5 wave spectra: the wait for the CDS was too short** (`ICS: era5` with AIFS ENS 2.0): `PREPARE_ICS` gave up on a
   2D wave spectrum after one hour in the CDS queue and built the period bands `h1012` … `h2530` from the wave
   partitions instead, with only a warning in the log. In two reforecasts of December 2026 this happened on 5 of 16 start

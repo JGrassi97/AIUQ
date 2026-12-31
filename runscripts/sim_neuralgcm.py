@@ -18,8 +18,8 @@ from dinosaur import horizontal_interpolation, spherical_harmonic, xarray_utils
 # Local
 from AIUQst_lib.functions import parse_arguments, read_config, normalize_out_vars
 from AIUQst_lib.cards import read_model_card, read_std_version
-from AIUQst_lib.variables import (name_mapper_for_model, resample_daily, resolve_outputs,
-                                  deaccumulate)
+from AIUQst_lib.variables import (day_of, deaccumulate, name_mapper_for_model, resample_daily,
+                                  resolve_outputs, split_unfinished_day)
 from AIUQst_lib.streaming import StepBuffer
 from AIUQst_lib.regrid import regrid_latlon
 from AIUQst_lib.output import RunInfo, write_output
@@ -179,11 +179,13 @@ def main() -> None:
         current_state = checkpoint_data["state"]
         start_step = int(checkpoint_data.get("step_done", 0))
         resumed_totals = checkpoint_data.get("last_total", {})
+        unfinished_days = checkpoint_data.get("unfinished_days")
     else:
         logging.info("No checkpoint found, starting from scratch")
         current_state = initial_state
         start_step = 0
         resumed_totals = {}
+        unfinished_days = {}
 
     if start_step >= outer_steps:
         raise RuntimeError(
@@ -204,6 +206,22 @@ def main() -> None:
         raise ValueError(f"None of the requested output variables {_OUT_VARS} is written by {os.path.basename(_MODEL_CHECKPOINT)}.")
     # Running totals (precipitation_cumulative_mean) at the end of the previous chunk, to write increments.
     last_total = dict(resumed_totals)
+    # Daily output: steps of the day that the previous chunk left unfinished, {model name: dataset}. The day is
+    # written with the chunk that finishes it.
+    daily = _OUT_FREQ == "daily"
+    if daily and unfinished_days is None:
+        # Checkpoint of an older version, or of a run with another OUT_FREQ: these steps are not in it.
+        next_time = initial_time + start_step * delta_t
+        cut = [name for name, spec in selected
+               if day_of(next_time - delta_t, spec["accumulated"]) == day_of(next_time, spec["accumulated"])]
+        if cut:
+            raise RuntimeError(
+                f"The checkpoint {state_checkpoint_file} does not have the first steps of the day in progress at "
+                f"{str(next_time)[:16]}, so the daily values of {cut} would be wrong. It was written by an older "
+                "version of AIUQ, whose daily totals are also split between files at every chunk boundary, or with "
+                "another OUT_FREQ. Remove the checkpoint and the output files of this member, and run it again "
+                "from the start.")
+    unfinished_days = dict(unfinished_days or {})
 
     if _OUT_RES == "0.25":
         out_latitudes = np.arange(-90, 90.25, 0.25)
@@ -300,46 +318,58 @@ def main() -> None:
             del predictions, predictions_ds_chunk, selected
             continue
 
-        # Apply post-processing per chunk: increments of running totals, units, frequency
+        # Post-processing and one netCDF per variable: increments of running totals, units, frequency, grid
         for var, var_name in zip(output_vars, out_vars):
             spec = specs[var_name]
+            dataset = predictions_ds_chunk[[var]]
             if spec["deaccumulate"]:
-                da = predictions_ds_chunk[var].transpose("valid_time", ...)
+                da = dataset[var].transpose("valid_time", ...)
                 total = da.values
-                da = da.copy(data=deaccumulate(total, last_total.get(var)))
+                dataset = dataset.assign({var: da.copy(data=deaccumulate(total, last_total.get(var)))})
                 last_total[var] = total[-1]
-                predictions_ds_chunk[var] = da
             if spec["scale"] != 1.0:
-                predictions_ds_chunk[var] = predictions_ds_chunk[var] * spec["scale"]
-        if _OUT_FREQ == "daily":
-            predictions_ds_chunk = xr.merge([
-                resample_daily(predictions_ds_chunk[[var]], var, specs[var_name]["accumulated"])
-                for var, var_name in zip(output_vars, out_vars)])
+                dataset[var] = dataset[var] * spec["scale"]
 
-        # Levels first: regridding only the requested levels needs far less memory.
-        if desired_levels is not None:
-            predictions_ds_chunk = predictions_ds_chunk.interp(level=desired_levels)
+            if daily:
+                if spec["accumulated"] and chunk_start == 0:
+                    dataset = dataset.isel(valid_time=slice(1, None))    # step 0 ends no period of the run
+                if var in unfinished_days:
+                    dataset = xr.concat([unfinished_days.pop(var), dataset], dim="valid_time",
+                                        data_vars="minimal", coords="minimal", compat="override", join="override")
+                if chunk_end < outer_steps:
+                    dataset, rest = split_unfinished_day(dataset, spec["accumulated"],
+                                                         initial_time + chunk_end * delta_t)
+                    if rest.sizes["valid_time"]:
+                        unfinished_days[var] = rest.as_numpy().copy(deep=True)    # not a view of the whole chunk
+                if not dataset.sizes["valid_time"]:
+                    logging.info(f"'{var_name}': no day finished in steps {chunk_start} -> {chunk_end}, no file")
+                    continue
+                dataset = resample_daily(dataset, var, spec["accumulated"])
 
-        if _OUT_RES in ["0.25", "0.5", "1", "1.5", "2"]:
-            predictions_ds_chunk = regrid_latlon(predictions_ds_chunk, out_latitudes, out_longitudes)
+            # Levels first: regridding only the requested levels needs far less memory.
+            if desired_levels is not None and "level" in dataset.dims:
+                dataset = dataset.interp(level=desired_levels)
 
-        # Save chunk netCDF per variable
-        chunk_t_start = str(chunk_valid_time[0])[:10]
-        chunk_t_end = str(chunk_valid_time[-1])[:10]
+            if _OUT_RES in ["0.25", "0.5", "1", "1.5", "2"]:
+                dataset = regrid_latlon(dataset, out_latitudes, out_longitudes)
 
-        for var, var_name in zip(output_vars, out_vars):
+            # The file name has the days of the chunk; for daily output, the days in the file.
+            file_times = dataset["valid_time"].values if daily else chunk_valid_time
+            file_t_start, file_t_end = str(file_times[0])[:10], str(file_times[-1])[:10]
             output_base_path = f"{_OUTPUT_PATH}/{var_name}/{str(_RNG_KEY)}"
             output_file = (
-                f"{output_base_path}/out-{chunk_t_start}-{chunk_t_end}-{_RNG_KEY}-{var_name}.nc"
+                f"{output_base_path}/out-{file_t_start}-{file_t_end}-{_RNG_KEY}-{var_name}.nc"
             )
-            write_output(output_file, predictions_ds_chunk[var], var_name, specs[var_name], run_info,
-                         daily=_OUT_FREQ == "daily", step_hours=float(_INNER_STEPS), reference_time=initial_time)
+            write_output(output_file, dataset[var], var_name, spec, run_info,
+                         daily=daily, step_hours=float(_INNER_STEPS), reference_time=initial_time)
             logging.info(f"Saved {output_file}")
+            del dataset
 
         # Save the state checkpoint once the chunk's outputs are written (with the running totals of the
-        # accumulated diagnostics, so a resumed run keeps writing increments).
+        # accumulated diagnostics and the steps of the unfinished day, so a resumed run writes the same values).
         with open(state_checkpoint_file, "wb") as f:
-            pickle.dump({"state": current_state, "step_done": chunk_end, "last_total": last_total}, f)
+            pickle.dump({"state": current_state, "step_done": chunk_end, "last_total": last_total,
+                         "unfinished_days": unfinished_days if daily else None}, f)
 
     if stream_outputs:
         # Whole-run post-processing, one variable at a time (same steps and file names as the
@@ -366,7 +396,12 @@ def main() -> None:
                     name=reference.name, attrs=reference.attrs,
                 ).to_dataset(name=var)
 
-                if _OUT_FREQ == "daily":
+                if daily:
+                    if spec["accumulated"]:
+                        dataset = dataset.isel(valid_time=slice(1, None))    # step 0 ends no period of the run
+                        if not dataset.sizes["valid_time"]:
+                            logging.warning(f"'{var_name}': the run has no complete output period; no file")
+                            continue
                     dataset = resample_daily(dataset, var, spec["accumulated"])
 
                 # Levels first: regridding all 37 model levels to 0.25 deg and discarding most of
@@ -381,7 +416,7 @@ def main() -> None:
                 output_file = (
                     f"{output_base_path}/out-{run_t_start}-{run_t_end}-{_RNG_KEY}-{var_name}.nc"
                 )
-                write_output(output_file, dataset[var], var_name, spec, run_info, daily=_OUT_FREQ == "daily",
+                write_output(output_file, dataset[var], var_name, spec, run_info, daily=daily,
                              step_hours=float(_INNER_STEPS), reference_time=initial_time)
                 logging.info(f"Saved {output_file}")
                 del dataset
