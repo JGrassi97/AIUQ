@@ -19,6 +19,15 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   and asks to start again. Daily `tp` of AMIP runs made before this change, with chunks of whole days, can be repaired by
   adding the two values of each day found in two files and dropping the day before the start date. 6-hourly output and
   the other models are unchanged.
+- **Soil type upside down in the static file** (`slt` in `static/AIUQ-static.nc`, issue #59): the file used until now, made
+  by hand, had `slt` with north and south exchanged; its other fields (`lsm`, `sdor`, `slor`, `z`) are right. Every source
+  of initial conditions copies `slt` from this file, but only Aurora 1.0 (`aurora-0.25-pretrained.ckpt`,
+  `aurora-0.25-finetuned.ckpt`) reads it, and only when `aurora-0.25-static.pickle` is not in the support folder: other
+  forecasts are not affected. **Existing sites:** `remote_set/support_folder.py check` now reports that file as not valid;
+  the same choices with `setup --replace` build it again (needs `image_era.sif` or `image_eerie.sif`). By hand, on a node
+  with internet access: `apptainer exec --bind <SUPPORT_FOLDER> --bind <CODE> <SUPPORT_FOLDER>/sif/image_era.sif python3
+  <CODE>/runscripts/build_static.py --output <SUPPORT_FOLDER>/static/AIUQ-static.nc --replace`. The other fields keep the
+  same values. Initial conditions already prepared keep the old `slt`; prepare them again only for the Aurora case above.
 - **ERA5 wave spectra: the wait for the CDS was too short** (`ICS: era5` with AIFS ENS 2.0): `PREPARE_ICS` gave up on a
   2D wave spectrum after one hour in the CDS queue and built the period bands `h1012` … `h2530` from the wave
   partitions instead, with only a warning in the log. In two reforecasts of December 2026 this happened on 5 of 16 start
@@ -47,6 +56,10 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   Experiments run before this change with `ICS: eerie` started from `expver 0001`, whatever their outputs say.
 
 ### Added
+- **Scripts that make `AIUQ-static.nc` and `aifs_grid.txt`** (issue #59), until now without a source.
+  `runscripts/build_static.py` takes `lsm`, `sdor`, `slor`, `z` from ECMWF Open Data (one fixed run) and `slt` from ARCO
+  ERA5, anonymously; `runscripts/build_aifs_grid.py` computes the N320 grid with Python only. Both check their result and,
+  with `--check`, an existing file. `support_folder.py setup` runs them, the first after its image is there.
 - **Command that creates and checks the support folder** (`remote_set/support_folder.py`, issue #55): `setup` creates
   the folder tree and installs what the chosen models, checkpoints and IC sources need (`--dry-run` shows files, sizes,
   credentials and long jobs); `check` only reads, names what is missing and returns a non-zero exit code. Downloads

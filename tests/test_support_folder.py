@@ -11,6 +11,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+GRID = "aifs_grid.txt"
 MODEL = "models/neuralgcm/stochastic_1_4_deg.pkl"
 STATIC = "static/AIUQ-static.nc"
 CONTENT = bytes(range(256)) * 400
@@ -119,7 +120,13 @@ def test_the_list_is_well_formed(tool):
         for rule in entry["needed_by"]:
             assert rule and all(values and set(values) <= names[key] for key, values in rule.items())
     for entry in listing["files"]:
-        assert sum(key in entry for key in ("url", "recipe", "no_source")) == 1, entry["path"]
+        assert sum(key in entry for key in ("url", "recipe", "script", "no_source")) == 1, entry["path"]
+        if "script" in entry:
+            assert (ROOT / entry["script"]).is_file() and entry["about"]
+            for image in entry.get("images", ()):       # planned and built before the file
+                assert paths.index(image) < paths.index(entry["path"])
+        for bad in entry.get("rejected", ()):
+            assert bad["size"] > 0 and re.fullmatch("[0-9a-f]{64}", bad["sha256"]) and bad["why"]
         if "url" in entry:
             assert entry["url"].startswith("https://") and entry["size"] > 0
             algorithm, digest = tool.checksum_of(entry)
@@ -148,6 +155,16 @@ def test_images_match_the_job_templates(tool):
     for ics in listing["ics"]:
         block = prepare.split(f'"$IC_SOURCE" = "{ics}"')[1]
         assert images(ics=[ics]) == {re.search(r"SIF_FOLDER%/(\S+\.sif)", block).group(1)}
+
+
+def test_the_static_file_can_be_made_for_every_ic_source(tool):
+    """Each source installs an image in which build_static.py runs; the ICs of every source need the file."""
+    listing = tool.load_list()
+    entries = {e["path"]: e for e in listing["files"]}
+    assert set(entries[STATIC]["needed_by"][0]["ics"]) == set(listing["ics"])
+    for ics in listing["ics"]:
+        chosen = {**{key: set() for key in tool.CHOICES}, "ics": {ics}}
+        assert any(tool.matches(entries[image]["needed_by"], chosen) for image in entries[STATIC]["images"])
 
 
 def test_only_what_the_choices_need(tool, tmp_path, capsys):
@@ -179,7 +196,7 @@ def test_check_names_every_missing_file_and_only_reads(tool, server, tmp_path, c
     capsys.readouterr()
     assert tool.main(["check", str(folder), *CHOICE]) == 1
     out = capsys.readouterr().out
-    assert f"MISSING   {STATIC} (no public source yet" in out and f"1 missing or not valid: {STATIC}" in out
+    assert f"MISSING   {STATIC} (setup makes it with runscripts/build_static.py)" in out and f"1 missing or not valid: {STATIC}" in out
     assert snapshot(folder) == before
     fill(folder, STATIC)
     assert tool.main(["check", str(folder), *CHOICE]) == 0
@@ -236,6 +253,8 @@ def test_dry_run_changes_nothing(tool, server, tmp_path, capsys):
     assert not folder.exists() and not server.requests
     assert re.search(r"download  models/aifs/aifs-ens-crps-2.0.ckpt \(2\.6 GB", out)
     assert "build     sif/image_anemoi-2.sif" in out and "ECMWF Web API key" in out
+    assert re.search(r"make      static/AIUQ-static.nc \(with runscripts/build_static.py in sif/image_eerie.sif; .*MB", out)
+    assert "make      aifs_grid.txt (with runscripts/build_aifs_grid.py;" in out
     assert "build_wave_climatology.sh" in out and "one to a few days" in out
 
 
@@ -243,7 +262,7 @@ def test_dry_run_changes_nothing(tool, server, tmp_path, capsys):
 
 def test_setup_of_an_empty_folder_and_rerun(tool, server, tmp_path, capsys):
     folder = tmp_path / "support"
-    assert tool.main(["setup", str(folder), *CHOICE]) == 1              # the static file and the images are missing
+    assert tool.main(["setup", str(folder), *CHOICE]) == 1              # no container command: no images, no static file
     assert (folder / MODEL).read_bytes() == CONTENT
     for name in server.listing["folders"]:
         assert (folder / name).is_dir()
@@ -381,6 +400,108 @@ def test_images_are_built_from_the_recipes(tool, server, tmp_path, monkeypatch, 
     assert image.stat().st_mtime_ns == built
     if not (ROOT / "remote_set" / "image_era.def").exists():
         assert "MISSING   sif/image_era.sif (no recipe remote_set/image_era.def yet" in capsys.readouterr().out
+
+
+# Files made by a script -------------------------------------------------------------------------------------
+
+@pytest.fixture
+def container(tool, server, tmp_path, monkeypatch):
+    """Stand-in for apptainer: build copies the recipe, exec records its arguments and writes the output file."""
+    command = tmp_path / "bin" / "apptainer"
+    fill(tmp_path, "bin/apptainer", content=b"""#!/bin/sh
+echo "$@" >> "$CALLS"
+if [ "$1" = build ]; then cp "$3" "$2"; exit "${BUILD_STATUS:-0}"; fi
+while [ "$1" != --output ]; do shift; done
+[ -n "$MAKE_STATUS" ] && exit "$MAKE_STATUS"
+echo made > "$2"
+""")
+    command.chmod(0o755)
+    calls = tmp_path / "calls"
+    monkeypatch.setenv("CALLS", str(calls))
+    monkeypatch.setattr(tool, "container_command", lambda: str(command))
+    return lambda: calls.read_text().splitlines() if calls.exists() else []
+
+
+def test_static_file_is_made_after_its_image(tool, container, tmp_path):
+    folder = tmp_path / "support"
+    assert tool.main(["setup", str(folder), *CHOICE]) == 0
+    calls = container()
+    assert [c.split()[0] for c in calls] == ["build", "build", "exec"]
+    target = (folder / STATIC).resolve()
+    assert calls[-1].split() == ["exec", "--bind", str(target.parent), "--bind", str(ROOT / "runscripts"),
+                                 str(folder / "sif/image_era.sif"), "python3", str(ROOT / "runscripts/build_static.py"),
+                                 "--output", str(target)]
+    before = snapshot(folder)
+    assert tool.main(["setup", str(folder), *CHOICE, "--replace"]) == 0
+    assert snapshot(folder) == before and container() == calls
+
+
+def test_static_file_uses_the_image_that_is_there(tool, container, tmp_path, capsys):
+    folder, choice = tmp_path / "support", ["--ics", "eerie-fesom", "--no-images"]
+    assert tool.main(["setup", str(folder), *choice]) == 1
+    assert not container() and not (folder / STATIC).exists()
+    assert f"MISSING   {STATIC} (not made: runscripts/build_static.py needs one of the images" in capsys.readouterr().out
+    fill(folder, "sif/image_eerie.sif")
+    tool.main(["setup", str(folder), *choice])
+    assert len(container()) == 1 and str(folder / "sif/image_eerie.sif") in container()[0]
+    assert (folder / STATIC).read_text() == "made\n"
+
+
+def test_static_file_is_copied_rather_than_made(tool, container, tmp_path):
+    local = tmp_path / "local"
+    fill(local, STATIC, *REST[:2])
+    assert tool.main(["setup", str(tmp_path / "s"), *CHOICE, "--from", str(local)]) == 0
+    assert (tmp_path / "s" / STATIC).read_bytes() == b"x" and not container()
+
+
+@pytest.mark.parametrize("variable, made", [("BUILD_STATUS", 0), ("MAKE_STATUS", 1)])
+def test_failure_of_the_image_or_of_the_script(tool, container, tmp_path, monkeypatch, capsys, variable, made):
+    monkeypatch.setenv(variable, "3")
+    assert tool.main(["setup", str(tmp_path / "s"), *CHOICE]) == 1
+    out = capsys.readouterr().out
+    assert sum(c.startswith("exec") for c in container()) == made and not (tmp_path / "s" / STATIC).exists()
+    assert (tmp_path / "s" / MODEL).read_bytes() == CONTENT             # the other files arrive
+    reason = "runscripts/build_static.py failed (exit code 3)" if made else "it needs one of the images"
+    assert f"FAILED {STATIC}: {reason}" in out
+
+
+def test_static_file_without_a_container_command(tool, server, tmp_path, capsys):
+    fill(tmp_path / "s", *REST[:2])
+    assert tool.main(["setup", str(tmp_path / "s"), *CHOICE]) == 1
+    out = capsys.readouterr().out
+    assert f"setup cannot make {STATIC}" in out and f"FAILED {STATIC}: neither apptainer nor singularity" in out
+
+
+def test_known_wrong_version_is_rejected(tool, server, container, tmp_path, capsys):
+    """The static file made by hand, with slt upside down: found by check, not copied, rebuilt with --replace."""
+    entry = next(e for e in server.listing["files"] if e["path"] == STATIC)
+    entry["rejected"] = [{"size": 3, "sha256": hashlib.sha256(b"old").hexdigest(), "why": "slt upside down"}]
+    folder, local = tmp_path / "support", tmp_path / "local"
+    fill(folder, MODEL, content=CONTENT)
+    fill(folder, *REST[:2])
+    fill(folder, STATIC, content=b"new")                                # same size, another content
+    assert tool.main(["check", str(folder), *CHOICE]) == 0
+    fill(folder, STATIC, content=b"old")
+    fill(local, STATIC, content=b"old")
+    assert tool.main(["check", str(folder), *CHOICE]) == 1
+    assert f"INVALID   {STATIC} (slt upside down; setup --replace" in capsys.readouterr().out
+    assert tool.main(["setup", str(folder), *CHOICE]) == 1
+    assert (folder / STATIC).read_bytes() == b"old" and not container()
+    assert tool.main(["setup", str(folder), *CHOICE, "--replace", "--from", str(local)]) == 0
+    assert (folder / STATIC).read_bytes() == b"made\n" and container()[0].endswith("--replace")
+
+
+def test_grid_is_computed_without_images(tool, server, tmp_path, monkeypatch):
+    """The real script, with the Python of setup."""
+    folder = tmp_path / "support"
+    choice = ["--checkpoint", "aifs-ens-crps-2.0.ckpt", "--no-images"]
+    server.status = 404
+    assert tool.main(["setup", str(folder), *choice, "--dry-run"]) == 0 and not folder.exists()
+    tool.main(["setup", str(folder), *choice])
+    assert "gridsize = 542080\n" in (folder / GRID).read_text() and not list(folder.rglob("*.part"))
+    before = (folder / GRID).stat().st_mtime_ns
+    tool.main(["setup", str(folder), *choice, "--replace"])
+    assert (folder / GRID).stat().st_mtime_ns == before
 
 
 def test_get_models_is_not_the_current_method():
