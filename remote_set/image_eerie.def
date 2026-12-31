@@ -1,0 +1,59 @@
+Bootstrap: docker
+From: python:3.10.19-slim-trixie
+
+# Image for the initial conditions from EERIE, the ECMWF analysis and EC-Earth3: runscripts/download_eerie.py,
+# download_eerie_fesom.py, download_ecmwf_an.py and download_ec_earth3.py, with the AIUQst_lib modules they
+# import. CPU only. EERIE from MARS needs an ECMWF key (~/.ecmwfapirc); the other sources are public.
+#
+# Python and package versions are those read on 2026-12-31 in the image in use on FELIPE (built in
+# January 2026 without pins). Packages of that image that these scripts do not use (earthkit-data,
+# ecmwf-opendata, cdsapi, h5py) and its system libraries are left out: the wheels carry their own ecCodes
+# and netCDF (with OPeNDAP, for EC-Earth3). zarr 2: the initial conditions are written in Zarr format 2.
+#
+# Build (unprivileged, on the HPC):
+#   apptainer build image_eerie.sif image_eerie.def
+
+%labels
+    Description "EERIE, ECMWF analysis and EC-Earth3 initial conditions (xarray 2025.6.1, zarr 2.18.3, cfgrib 0.9.15.1)"
+
+%post
+    set -eux
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y --no-install-recommends ca-certificates
+    rm -rf /var/lib/apt/lists/*
+    update-ca-certificates
+
+    PY=/usr/local/bin/python3
+    $PY -m pip install --no-cache-dir -U pip
+
+    # First the packages the scripts import (dask also through xarray), then the dependencies whose
+    # version matters to them: eccodeslib is the ecCodes library itself, asciitree and fasteners serve
+    # zarr 2. The full list is in /opt/eerie-freeze.txt.
+    $PY -m pip install --no-cache-dir \
+        "numpy==2.2.6" "xarray==2025.6.1" "dask==2026.1.1" "scipy==1.15.3" "zarr==2.18.3" \
+        "numcodecs==0.13.1" "netCDF4==1.7.3" "cfgrib==0.9.15.1" "eccodes==2.45.0" \
+        "ecmwf-api-client==1.6.5" "requests==2.32.5" "pyyaml==6.0.3" \
+        "pandas==2.3.3" "python-dateutil==2.9.0.post0" "cftime==1.6.5" "eccodeslib==2.44.1.8" \
+        "eckitlib==1.32.4.8" "fckitlib==0.14.1.8" "asciitree==0.3.3" "fasteners==0.20" "fsspec==2026.1.0"
+
+    $PY -c "import cfgrib, dask.array, eccodes, ecmwfapi, netCDF4, numcodecs, numpy, requests, scipy.ndimage, scipy.spatial, xarray, yaml, zarr; \
+print('xarray', xarray.__version__, 'zarr', zarr.__version__, 'cfgrib', cfgrib.__version__, \
+'ecCodes', eccodes.codes_get_api_version())"
+    $PY -m pip freeze > /opt/eerie-freeze.txt
+
+%environment
+    export LC_ALL=C
+    export LANG=C
+    export PYTHONUNBUFFERED=1
+    # The home folder is bound into the container: packages the user installed there for the host's
+    # Python 3.10 (~/.local/lib/python3.10) would shadow the image's ones.
+    export PYTHONNOUSERSITE=1
+    # SSL fix for HPC: ignore certificate paths inherited from the host.
+    unset SSL_CERT_FILE
+    unset REQUESTS_CA_BUNDLE
+    export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+    export REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+
+%runscript
+    exec "$@"

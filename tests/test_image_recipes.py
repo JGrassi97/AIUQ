@@ -4,6 +4,7 @@ scripts and by the AIUQst_lib modules they reach (also inside functions) is pinn
 imported in its %post, so that an incomplete image does not build.
 """
 import ast
+import glob
 import os
 import re
 import sys
@@ -17,14 +18,20 @@ LIBRARY = "AIUQst_lib"
 RECIPES = {
     "image_era": ["download_era5.py", "build_climatology.py", "build_wave_climatology.py"],
     "image_neuralgcm": ["sim_neuralgcm.py"],
+    "image_eerie": ["download_eerie.py", "download_eerie_fesom.py", "download_ecmwf_an.py", "download_ec_earth3.py"],
+    "image_anemoi": ["warmup_regrid.py", "ics_aifs.py", "sim_aifs.py", "finalize_aifs_output.py"],
 }
 # Packages used without an import statement: xarray needs zarr for open_zarr/to_zarr and dask for
-# chunk() and open_mfdataset; the GPU plugin of JAX.
+# chunk() and open_mfdataset, netCDF4 for the OPeNDAP and netCDF files; the GPU plugin of JAX; the AIFS
+# checkpoints hold a pickled model, which needs torch, anemoi-models and FlashAttention.
 IMPLICIT = {
     "image_era": {"dask", "zarr"},
     "image_neuralgcm": {"dask", "zarr", "scipy", "jax"},
+    "image_eerie": {"dask", "zarr", "netCDF4"},
+    "image_anemoi": {"dask", "zarr", "scipy", "torch", "flash_attn"},
 }
-PYPI_NAMES = {"yaml": "pyyaml"}
+PYPI_NAMES = {"yaml": "pyyaml", "ecmwfapi": "ecmwf-api-client", "earthkit": "earthkit-regrid",
+              "anemoi": "anemoi-inference", "flash_attn": "flash-attn"}
 
 
 def imported_modules(path):
@@ -41,7 +48,8 @@ def imported_modules(path):
 
 
 def third_party(script):
-    """Top-level third-party packages of a script, following the AIUQst_lib modules it imports."""
+    """Top-level third-party packages of a script, following the AIUQst_lib modules and the other
+    scripts it imports."""
     found, seen, queue = set(), set(), [os.path.join(RUNSCRIPTS, script)]
     while queue:
         path = queue.pop()
@@ -54,6 +62,8 @@ def third_party(script):
                 source = os.path.join(RUNSCRIPTS, *module.split(".")) + ".py"
                 if os.path.exists(source):      # else a name defined in the module
                     queue.append(source)
+            elif os.path.exists(os.path.join(RUNSCRIPTS, f"{top}.py")):
+                queue.append(os.path.join(RUNSCRIPTS, f"{top}.py"))
             elif top not in sys.stdlib_module_names:
                 found.add(top)
     return found
@@ -91,6 +101,11 @@ def test_imports_are_followed():
     # requests, eccodes, scipy: inside functions of AIUQst_lib; numcodecs, dask: of the script itself
     assert {"numpy", "xarray", "gcsfs", "netCDF4", "yaml", "requests", "eccodes", "scipy", "numcodecs", "dask"} <= era
     assert {"neuralgcm", "dinosaur", "netCDF4", "yaml"} <= third_party("sim_neuralgcm.py")
+    eerie = set().union(*(third_party(script) for script in RECIPES["image_eerie"]))
+    # eccodes, requests, scipy: inside functions
+    assert {"cfgrib", "ecmwfapi", "eccodes", "requests", "numcodecs", "scipy"} <= eerie
+    # postprocess_aifs is another script, not a package
+    assert third_party("sim_aifs.py") == {"anemoi", "earthkit", "netCDF4", "numpy", "xarray", "yaml"}
 
 
 @pytest.mark.parametrize("name", RECIPES)
@@ -115,3 +130,31 @@ def test_recipe_is_pinned_and_says_how_to_build(name):
 def test_neuralgcm_has_jax_for_the_gpu():
     _, post = read_recipe("image_neuralgcm")
     assert '"jax[cuda12]==' in post
+
+
+def test_anemoi_1_has_the_versions_of_the_1x_checkpoints():
+    text, post = read_recipe("image_anemoi")
+    pins = requirements(post)
+    assert pins["anemoi-inference"] == pins["anemoi-models"] == "0.6.0"
+    # pip must keep the torch of the base image
+    assert re.search(r"^From: pytorch/pytorch:([\d.]+)-", text, re.M).group(1) == pins["torch"] == "2.5.0"
+
+
+def test_git_installs_are_pinned():
+    """Packages from a git repository are at a full commit or a version tag, never at a branch."""
+    found = 0
+    for path in glob.glob(os.path.join(REPO, "remote_set", "*.def")):
+        _, post = read_recipe(os.path.basename(path)[:-len(".def")])
+        for url in re.findall(r"git\+https://[^\s\"']+", post):
+            found += 1
+            assert re.search(r"\.git@([0-9a-f]{40}|v\d+\.\d+\.\d+)$", url), f"{os.path.basename(path)}: {url}"
+    assert found
+
+
+def test_aurora_checks_the_classes_of_the_simulation():
+    _, post = read_recipe("image_aurora")
+    checked = re.search(r"from aurora import (.*?);", post).group(1).split(", ")
+    with open(os.path.join(RUNSCRIPTS, "sim_ms-aurora.py")) as handle:
+        used = {alias.name for node in ast.walk(ast.parse(handle.read()))
+                if isinstance(node, ast.ImportFrom) and node.module == "aurora" for alias in node.names}
+    assert {"AuroraV1p5", "AuroraV1p5Ensemble"} <= used <= set(checked)

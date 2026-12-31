@@ -255,7 +255,9 @@ Checkpoints are resolved as `<SUPPORT_FOLDER>/models/<MODEL.NAME>/<MODEL.CHECKPO
 the support matrix above. [`remote_set/get_models.txt`](remote_set/get_models.txt) downloads every checkpoint and the
 Aurora static files, [`remote_set/image_aurora.def`](remote_set/image_aurora.def) is the recipe of the Aurora image and
 [`remote_set/image_anemoi-2.def`](remote_set/image_anemoi-2.def) the one of the anemoi image for the AIFS 2.x checkpoints
-(anemoi-inference 0.8, torch 2.7, FlashAttention; the 1.x checkpoints keep `image_anemoi.sif`).
+(anemoi-inference 0.8, torch 2.7, FlashAttention). The AIFS 1.x checkpoints use
+[`remote_set/image_anemoi.def`](remote_set/image_anemoi.def) (anemoi-inference 0.6, torch 2.5), and the initial
+conditions from EERIE, the ECMWF analysis and EC-Earth3 [`remote_set/image_eerie.def`](remote_set/image_eerie.def).
 [`remote_set/image_era.def`](remote_set/image_era.def) (ERA5 initial conditions and climatologies) and
 [`remote_set/image_neuralgcm.def`](remote_set/image_neuralgcm.def) (NeuralGCM, JAX with CUDA 12) are the recipes of the two
 images a NeuralGCM forecast from ERA5 needs. Each recipe gives its build command, to be run on the HPC, for example

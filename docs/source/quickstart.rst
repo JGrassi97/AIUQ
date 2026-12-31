@@ -30,7 +30,8 @@ Use a shared support directory accessible from the compute nodes. Set
    │   ├── ms-aurora/       # *.ckpt checkpoints
    │   └── weathernext/     # one folder per checkpoint: model1.npz, model2.npz, ...
    ├── sif/                 # image_era.sif, image_eerie.sif (also ecmwf-an),
-   │                        # image_neuralgcm.sif, image_anemoi.sif (AIFS), image_aurora.sif,
+   │                        # image_neuralgcm.sif, image_anemoi.sif (AIFS 1.x),
+   │                        # image_anemoi-2.sif (AIFS 2.x), image_aurora.sif,
    │                        # image_weathernext.sif
    ├── static/              # AIUQ-static.nc, aurora-0.25-static.pickle,
    │                        # aurora-0.25-v1.5-static.pickle
@@ -45,7 +46,10 @@ checkpoint and the Aurora static files; ``remote_set/image_aurora.def`` and
 ``remote_set/image_weathernext.def`` are the recipes of the Aurora and WeatherNext
 images. A NeuralGCM forecast from ERA5 needs two images, whose recipes are
 ``remote_set/image_era.def`` (ERA5 initial conditions and climatologies) and
-``remote_set/image_neuralgcm.def`` (NeuralGCM, JAX with CUDA 12). Build them on the HPC
+``remote_set/image_neuralgcm.def`` (NeuralGCM, JAX with CUDA 12). The initial conditions
+from EERIE, the ECMWF analysis and EC-Earth3 use ``remote_set/image_eerie.def``. AIFS uses
+``remote_set/image_anemoi.def`` for the 1.x checkpoints and
+``remote_set/image_anemoi-2.def`` for the 2.x ones. Build the images you need on the HPC
 and put the ``.sif`` files in ``<SUPPORT_FOLDER>/sif/``:
 
 .. code-block:: bash
