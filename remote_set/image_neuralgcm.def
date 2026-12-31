@@ -3,7 +3,7 @@ From: python:3.10.19-slim-trixie
 
 # Image for NeuralGCM (https://github.com/neuralgcm/neuralgcm): runscripts/sim_neuralgcm.py, with the
 # AIUQst_lib modules it imports. JAX with the CUDA 12 libraries from pip (the host only needs an NVIDIA
-# driver >= 525). Checkpoints are separate files, see remote_set/get_models.txt.
+# driver >= 525). Checkpoints are separate files, see remote_set/support_files.json.
 #
 # Package versions are those read on 2026-12-31 in the image in use on FELIPE, which was converted from
 # the Docker image zappandy/neuralgcm:v1.0 (Ubuntu 22.04, Python 3.10.12, CUDA 12.3 system libraries).

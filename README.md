@@ -252,14 +252,43 @@ To run the framework you need
 ```
 
 Checkpoints are resolved as `<SUPPORT_FOLDER>/models/<MODEL.NAME>/<MODEL.CHECKPOINT_NAME>`, so the file names must match
-the support matrix above. [`remote_set/get_models.txt`](remote_set/get_models.txt) downloads every checkpoint and the
-Aurora static files, [`remote_set/image_aurora.def`](remote_set/image_aurora.def) is the recipe of the Aurora image and
-[`remote_set/image_anemoi-2.def`](remote_set/image_anemoi-2.def) the one of the anemoi image for the AIFS 2.x checkpoints
-(anemoi-inference 0.8, torch 2.7, FlashAttention; the 1.x checkpoints keep `image_anemoi.sif`).
-[`remote_set/image_era.def`](remote_set/image_era.def) (ERA5 initial conditions and climatologies) and
-[`remote_set/image_neuralgcm.def`](remote_set/image_neuralgcm.def) (NeuralGCM, JAX with CUDA 12) are the recipes of the two
-images a NeuralGCM forecast from ERA5 needs. Each recipe gives its build command, to be run on the HPC, for example
-`apptainer build image_era.sif image_era.def`; the `.sif` files go in `<SUPPORT_FOLDER>/sif/`.
+the support matrix above.
+
+#### Install and check the supporting files
+
+[`remote_set/support_folder.py`](remote_set/support_folder.py) creates this folder and tells what is missing. Run it on
+the HPC, from a clone of the repository, for the models, checkpoints and IC sources you want to use:
+
+```
+python3 remote_set/support_folder.py setup <SUPPORT_FOLDER> --model neuralgcm --ics era5 --dry-run   # show the plan
+python3 remote_set/support_folder.py setup <SUPPORT_FOLDER> --model neuralgcm --ics era5             # install
+python3 remote_set/support_folder.py check <SUPPORT_FOLDER> --model neuralgcm --ics era5             # only read
+```
+
+- **What it needs:** Python 3.8 or newer (no other package), HTTPS access to `storage.googleapis.com` and
+  `huggingface.co` (with its download hosts), and `apptainer` or `singularity` to build the images. If the login node
+  has no internet access, prepare the folder on another machine and copy it, or pass a copy with `--from`.
+- **Choices:** `--model` (all its checkpoints), `--checkpoint`, `--ics`, `--forcing` (AMIP runs); each can be repeated.
+  `--all` takes everything.
+- **setup** downloads the checkpoints and the Aurora static files and builds the images from the recipes in
+  `remote_set/` (`--no-images` leaves them out). An interrupted download stays in `<file>.part` and is resumed by the
+  next run; a file gets its name only after its size and checksum are verified. Existing files are never downloaded
+  again or overwritten; `--replace` installs again those that are not valid.
+- **check** lists each needed file as `OK`, `MISSING` or `INVALID`, and the credentials without their content. The exit
+  code is 0 when everything is there and 1 otherwise. Sizes are compared; `--checksum` also reads the files.
+- **Files without a public source yet** are reported as missing: `AIUQ-static.nc`, `aifs_grid.txt`, the climatologies,
+  the AMIP forcings, and the images without a recipe (`image_eerie`, `image_anemoi`).
+  Copy them from an existing support folder, by hand or with `setup --from <FOLDER>`. The scripts that build the
+  climatologies take long and are only suggested, never started.
+
+The list of the files, with source, size, checksum and what needs them, is
+[`remote_set/support_files.json`](remote_set/support_files.json). The recipes available are
+[`image_era.def`](remote_set/image_era.def) (ERA5 initial conditions and climatologies),
+[`image_neuralgcm.def`](remote_set/image_neuralgcm.def) (NeuralGCM, JAX with CUDA 12),
+[`image_aurora.def`](remote_set/image_aurora.def), [`image_weathernext.def`](remote_set/image_weathernext.def) and
+[`image_anemoi-2.def`](remote_set/image_anemoi-2.def), the image of the AIFS 2.x checkpoints (anemoi-inference 0.8,
+torch 2.7, FlashAttention; the 1.x checkpoints keep `image_anemoi.sif`). Each recipe also gives its build command.
+
 The AIFS POSTPROCESS job also needs [CDO](https://code.mpimet.mpg.de/projects/cdo) on the HPC (loaded as a module on
 MareNostrum 5, from the system on FELIPE; `SITE.MODULES_CDO` in `conf/jobs/<PLATFORM>/site.yml`).
 
@@ -324,7 +353,7 @@ PLATFORM:
 Then run `autosubmit create <EXPID>` and `autosubmit run <EXPID>`.
 
 Note that some ICs require credentials to be retrieved:
-- ERA5  -> Google Cloud Store - No credentials required
+- ERA5  -> Google Cloud Store - No credentials required, except a CDS key (`~/.cdsapirc`) for the wave spectra of AIFS ENS 2.0
 - EERIE -> MARS - ECMWF Web API credentials required ([read here](https://www.ecmwf.int/en/computing/software/ecmwf-web-api))
 - ECMWF analysis (`ecmwf-an`) -> [ECMWF Open Data](https://www.ecmwf.int/en/forecasts/datasets/open-data) - No credentials required
 - EC-Earth3 CMIP6 (`ec-earth3`) -> [ESGF](https://esgf.llnl.gov/) over OPeNDAP - No credentials required
