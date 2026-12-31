@@ -33,6 +33,11 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   Experiments run before this change with `ICS: eerie` started from `expver 0001`, whatever their outputs say.
 
 ### Added
+- **Recipes of the ERA5 and NeuralGCM images** (`remote_set/image_era.def`, `remote_set/image_neuralgcm.def`), the two
+  images a NeuralGCM forecast from ERA5 needs. The package versions are those of the images in use on FELIPE; the
+  NeuralGCM recipe starts from the official Python image, with the CUDA 12 libraries from pip, instead of the Docker image
+  used so far. The recipes have not been built yet. `tests/test_image_recipes.py` checks that they cover every
+  third-party import of the scripts they run.
 - **Provenance and checks of the EERIE initial conditions**: the ICs and every output file carry `aiuq_ics_class`,
   `aiuq_ics_expver`, `aiuq_ics_realization`, `aiuq_ics_date`, `aiuq_ics_time`, `aiuq_ics_source` and `aiuq_ics_check`
   (`RunInfo` copies the `aiuq_ics_*` attributes of the ICs of the start date, `ICS_PROVENANCE_PATH`). `PREPARE_ICS`

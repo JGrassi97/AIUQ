@@ -42,7 +42,18 @@ Checkpoints are resolved as ``<SUPPORT_FOLDER>/models/<MODEL.NAME>/<CHECKPOINT_N
 so file names must match :doc:`models`. ``remote_set/get_models.txt`` downloads every
 checkpoint and the Aurora static files; ``remote_set/image_aurora.def`` and
 ``remote_set/image_weathernext.def`` are the recipes of the Aurora and WeatherNext
-images. The remaining runtime paths are defined in
+images. A NeuralGCM forecast from ERA5 needs two images, whose recipes are
+``remote_set/image_era.def`` (ERA5 initial conditions and climatologies) and
+``remote_set/image_neuralgcm.def`` (NeuralGCM, JAX with CUDA 12). Build them on the HPC
+and put the ``.sif`` files in ``<SUPPORT_FOLDER>/sif/``:
+
+.. code-block:: bash
+
+   cd remote_set
+   apptainer build <SUPPORT_FOLDER>/sif/image_era.sif image_era.def
+   apptainer build <SUPPORT_FOLDER>/sif/image_neuralgcm.sif image_neuralgcm.def
+
+The remaining runtime paths are defined in
 ``templates/config.yml`` and the job templates.
 
 .. important::
