@@ -243,7 +243,8 @@ To run the framework you need
 │                        #   image_aurora.sif, image_weathernext.sif
 ├── static/              # AIUQ-static.nc (1st-level fallback: orography, land-sea mask, soil type, ...)
 │                        #   aurora-0.25-static.pickle, aurora-0.25-v1.5-static.pickle
-├── climatology/         # AIUQ-climatology.nc (2nd-level fallback)
+├── climatology/         # AIUQ-climatology.nc (2nd-level fallback: 100 m wind and cloud water, ERA5 1991-2020; up to
+│                        #   15 GB, built by runscripts/build_climatology.sh)
 │                        #   AIUQ-wave-climatology.zarr (ocean waves for ICs without them, EERIE; ~4 GB, built by
 │                        #   runscripts/build_wave_climatology.sh)
 ├── amip-forcings/       # <FORCING_VERSION>/ forcings, AMIP runs only
@@ -523,6 +524,26 @@ Since this standard may evolve due to future developments or different user requ
 **Note:** Developers are responsible for keeping the codebase as modular as possible in order to remain independent of any single AIUQ-st convention.
 
 ---
+
+#### ERA5 climatology of the 100 m wind and cloud water
+
+`u100`, `v100`, `clwc` and `ciwc` come from `CLIMATOLOGY_DATA` (`<SUPPORT_FOLDER>/climatology/AIUQ-climatology.nc`) when
+the IC source does not have them: all four for `eerie` and `eerie-fesom`, `clwc` and `ciwc` for `ecmwf-an` and
+`ec-earth3`. The file holds ERA5 means by calendar month and UTC hour over 1991-2020; each IC time takes its own month and
+hour. Build it once per site, from ARCO ERA5 without an account (about 2 TB of transfer; up to 15 GB for the file plus
+30 GB of temporary files next to it). The command submits one Slurm job per month; run it again to resume:
+
+```
+bash runscripts/build_climatology.sh <SUPPORT_FOLDER>/climatology/AIUQ-climatology.nc <SUPPORT_FOLDER>/sif/image_era.sif felipe 4
+```
+
+An existing file is replaced only when the new one is complete, and kept as `AIUQ-climatology.nc.before-<date>.bak`.
+
+**Files built before this change** have the UTC hour only (no month): `u100`/`v100` are 1980-1990 means, the period of
+`clwc`/`ciwc` is not recorded. They still work, but the ICs built with them differ from those built with the new file, so
+do not mix the two in one set of experiments. The `climatology_period` attribute of the four variables in the ICs tells
+them apart (`1991-01-01/2020-12-31` for the new file). Experiments created with an older version of the code read the
+whole file into memory, 15 GB with the new one.
 
 #### Ocean waves for EERIE
 

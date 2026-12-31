@@ -1,4 +1,5 @@
 ic_name: climatology
+# ERA5 means by calendar month and UTC hour, 1991-2020, built by runscripts/build_climatology.py.
 ic_source: ERA5 postprocessed
 
 variables:

@@ -182,6 +182,35 @@ an account. It is a climate-model state, not an analysis.
 * **Licence.** CC BY 4.0 in the dataset metadata (AWI); CC BY-NC-SA 4.0 in the WDCC
   archive entry. Check the terms before redistributing outputs.
 
+.. _era5-climatology:
+
+ERA5 climatology of the 100 m wind and cloud water
+--------------------------------------------------
+
+``CLIMATOLOGY_DATA`` (``<SUPPORT_FOLDER>/climatology/AIUQ-climatology.nc``) gives ``u100``,
+``v100``, ``clwc`` and ``ciwc`` to ``eerie`` and ``eerie-fesom``, and ``clwc`` and ``ciwc``
+to ``ecmwf-an`` and ``ec-earth3``.
+
+* **Content.** ERA5 means by calendar month and UTC hour (00, 06, 12, 18) over 1991–2020.
+  Each initial-condition time takes its own month and hour.
+* **Build.** Once per site, with ``runscripts/build_climatology.sh`` (one Slurm job per
+  month, then a job that writes the file). It reads ARCO ERA5 without an account: about
+  2 TB of transfer, up to 15 GB for the file and 30 GB of temporary files next to it. Run
+  it again to resume. An existing file is replaced only when the new one is complete, and
+  kept as ``AIUQ-climatology.nc.before-<date>.bak``.
+
+  .. code-block:: bash
+
+     bash runscripts/build_climatology.sh \
+       <SUPPORT_FOLDER>/climatology/AIUQ-climatology.nc \
+       <SUPPORT_FOLDER>/sif/image_era.sif felipe 4
+
+* **Older files** have the UTC hour only: ``u100``/``v100`` are 1980–1990 means and the
+  period of ``clwc``/``ciwc`` is not recorded. They still work, but initial conditions
+  built with them differ from those built with the new file: do not mix the two in one
+  set of experiments. The ``climatology_period`` attribute of the four variables in the
+  initial conditions tells them apart (``1991-01-01/2020-12-31`` for the new file).
+
 Ocean waves for EERIE
 ---------------------
 
