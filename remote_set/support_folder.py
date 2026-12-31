@@ -310,7 +310,7 @@ def no_source_text(entry, root):
         reason = entry["no_source"]
     text = "%s: copy it from an existing support folder to %s, or use setup --from" % (reason, target)
     if "long_job" in entry:
-        text += "; or build it with 'bash %s %s %s <partition>' (%s)" % (
+        text += "; or build it with 'bash %s %s %s [partition]' (%s)" % (
             entry["long_job"]["script"], target, os.path.join(root, "sif", "image_era.sif"), entry["long_job"]["about"])
     return text
 

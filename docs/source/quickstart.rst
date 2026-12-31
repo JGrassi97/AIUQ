@@ -10,7 +10,8 @@ Before you begin
   `Autosubmit installation guide <https://autosubmit.readthedocs.io/en/master/>`_.
 * Set up access to your HPC account and the matching platform configuration. The
   inference jobs need Slurm, Singularity/Apptainer and GPUs; MareNostrum 5 and FELIPE
-  are configured in ``conf/platforms.yml``.
+  are configured in ``conf/platforms.yml``. For another machine see *Running AIUQ at a
+  new site* in :doc:`configuration`.
 * Prepare model checkpoints, container images and supporting data on the HPC, as described below.
 * Choose an available combination in :doc:`models`.
 
@@ -60,6 +61,10 @@ It needs Python 3.8 or newer and no other package, HTTPS access to
 or ``singularity`` to build the images. If the login node has no internet access, prepare the
 folder on another machine and copy it.
 
+A NeuralGCM forecast from ERA5 needs two images, built from ``remote_set/image_era.def``
+(ERA5 initial conditions and climatologies) and ``remote_set/image_neuralgcm.def``
+(NeuralGCM, JAX with CUDA 12).
+
 .. list-table:: Options
    :header-rows: 1
    :widths: 30 70
@@ -92,7 +97,7 @@ arguments. Credentials are looked for, but their content is never read or printe
 
    Some files have no public source yet: ``AIUQ-static.nc``, ``aifs_grid.txt``, the
    climatologies, the AMIP forcings and the images without a recipe in ``remote_set/``
-   (``image_era``, ``image_eerie``, ``image_neuralgcm``, ``image_anemoi``). The command
+   (``image_eerie``, ``image_anemoi``). The command
    reports them as missing; copy them from an existing support folder, by hand or with
    ``--from``. The climatologies can also be built, with long jobs that the command suggests
    and never starts. The AIFS POSTPROCESS job also needs

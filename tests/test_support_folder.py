@@ -248,7 +248,7 @@ def test_setup_of_an_empty_folder_and_rerun(tool, server, tmp_path, capsys):
     for name in server.listing["folders"]:
         assert (folder / name).is_dir()
     assert [str(p.relative_to(folder)) for p in folder.rglob("*") if p.is_file()] == [MODEL]
-    assert STATIC in capsys.readouterr().out.splitlines()[-1]
+    assert re.search(f"missing or not valid: .*{re.escape(STATIC)}", capsys.readouterr().out)
     before = snapshot(folder)
     tool.main(["setup", str(folder), *CHOICE, "--replace"])             # valid files stay, even with --replace
     assert snapshot(folder) == before and len(server.requests) == 1

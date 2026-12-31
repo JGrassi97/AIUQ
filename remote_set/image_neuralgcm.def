@@ -1,0 +1,67 @@
+Bootstrap: docker
+From: python:3.10.19-slim-trixie
+
+# Image for NeuralGCM (https://github.com/neuralgcm/neuralgcm): runscripts/sim_neuralgcm.py, with the
+# AIUQst_lib modules it imports. JAX with the CUDA 12 libraries from pip (the host only needs an NVIDIA
+# driver >= 525). Checkpoints are separate files, see remote_set/support_files.json.
+#
+# Package versions are those read on 2026-12-31 in the image in use on FELIPE, which was converted from
+# the Docker image zappandy/neuralgcm:v1.0 (Ubuntu 22.04, Python 3.10.12, CUDA 12.3 system libraries).
+# This recipe is not a copy of it: it starts from the official Python image, without the system CUDA,
+# and leaves out the packages sim_neuralgcm.py does not need.
+#
+# Build (unprivileged, on the HPC):
+#   apptainer build image_neuralgcm.sif image_neuralgcm.def
+
+%labels
+    Description "NeuralGCM 1.2.2 (dinosaur 1.3.4) + JAX 0.6.2 CUDA 12"
+
+%post
+    set -eux
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y --no-install-recommends ca-certificates
+    rm -rf /var/lib/apt/lists/*
+    update-ca-certificates
+
+    PY=/usr/local/bin/python3
+    $PY -m pip install --no-cache-dir -U pip
+
+    # JAX and its CUDA libraries, NeuralGCM and its dependencies, data stack. neuralgcm asks for any
+    # version of jax, xarray and most others, so they are fixed here. The PyPI name of dinosaur is
+    # "dinosaur" since 1.2.1 ("dinosaur-dycore" stopped there). The full list is in
+    # /opt/neuralgcm-freeze.txt.
+    $PY -m pip install --no-cache-dir \
+        "jax[cuda12]==0.6.2" "jaxlib==0.6.2" "ml_dtypes==0.5.3" "opt_einsum==3.4.0" \
+        "nvidia-cublas-cu12==12.9.1.4" "nvidia-cuda-cupti-cu12==12.9.79" "nvidia-cuda-nvcc-cu12==12.9.86" \
+        "nvidia-cuda-nvrtc-cu12==12.9.86" "nvidia-cuda-runtime-cu12==12.9.79" "nvidia-cudnn-cu12==9.13.1.26" \
+        "nvidia-cufft-cu12==11.4.1.4" "nvidia-cusolver-cu12==11.7.5.82" "nvidia-cusparse-cu12==12.5.10.65" \
+        "nvidia-nccl-cu12==2.28.3" "nvidia-nvjitlink-cu12==12.9.86" "nvidia-nvshmem-cu12==3.4.5" \
+        "neuralgcm==1.2.2" "dinosaur==1.3.4" "dm-haiku==0.0.15" "optax==0.2.6" "chex==0.1.90" "jmp==0.0.4" \
+        "absl-py==2.3.1" "gin-config==0.5.0" "tree-math==0.2.1" "Pint==0.24.4" "scikit-learn==1.7.2" \
+        "xarray-tensorstore==0.2.0" "tensorstore==0.1.77" \
+        "numpy==2.2.6" "xarray==2024.9.0" "dask==2024.9.0" "scipy==1.15.3" "pandas==2.3.2" \
+        "python-dateutil==2.9.0.post0" "zarr==2.18.3" "numcodecs==0.13.1" "asciitree==0.3.3" \
+        "fasteners==0.20" "fsspec==2025.9.0" "netCDF4==1.7.2" "cftime==1.6.4.post1" "pyyaml==6.0.3"
+
+    # The build host may have no GPU: the CUDA plugin of JAX is only checked to be installed.
+    $PY -c "import dask.array, dinosaur, jax, netCDF4, neuralgcm, numpy, scipy, xarray, yaml, zarr; \
+from dinosaur import horizontal_interpolation, spherical_harmonic, xarray_utils; \
+from importlib.metadata import version; \
+print('neuralgcm', version('neuralgcm'), 'dinosaur', version('dinosaur'), 'jax', jax.__version__, \
+'jax-cuda12-plugin', version('jax-cuda12-plugin'), 'xarray', xarray.__version__)"
+    $PY -m pip freeze > /opt/neuralgcm-freeze.txt
+
+%environment
+    export PYTHONUNBUFFERED=1
+    # The home folder is bound into the container: packages the user installed there for the host's
+    # Python 3.10 (~/.local/lib/python3.10) would shadow the image's ones.
+    export PYTHONNOUSERSITE=1
+    # SSL fix for HPC: ignore certificate paths inherited from the host.
+    unset SSL_CERT_FILE
+    unset REQUESTS_CA_BUNDLE
+    export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+    export REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+
+%runscript
+    exec "$@"

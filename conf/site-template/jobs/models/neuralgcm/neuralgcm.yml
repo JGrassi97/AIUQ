@@ -1,0 +1,30 @@
+# Starting values, to adapt to the GPUs and nodes of the site. MEMORY is in MB, THREADS are CPUs of the task.
+# Measured on a 46 GB GPU, 0.7 deg, 30 days: about 12.5 GB of RAM, 15 min.
+JOBS:
+  PREPARE_ICS:
+    # The platform is in jobs/ics/<ICS>/<ICS>.yml.
+    CHECK: on_submission
+    FILE: templates/prepare_ics.sh
+    DEPENDENCIES: SYNCHRONIZE
+
+  SIM:
+    CHECK: on_submission
+    FILE: templates/sim_neuralgcm.sh,templates/config.yml
+    PLATFORM: MYSITE-GPU
+    DEPENDENCIES: SIM-1 PREPARE_ICS
+    RUNNING: CHUNK
+    NODES: 1
+    PROCESSORS: 1
+    THREADS: 16
+    MEMORY: 49152
+    WALLCLOCK: "01:00"
+    # One GPU, as the site asks for it.
+    CUSTOM_DIRECTIVES: "#SBATCH --gres=gpu:1"
+
+  CLEAN:
+    # Removes the initial conditions and temporary files of a start date once its simulations are done.
+    CHECK: on_submission
+    FILE: templates/clean.sh
+    PLATFORM: MYSITE
+    DEPENDENCIES: SIM
+    RUNNING: DATE

@@ -203,7 +203,12 @@ to ``ecmwf-an`` and ``ec-earth3``.
 
      bash runscripts/build_climatology.sh \
        <SUPPORT_FOLDER>/climatology/AIUQ-climatology.nc \
-       <SUPPORT_FOLDER>/sif/image_era.sif felipe 4
+       <SUPPORT_FOLDER>/sif/image_era.sif <PARTITION> 4
+
+  ``<PARTITION>`` is a CPU partition with internet access; pass ``""`` for the default
+  partition of Slurm. The script needs ``singularity`` or ``apptainer`` where it is
+  submitted: load the module first where a module provides it. The same holds for
+  ``runscripts/build_wave_climatology.sh``.
 
 * **Older files** have the UTC hour only: ``u100``/``v100`` are 1980–1990 means and the
   period of ``clwc``/``ciwc`` is not recorded. They still work, but initial conditions
@@ -428,20 +433,61 @@ your machine is set in one of three places:
        framework was developed on, replace it with yours.
    * - ``conf/jobs/<PLATFORM.NAME>/``
      - One file per model and per initial-condition source: which platform each job
-       runs on, its resources, wall-clock limits and dependencies.
+       runs on, its resources, wall-clock limits and dependencies. ``site.yml`` in the same
+       folder holds the modules the jobs load (``SITE``, below).
 
-To add a machine:
+The new machine needs Slurm. To add it, start from the template in
+``conf/site-template/``:
 
 1. Fork the repository, so that Autosubmit can clone your configuration.
-2. Add the platforms of your machine to ``conf/platforms.yml`` (a login platform of
-   type ``ps`` for the light jobs and a Slurm platform for the GPU jobs). Keep
+2. Copy the job files and give them the name of your site (letters, digits and ``_``)
+   in place of ``MYSITE``:
+
+   .. code-block:: bash
+
+      NAME=<your site>
+      cp -r conf/site-template/jobs conf/jobs/$NAME
+      grep -rl MYSITE conf/jobs/$NAME | xargs sed -i "s/MYSITE/$NAME/g"
+
+3. Copy the three platforms of ``conf/site-template/platforms.yml`` into
+   ``conf/platforms.yml``, with the same name in place of ``MYSITE``: a login platform of
+   type ``ps`` for the jobs that need the internet, a Slurm platform for the GPU jobs and
+   one for the CPU jobs. Replace the values marked ``CHANGE``. Keep
    ``USER: "%PLATFORM.USER_CODE%"`` so that no user name is committed.
-3. Copy ``conf/jobs/FELIPE`` to ``conf/jobs/<NAME>``, point the jobs to your platforms
-   and adjust partitions, memory and wall-clock limits. Remove the ``ARCHIVE`` job if
-   you do not want an output store.
-4. Prepare the support folder on the HPC (:doc:`quickstart`).
-5. Create the experiment with ``--HPC <your platform>`` and ``--git_repo <your fork>``,
-   and set ``PLATFORM.NAME: <NAME>`` in ``main.yml``.
+4. Set the modules in ``conf/jobs/<NAME>/site.yml`` (below), and adjust the memory, the
+   wall-clock limits and the GPU request (``CUSTOM_DIRECTIVES``) in
+   ``conf/jobs/<NAME>/models/``.
+5. Prepare the support folder on the HPC (:doc:`quickstart`).
+6. Commit and push, create the experiment with ``--HPC <NAME>`` and
+   ``--git_repo <your fork>``, and set ``PLATFORM.NAME: <NAME>`` in ``main.yml``.
+   ``autosubmit inspect <EXPID>`` writes the job scripts without submitting them: check
+   the ``#SBATCH`` lines and the modules there first.
+
+The template keeps the outputs on the HPC. For an `Output store`_, add the ``STORE`` and
+``ARCHIVE`` jobs of ``conf/jobs/FELIPE/models/<model>/<model>.yml``, remove ``CLEAN``
+where that file has none, and set ``OUTPUT_STORE.DIR``.
+
+.. list-table:: ``SITE`` settings (``conf/jobs/<PLATFORM.NAME>/site.yml``)
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Setting
+     - Purpose
+   * - ``MODULES``
+     - Modules every job that runs a container loads first: what provides ``singularity``
+       or ``apptainer``. MareNostrum 5: ``singularity``.
+   * - ``MODULES_CDO``
+     - Modules the AIFS ``POSTPROCESS`` job loads before ``MODULES``: what provides
+       ``cdo``. MareNostrum 5: ``EB/apps EB/install CDO/2.2.2-gompi-2023b``.
+
+Both are one text with the names separated by spaces, passed to ``module load`` in that
+order. Empty (the default, and the value on FELIPE) or absent, nothing is loaded. An
+experiment can override them in its ``main.yml``. A module that cannot be loaded stops the
+job.
+
+Jobs and climatology build scripts run the images with ``singularity``, or with
+``apptainer`` where there is no ``singularity`` command, and stop with an error message
+when neither is found.
 
 The :doc:`dashboard` and the agent skill (``skill/``) read their own site settings
 from files in your home folder; neither has a built-in host or user.

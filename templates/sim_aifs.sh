@@ -12,19 +12,16 @@ JOBNAME_WITHOUT_EXPID=$(echo ${JOBNAME} | sed 's/^[^_]*_//')
 
 logs_dir=${HPCROOTDIR}/LOG_${EXPID}
 configfile=$logs_dir/config_${JOBNAME_WITHOUT_EXPID}
-PLATFORM_NAME=%PLATFORM.NAME%
 
-# Load Singularity module only on MareNostrum5
-if [ "$PLATFORM_NAME" = "MARENOSTRUM5" ]; then
-    ml singularity
-fi
+# Modules of the site (SITE.MODULES, conf/jobs/<PLATFORM.NAME>/site.yml)
+load_modules "%SITE.MODULES%" || exit 1
 
 EARTHKIT_CACHE=${HPCROOTDIR}/earthkit_cache
 export EARTHKIT_REGRID_CACHE=${EARTHKIT_CACHE}
 # Chunks of the anemoi mapper: more chunks, less GPU memory (AIFS ENS 2.0 is larger than 1.0).
 export ANEMOI_INFERENCE_NUM_CHUNKS=${ANEMOI_INFERENCE_NUM_CHUNKS:-16}
 
-singularity exec --nv \
+container_exec --nv \
     --bind $HPCROOTDIR \
     --bind "$AIUQ_ROOT:$AIUQ_ROOT:ro" \
     --env HPCROOTDIR=$HPCROOTDIR \

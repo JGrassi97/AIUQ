@@ -1,0 +1,18 @@
+# Packages needed to run the whole test suite (see "Run the tests" in
+# docs/source/development.rst). Without one of them, the tests that need it are
+# skipped or fail to import. The optional IOOS compliance-checker is left out.
+pytest>=9,<10
+numpy>=2,<3
+pandas>=3,<4
+xarray>=2026.1
+dask>=2026.1
+netCDF4>=1.7,<2
+PyYAML>=6,<7
+scipy>=1.17,<2
+zarr>=3,<4
+numcodecs>=0.16,<1
+cfgrib>=0.9.15,<1
+eccodes>=2.44,<3
+requests>=2.32,<3
+gcsfs>=2026.1
+ecmwf-api-client>=1.6,<2

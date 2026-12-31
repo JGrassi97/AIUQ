@@ -11,17 +11,14 @@ JOBNAME_WITHOUT_EXPID=$(echo ${JOBNAME} | sed 's/^[^_]*_//')
 AIUQ_ROOT=$(dirname "$(dirname "$SIF_PATH")")
 logs_dir=${HPCROOTDIR}/LOG_${EXPID}
 configfile=$logs_dir/config_${JOBNAME_WITHOUT_EXPID}
-PLATFORM_NAME=%PLATFORM.NAME%
 
 EARTHKIT_CACHE=${HPCROOTDIR}/earthkit_cache
 export EARTHKIT_REGRID_CACHE=${EARTHKIT_CACHE}
 
-# Load Singularity module only on MareNostrum5
-if [ "$PLATFORM_NAME" = "MARENOSTRUM5" ]; then
-    ml singularity
-fi
+# Modules of the site (SITE.MODULES, conf/jobs/<PLATFORM.NAME>/site.yml)
+load_modules "%SITE.MODULES%" || exit 1
 
-singularity exec --nv \
+container_exec --nv \
     --bind $HPCROOTDIR \
     --bind "$AIUQ_ROOT:$AIUQ_ROOT:ro" \
     --env HPCROOTDIR=$HPCROOTDIR \
