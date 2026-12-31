@@ -530,15 +530,17 @@ AIFS ENS 2.0 needs eleven ocean-wave inputs (`swh mwd mwp cdww wmb h1012 … h25
 `eerie-fesom`) publishes. `PREPARE_ICS` takes them from an ERA5 climatology of the calendar day and UTC hour (1991-2020),
 precomputed once in `WAVE_CLIMATOLOGY_DATA` (`<SUPPORT_FOLDER>/climatology/AIUQ-wave-climatology.zarr`):
 - `swh`, `mwp`, `cdww`: means; `mwd`: circular mean; `h1012` … `h2530`: square root of the mean band energy, the bands
-  of each year derived from the ERA5 wind-sea and swell partitions as for `ICS: era5`; `wmb`: ERA5 model bathymetry.
+  of each year integrated from the ERA5 2D wave spectrum as for `ICS: era5` (every 8th calendar day, interpolated in
+  between); `wmb`: ERA5 model bathymetry.
 - The fields are placed on EERIE's own surface: NaN over its land and, except `cdww` and `wmb`, over sea ice (> 30 %),
   as the ERA5 wave fields are. Where EERIE has open water but the ERA5 climatology has none (a different coastline or
   ice edge, within 1°) the nearest climatological value is used, and 0 for the period bands; farther points stay NaN.
 - Each wave variable has `source`/`fallback_reason` attributes and the ICs a `wave_fields` attribute saying so.
 
-On ERA5 start dates (December 2026) the climatological waves did not degrade the atmospheric forecast of AIFS ENS 2.0
-against the true ERA5 waves (better in days 1-10, equal in days 11-20, 0.4-2 % worse in days 21-30). Build the store
-once per site (~4 GB, ~1 h on 4 CPU jobs reading ARCO ERA5 anonymously; resumable):
+On 5 ERA5 start dates (December 2026) the fair CRPS of AIFS ENS 2.0 with climatological waves, against the true ERA5
+waves, was about 1 % worse on days 1-7 and within 1 % on days 8-30. Build the store once per site (~4 GB). It needs a
+CDS key (`~/.cdsapirc`) for the 2D wave spectra and takes one to a few days, set by the CDS queue; run the command
+again to resume. A store built from the wave partitions has to be moved away and rebuilt.
 
 ```
 bash runscripts/build_wave_climatology.sh <SUPPORT_FOLDER>/climatology/AIUQ-wave-climatology.zarr <SUPPORT_FOLDER>/sif/image_era.sif felipe 4

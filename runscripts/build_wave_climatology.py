@@ -8,13 +8,15 @@ h1012 ... h2530 (sqrt of the mean band energy), plus the constant model bathymet
 those of the ERA5 ICs: integrated from the ERA5 2D wave spectrum (param 140251, CDS ``reanalysis-era5-complete``,
 AIUQst_lib.era5_spectra), on every ``band_day_step``-th calendar day (default 8) of each year; ``finalize``
 interpolates the band energy in between (the band climatology is smooth in the season). A store built with
-``--band-step 0`` takes the bands from the ARCO wave partitions instead (the old method, not recommended). See AIUQst_lib/wave_climatology.py for the definitions and how the ICs use it.
+``--band-step 0`` takes the bands from the ARCO wave partitions instead (the old method, not recommended). See
+AIUQst_lib/wave_climatology.py for the definitions and how the ICs use it.
 
 ``spectra`` asks the CDS for one request per year and month and keeps the band heights in ``STORE.spectra``;
 ``days`` skips the sample days whose spectra are not there yet.
 
 The bulk fields are read anonymously from ARCO ERA5 on Google Cloud: 4 fields per (year, day, hour), 30 years x
-366 days x 2 hours; the spectra (about 125 MB, 30 s each) come from the CDS: 30 x 92 x 2 = 1,380 (one per year and sampled day, at 00 UTC, for every hour) with the default step 8. The work is split in day ranges that can run in parallel (Slurm
+366 days x 2 hours; the spectra (about 125 MB each) come from the CDS: 30 years x 46 sample days = 1,380 with the
+default step 8 (one per year and sample day, at 00 UTC, used for every hour). The day ranges can run in parallel (Slurm
 array, runscripts/build_wave_climatology.sh) and resumes: finished days are recorded next to the store.
 
     python build_wave_climatology.py init     --output STORE [--hours 0 6] [--first-year 1991] [--last-year 2020]
@@ -335,24 +337,24 @@ def interpolate_band_days(output: str, step: int) -> None:
     """Fill the band climatology of the days without spectra: linear in the calendar day (period 366) between
     the neighbouring sample days, on the band energy H**2."""
     samples = np.arange(1, 367, step)
-    with xr.open_zarr(output, chunks=None) as ds:
-        energy = {name: ds[name].isel(dayofyear=samples - 1).values.astype("float64") ** 2 for name in BANDS}
-    for day in range(1, 367):
-        if (day - 1) % step == 0:
-            continue
-        i = int(np.searchsorted(samples, day)) - 1
-        lo, hi = int(samples[i]), int(samples[i + 1]) if i + 1 < samples.size else int(samples[0]) + 366
-        weight = (day - lo) / (hi - lo)
-        data = {}
-        for name in BANDS:
-            e_lo, e_hi = energy[name][i], energy[name][(i + 1) % samples.size]
+    for name in BANDS:                          # one band at a time: all of them do not fit in a small job
+        with xr.open_zarr(output, chunks=None) as ds:
+            energy = ds[name].isel(dayofyear=samples - 1).values.astype("float32") ** 2
+        top = PACKING[name] * 65534
+        for day in range(1, 367):
+            if (day - 1) % step == 0:
+                continue
+            i = int(np.searchsorted(samples, day)) - 1
+            lo, hi = int(samples[i]), int(samples[i + 1]) if i + 1 < samples.size else int(samples[0]) + 366
+            weight = np.float32((day - lo) / (hi - lo))
+            e_lo, e_hi = energy[i], energy[(i + 1) % samples.size]
             both = np.isfinite(e_lo) & np.isfinite(e_hi)
             mixed = np.where(both, (1 - weight) * e_lo + weight * e_hi, np.where(np.isfinite(e_lo), e_lo, e_hi))
             values = np.sqrt(mixed)
-            top = PACKING[name] * 65534
             values = np.where(np.isfinite(values), np.minimum(values, top - PACKING[name]), np.nan)
-            data[name] = (("dayofyear", "hour", "latitude", "longitude"), values[None].astype("float32"))
-        xr.Dataset(data).to_zarr(output, region={"dayofyear": slice(day - 1, day)}, mode="r+", zarr_format=2)
+            data = {name: (("dayofyear", "hour", "latitude", "longitude"), values[None].astype("float32"))}
+            xr.Dataset(data).to_zarr(output, region={"dayofyear": slice(day - 1, day)}, mode="r+", zarr_format=2)
+        logging.info(f"{name} interpolated")
     logging.info(f"band energy interpolated between the sample days (step {step})")
 
 
