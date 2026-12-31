@@ -17,7 +17,6 @@ JOBNAME_WITHOUT_EXPID=$(echo "${JOBNAME}" | sed 's/^[^_]*_//')
 
 logs_dir="${HPCROOTDIR}/LOG_${EXPID}"
 configfile="${logs_dir}/config_${JOBNAME_WITHOUT_EXPID}"
-PLATFORM_NAME=%PLATFORM.NAME%
 
 OUTPUT_PATH="%HPCROOTDIR%/outputs"
 GRID_FILE=%PATHS.SUPPORT_FOLDER%/aifs_grid.txt
@@ -45,14 +44,13 @@ fi
 #   "[t, u, v]" tokens  -> t u v
 vars=$(printf '%s' "$RAW_VARS_STR" | sed -E 's/[^A-Za-z0-9_]+/ /g')
 
-# Load required modules on MareNostrum5
-if [ "$PLATFORM_NAME" = "MARENOSTRUM5" ]; then
-    module load EB/apps EB/install CDO/2.2.2-gompi-2023b
-    ml singularity
-fi
+source %HPCROOTDIR%/lib/functions.sh
+
+# Modules of the site (SITE.MODULES_CDO and SITE.MODULES, conf/jobs/<PLATFORM.NAME>/site.yml)
+load_modules "%SITE.MODULES_CDO%" || exit 1
+load_modules "%SITE.MODULES%" || exit 1
 
 # The final files are written in the AIFS image (runscripts/finalize_aifs_output.py)
-source %HPCROOTDIR%/lib/functions.sh
 SIF_PATH=%PATHS.SIF_FOLDER%/$(aifs_sif_name "%MODEL.CHECKPOINT_NAME%")
 
 # Dates: input may be YYYYMMDD; files are YYYY-MM-DD
@@ -106,7 +104,7 @@ done
 # The final files are listed in store_pending/<SDATE>/<job>.txt; the STORE job of the start date moves them
 # (templates/store.sh).
 if [ ${#finalize_args[@]} -gt 0 ]; then
-    singularity exec \
+    container_exec \
         --bind $HPCROOTDIR \
         --env HPCROOTDIR=$HPCROOTDIR \
         --env AIUQ_OUTPUT_RECORD="${HPCROOTDIR}/store_pending/%SDATE%/${JOBNAME}.txt" \

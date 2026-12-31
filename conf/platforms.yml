@@ -1,6 +1,6 @@
 # Platforms known to AIUQ. Nothing here is personal: the HPC user comes from the experiment's conf/main.yml
 # (PLATFORM.USER_CODE). To run on another machine, add its platforms here and its job files under
-# conf/jobs/<PLATFORM.NAME>/ (see "Running AIUQ at a new site" in the documentation).
+# conf/jobs/<PLATFORM.NAME>/, starting from conf/site-template/ (see "Running AIUQ at a new site" in the documentation).
 PLATFORMS:
 
   MARENOSTRUM5ACC:

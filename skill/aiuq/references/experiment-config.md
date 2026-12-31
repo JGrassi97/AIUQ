@@ -132,6 +132,7 @@ PLATFORM:  {NAME: <PLATFORM>, USER_CODE: <HPC user>}
 ```
 
 Autosubmit merges it with `conf/platforms.yml`, `conf/general.yml`,
+`conf/jobs/<PLATFORM>/site.yml` (modules the jobs load),
 `conf/jobs/<PLATFORM>/models/<model>/<model>.yml` and `conf/jobs/<PLATFORM>/ics/<ics>/<ics>.yml` (see
 `conf/bootstrap/include.yml`). Job resources come from those job files, not from `main.yml`.
 The support folder, the platform and the user are the Launcher's settings on the Autosubmit host (`aiuq options`

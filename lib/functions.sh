@@ -1,5 +1,45 @@
 #!/bin/bash
 
+# Shell functions shared by the job templates and the climatology build scripts. Sourced as is, never rendered by
+# Autosubmit: keep it free of placeholders.
+
+# Load the modules of the site. Usage: load_modules "<names separated by spaces>", the value of SITE.MODULES or
+# SITE.MODULES_CDO (conf/jobs/<PLATFORM.NAME>/site.yml). Nothing to load is fine: Autosubmit renders a setting that
+# is not there, or "", as an empty text and a key without a value as None. A YAML list arrives as ['a', 'b'] and is
+# read as its names.
+load_modules() {
+    local modules
+    modules=$(printf '%s' "${1:-}" | tr "[]',\"" ' ')
+    case "${modules// /}" in ""|None) return 0 ;; esac
+    # Not quoted: one argument per module.
+    if ! module load $modules; then
+        echo "ERROR: could not load the modules '${modules}' on $(uname -n): check SITE.MODULES and SITE.MODULES_CDO" \
+             "in conf/jobs/<PLATFORM.NAME>/site.yml" >&2
+        return 1
+    fi
+}
+
+# The container command of this host: singularity or, where only that is installed, apptainer (same options).
+container_command() {
+    local name
+    for name in singularity apptainer; do
+        if command -v "$name" >/dev/null 2>&1; then
+            echo "$name"
+            return 0
+        fi
+    done
+    echo "ERROR: neither 'singularity' nor 'apptainer' found on $(uname -n). If a module provides it, name the module" \
+         "in SITE.MODULES (conf/jobs/<PLATFORM.NAME>/site.yml), or load it before running a script by hand." >&2
+    return 1
+}
+
+# Run "<container command> exec" with the given arguments.
+container_exec() {
+    local container
+    container=$(container_command) || return 1
+    "$container" exec "$@"
+}
+
 # Anemoi image for an AIFS checkpoint (conf/cards/models/aifs_card.yml, 'checkpoints' block): the
 # 2.x checkpoints need anemoi-inference 0.8 / torch 2.7 (remote_set/image_anemoi-2.def), the 1.x
 # ones keep the original image. Usage: aifs_sif_name <checkpoint file name>
@@ -20,7 +60,7 @@ prepare_ics_era5() {
     aiuq_root=$(dirname "$(dirname "$sif_path")")
 
     echo "Downloading ERA5 data..."
-    singularity exec \
+    container_exec \
         --nv \
         --bind "$hpc_rootdir","$logs_dir" \
         --bind "$aiuq_root:$aiuq_root:ro" \
@@ -41,7 +81,7 @@ prepare_ics_ecmwf_an() {
     aiuq_root=$(dirname "$(dirname "$sif_path")")
 
     echo "Downloading the latest ECMWF analysis from ECMWF Open Data..."
-    singularity exec \
+    container_exec \
         --bind "$hpc_rootdir","$logs_dir" \
         --bind "$aiuq_root:$aiuq_root:ro" \
         --env HPCROOTDIR="$hpc_rootdir" \
@@ -61,7 +101,7 @@ prepare_ics_ec_earth3() {
     aiuq_root=$(dirname "$(dirname "$sif_path")")
 
     echo "Reading the EC-Earth3 CMIP6 state from ESGF (OPeNDAP)..."
-    singularity exec \
+    container_exec \
         --bind "$hpc_rootdir","$logs_dir" \
         --bind "$aiuq_root:$aiuq_root:ro" \
         --env HPCROOTDIR="$hpc_rootdir" \
@@ -81,7 +121,7 @@ prepare_ics_eerie_fesom() {
     aiuq_root=$(dirname "$(dirname "$sif_path")")
 
     echo "Reading the IFS-FESOM2-SR (EERIE) state from the DKRZ km-scale cloud..."
-    singularity exec \
+    container_exec \
         --bind "$hpc_rootdir","$logs_dir" \
         --bind "$aiuq_root:$aiuq_root:ro" \
         --env HPCROOTDIR="$hpc_rootdir" \
@@ -109,7 +149,7 @@ prepare_ics_eerie_mars() {
     fi
 
     echo "Downloading EERIE data..."
-    singularity exec \
+    container_exec \
         --nv \
         --bind "$hpc_rootdir","$logs_dir" \
         --bind "$aiuq_root:$aiuq_root:ro" \
@@ -128,7 +168,7 @@ prepare_ics_eerie_local() {
     local sif_path="$4"
 
     echo "Downloading EERIE data..."
-    singularity exec \
+    container_exec \
         --nv \
         --bind "$hpc_rootdir","$logs_dir" \
         --env HPCROOTDIR="$hpc_rootdir" \

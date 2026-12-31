@@ -1,0 +1,4 @@
+# Modules of the jobs on FELIPE (see SITE in conf/general.yml): none, singularity and cdo are installed on the system.
+SITE:
+  MODULES: ""
+  MODULES_CDO: ""

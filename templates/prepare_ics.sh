@@ -19,8 +19,6 @@ GSV_CONTAINER=%GSV.CONTAINER%
 
 FDB_HOME=%DIRS.FDB_PATH%
 
-PLATFORM_NAME=%PLATFORM.NAME%
-
 # Derived paths
 JOBNAME_WITHOUT_EXPID=$(echo ${JOBNAME} | sed 's/^[^_]*_//')
 LOGS_DIR=${HPCROOTDIR}/LOG_${EXPID}
@@ -28,15 +26,12 @@ CONFIGFILE=$LOGS_DIR/config_${JOBNAME_WITHOUT_EXPID}
 REQUESTS_DIR=${HPCROOTDIR}/requests
 
 
-# Load Singularity module only on MareNostrum5
-if [ "$PLATFORM_NAME" = "MARENOSTRUM5" ]; then
-    ml singularity
-fi
-
 LIBDIR=${HPCROOTDIR}/lib
 
 source ${LIBDIR}/functions.sh
 
+# Modules of the site (SITE.MODULES, conf/jobs/<PLATFORM.NAME>/site.yml)
+load_modules "%SITE.MODULES%" || exit 1
 
 if [ "$IC_SOURCE" = "era5" ]; then
     SIF_PATH=%PATHS.SIF_FOLDER%/image_era.sif

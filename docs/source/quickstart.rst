@@ -10,7 +10,8 @@ Before you begin
   `Autosubmit installation guide <https://autosubmit.readthedocs.io/en/master/>`_.
 * Set up access to your HPC account and the matching platform configuration. The
   inference jobs need Slurm, Singularity/Apptainer and GPUs; MareNostrum 5 and FELIPE
-  are configured in ``conf/platforms.yml``.
+  are configured in ``conf/platforms.yml``. For another machine see *Running AIUQ at a
+  new site* in :doc:`configuration`.
 * Prepare model checkpoints, container images and supporting data on the HPC.
 * Choose an available combination in :doc:`models`.
 
