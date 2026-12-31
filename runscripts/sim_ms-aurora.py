@@ -48,6 +48,26 @@ AURORA_V1P5_SURF_VARS = (
     "sp", "lcc", "mcc", "hcc", "skt", "stl1", "swvl1", "ci", "scaled_sd",
 )
 AURORA_ATMOS_VARS = ("t", "u", "v", "q", "z")
+BASE_STEP_HOURS = 6                              # autoregressive step of every checkpoint
+
+
+def _output_step_hours(value, is_v1p5: bool, checkpoint: str) -> int:
+    """Hours between outputs (INNER_STEPS), or ValueError when this checkpoint cannot give them.
+
+    Aurora 1.5 predicts any lead time within its 6 h step, Aurora 1.0 only the step itself. The outputs are
+    equally spaced and must include the end of each step, so the spacing has to divide it.
+    """
+    supported = [h for h in range(1, BASE_STEP_HOURS + 1) if BASE_STEP_HOURS % h == 0] if is_v1p5 else [BASE_STEP_HOURS]
+    try:
+        hours = float(value)
+    except (TypeError, ValueError):
+        hours = None
+    if hours not in supported:
+        raise ValueError(
+            f"INNER_STEPS={value} is not supported by {checkpoint}: the hours between outputs can be "
+            f"{', '.join(map(str, supported))} (the model step is {BASE_STEP_HOURS} h)."
+        )
+    return int(hours)
 
 
 def _extract_datetime_list(time_coord: xr.DataArray) -> list[datetime]:
@@ -269,7 +289,7 @@ def main() -> None:
     _STD_VERSION = config.get("STD_VERSION", "")
     _MODEL_CHECKPOINT = config.get("MODEL_CHECKPOINT", "")
     _STATIC_FOLDER = config.get("STATIC_FOLDER", "")
-    _INNER_STEPS = int(config.get("INNER_STEPS", 6))
+    _INNER_STEPS = config.get("INNER_STEPS", BASE_STEP_HOURS)
     _RNG_KEY = config.get("RNG_KEY", 1)
     _OUTPUT_PATH = config.get("OUTPUT_PATH", "")
     _OUT_VARS = config.get("OUT_VARS", [])
@@ -309,15 +329,17 @@ def main() -> None:
     is_v1p5 = "v1.5" in ckpt_basename or "v1p5" in ckpt_basename
 
     # Aurora base autoregressive step is 6h; v1.5 supports fine_lead_times down to 1h
-    base_step_hours = 6
-    ar_steps = (days_to_run * 24) // base_step_hours
+    _INNER_STEPS = _output_step_hours(_INNER_STEPS, is_v1p5, ckpt_basename)
+    ar_steps = (days_to_run * 24) // BASE_STEP_HOURS
+    n_outputs = ar_steps * (BASE_STEP_HOURS // _INNER_STEPS)       # rollout gives one per fine lead time
     delta_t = np.timedelta64(_INNER_STEPS, "h")
     run_info = RunInfo.from_config(config)        # what the output files say about this run
 
     logging.info(
         f"Running {_MODEL_NAME} "
         f"({'v1.5-ensemble' if is_ensemble else ('v1.5' if is_v1p5 else 'v1.0')}) "
-        f"from {_START_TIME} to {_END_TIME} ({days_to_run} days, {ar_steps} AR steps)"
+        f"from {_START_TIME} to {_END_TIME} ({days_to_run} days, {ar_steps} AR steps, "
+        f"{n_outputs} outputs every {_INNER_STEPS} h)"
     )
 
     # Load initial conditions and map variable names to Aurora canonical names
@@ -368,9 +390,9 @@ def main() -> None:
         )
 
     rollout_kwargs = {}
-    if is_v1p5 and _INNER_STEPS < base_step_hours:
+    if is_v1p5 and _INNER_STEPS < BASE_STEP_HOURS:
         rollout_kwargs["fine_lead_times"] = [
-            float(h) for h in range(_INNER_STEPS, base_step_hours + 1, _INNER_STEPS)
+            float(h) for h in range(_INNER_STEPS, BASE_STEP_HOURS + 1, _INNER_STEPS)
         ]
     if generator is not None:
         rollout_kwargs["generator"] = generator
@@ -382,7 +404,7 @@ def main() -> None:
     stream_dir = os.path.join(config.get("TEMP_DIR") or os.path.join(_OUTPUT_PATH, "tmp"), "aurora-stream")
     initial_time = initial_conditions.time.isel(time=1).values
 
-    with StepBuffer(stream_dir, ar_steps) as buffer:
+    with StepBuffer(stream_dir, n_outputs) as buffer:
         lats = lons = None
         with torch.inference_mode():
             for pred in rollout(model, batch, steps=ar_steps, **rollout_kwargs):
