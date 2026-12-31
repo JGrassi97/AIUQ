@@ -33,6 +33,13 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   Experiments run before this change with `ICS: eerie` started from `expver 0001`, whatever their outputs say.
 
 ### Added
+- **Command that creates and checks the support folder** (`remote_set/support_folder.py`, issue #55): `setup` creates
+  the folder tree and installs what the chosen models, checkpoints and IC sources need (`--dry-run` shows files, sizes,
+  credentials and long jobs); `check` only reads, names what is missing and returns a non-zero exit code. Downloads
+  resume, are verified by size and checksum and get their name only at the end; existing files are never overwritten
+  without `--replace`. Images are built from the recipes in `remote_set/`. Files without a public source are reported
+  as missing and can be copied with `--from`. The files are listed in `remote_set/support_files.json`, which replaces
+  the downloads of `remote_set/get_models.txt` (now only a pointer to the command). Python 3.8 or newer, no packages.
 - **Provenance and checks of the EERIE initial conditions**: the ICs and every output file carry `aiuq_ics_class`,
   `aiuq_ics_expver`, `aiuq_ics_realization`, `aiuq_ics_date`, `aiuq_ics_time`, `aiuq_ics_source` and `aiuq_ics_check`
   (`RunInfo` copies the `aiuq_ics_*` attributes of the ICs of the start date, `ICS_PROVENANCE_PATH`). `PREPARE_ICS`

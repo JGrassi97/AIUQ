@@ -4,7 +4,7 @@ From: python:3.12-slim-bookworm
 # Image for Google DeepMind WeatherNext 2 (FGN), https://github.com/google-deepmind/weathernext.
 # JAX with the CUDA 12 libraries from pip (the host only needs an NVIDIA driver >= 525); the
 # weathernext package pinned to the release tag v0.3.0, which carries the model configs
-# (weathernext/weathernext2/configs/*.json). Weights are separate files, see remote_set/get_models.txt.
+# (weathernext/weathernext2/configs/*.json). Weights are separate files, see remote_set/support_files.json.
 #
 # Python 3.12: gdm-xarray-jax needs it, weathernext still declares 3.10-3.11 (the upstream demo
 # installs it with --ignore-requires-python too).
