@@ -270,14 +270,13 @@ python3 remote_set/support_folder.py check <SUPPORT_FOLDER> --model neuralgcm --
   has no internet access, prepare the folder on another machine and copy it, or pass a copy with `--from`.
 - **Choices:** `--model` (all its checkpoints), `--checkpoint`, `--ics`, `--forcing` (AMIP runs); each can be repeated.
   `--all` takes everything.
-- **setup** downloads the checkpoints and the Aurora static files and builds the images from the recipes in
-  `remote_set/` (`--no-images` leaves them out). An interrupted download stays in `<file>.part` and is resumed by the
+- **setup** downloads the checkpoints and the Aurora static files, builds the images from the recipes in
+  `remote_set/` (`--no-images` leaves them out) and makes `AIUQ-static.nc` and `aifs_grid.txt` with their scripts. An interrupted download stays in `<file>.part` and is resumed by the
   next run; a file gets its name only after its size and checksum are verified. Existing files are never downloaded
   again or overwritten; `--replace` installs again those that are not valid.
 - **check** lists each needed file as `OK`, `MISSING` or `INVALID`, and the credentials without their content. The exit
   code is 0 when everything is there and 1 otherwise. Sizes are compared; `--checksum` also reads the files.
-- **Files without a public source yet** are reported as missing: `AIUQ-static.nc`, `aifs_grid.txt`, the climatologies
-  and the AMIP forcings.
+- **Files without a public source yet** are reported as missing: the climatologies and the AMIP forcings.
   Copy them from an existing support folder, by hand or with `setup --from <FOLDER>`. The scripts that build the
   climatologies take long and are only suggested, never started.
 

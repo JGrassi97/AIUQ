@@ -89,17 +89,27 @@ the 1.x checkpoints and ``remote_set/image_anemoi-2.def`` for the 2.x ones, Auro
      - Install again the existing files that are not valid. Without it they are reported
        and left as they are. Valid files are always kept.
    * - ``--no-images`` (setup)
-     - Do not build container images.
+     - Do not build container images. ``AIUQ-static.nc`` is then made only if its image is there.
 
 An interrupted download stays in ``<file>.part`` and the next run resumes it; a file gets its
 name only after its size and checksum are verified. The exit code is 0 when everything needed
 is there, 1 when something is missing or not valid (each file is named) and 2 for wrong
 arguments. Credentials are looked for, but their content is never read or printed.
 
+Two files are made by scripts, which ``setup`` runs and which can also be run by hand:
+
+* ``aifs_grid.txt`` by ``runscripts/build_aifs_grid.py``: the N320 grid, computed with Python only;
+* ``static/AIUQ-static.nc`` by ``runscripts/build_static.py``, in ``image_era.sif`` or
+  ``image_eerie.sif``: ``lsm``, ``sdor``, ``slor`` and ``z`` from ECMWF Open Data (one fixed run,
+  2026-01-23 06 UTC) and ``slt`` from ERA5, about 2.5 MB in all. Sources and licences are in the
+  attributes of the file.
+
+With ``--check <FILE>`` instead of ``--output <FILE>`` they check an existing file.
+
 .. important::
 
-   Some files have no public source yet: ``AIUQ-static.nc``, ``aifs_grid.txt``, the
-   climatologies and the AMIP forcings. The command reports them as missing; copy them from an existing support folder, by hand or with
+   Some files have no public source yet: the climatologies and the AMIP forcings. The command
+   reports them as missing; copy them from an existing support folder, by hand or with
    ``--from``. The climatologies can also be built, with long jobs that the command suggests
    and never starts. The AIFS POSTPROCESS job also needs
    `CDO <https://code.mpimet.mpg.de/projects/cdo>`_ on the HPC.

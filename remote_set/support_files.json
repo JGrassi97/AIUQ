@@ -2,7 +2,7 @@
   "about": [
     "Support files of AIUQ, read by remote_set/support_folder.py (setup and check).",
     "path: destination in the support folder. needed_by: rules; a file is needed when one rule matches, and a rule matches when each of its keys (models, checkpoints, ics, forcings) has a value among the user's choices.",
-    "Source: url + size (bytes) + sha256 or md5 as published by the source (checked 2026-12-31), recipe (a file of remote_set/; the image can be built as soon as the recipe exists), or no_source: reason. long_job: a script that builds the file; it is only suggested, never started.",
+    "Source: url + size (bytes) + sha256 or md5 as published by the source (checked 2026-12-31), recipe (a file of remote_set/; the image can be built as soon as the recipe exists), script (makes the file from public data or by computation; run with --output, in the first of images that is there, or without images by the Python of setup; about: what it takes), or no_source: reason. An entry with images comes after them. rejected: known wrong versions of the file, by size and sha256. long_job: a script that builds the file; it is only suggested, never started.",
     "Every checkpoint of docs/support-matrix.yml must be here (tests/test_support_folder.py)."
   ],
   "folders": [
@@ -380,7 +380,19 @@
           ]
         }
       ],
-      "no_source": "no public source yet (issue #59)"
+      "script": "runscripts/build_static.py",
+      "images": [
+        "sif/image_era.sif",
+        "sif/image_eerie.sif"
+      ],
+      "about": "downloads about 2.5 MB from ECMWF Open Data and ARCO ERA5",
+      "rejected": [
+        {
+          "size": 37419707,
+          "sha256": "a044bb907dafea5f3b69d520e9f78a750954b3983ecb323d6c55f0a4bef27485",
+          "why": "the version made by hand, with the soil type (slt) upside down"
+        }
+      ]
     },
     {
       "path": "static/aurora-0.25-static.pickle",
@@ -481,7 +493,8 @@
           ]
         }
       ],
-      "no_source": "no public source yet (issue #59)"
+      "script": "runscripts/build_aifs_grid.py",
+      "about": "computed in a few seconds, 15 MB"
     }
   ],
   "credentials": [

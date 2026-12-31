@@ -5,6 +5,7 @@ imported in its %post, so that an incomplete image does not build.
 """
 import ast
 import glob
+import json
 import os
 import re
 import sys
@@ -16,9 +17,10 @@ RUNSCRIPTS = os.path.join(REPO, "runscripts")
 LIBRARY = "AIUQst_lib"
 
 RECIPES = {
-    "image_era": ["download_era5.py", "build_climatology.py", "build_wave_climatology.py"],
+    "image_era": ["download_era5.py", "build_climatology.py", "build_wave_climatology.py", "build_static.py"],
     "image_neuralgcm": ["sim_neuralgcm.py"],
-    "image_eerie": ["download_eerie.py", "download_eerie_fesom.py", "download_ecmwf_an.py", "download_ec_earth3.py"],
+    "image_eerie": ["download_eerie.py", "download_eerie_fesom.py", "download_ecmwf_an.py", "download_ec_earth3.py",
+                    "build_static.py"],
     "image_anemoi": ["warmup_regrid.py", "ics_aifs.py", "sim_aifs.py", "finalize_aifs_output.py"],
 }
 # Packages used without an import statement: xarray needs zarr for open_zarr/to_zarr and dask for
@@ -125,6 +127,16 @@ def test_recipe_is_pinned_and_says_how_to_build(name):
     assert f"apptainer build {name}.sif {name}.def" in text
     unpinned = [package for package, version in requirements(post).items() if not version]
     assert not unpinned, f"without a version: {unpinned}"
+
+
+def test_static_script_is_checked_in_all_its_images():
+    """support_files.json lets setup run build_static.py in these images."""
+    with open(os.path.join(REPO, "remote_set", "support_files.json")) as handle:
+        entries = [entry for entry in json.load(handle)["files"] if "images" in entry]
+    assert entries
+    for entry in entries:
+        for image in entry["images"]:
+            assert os.path.basename(entry["script"]) in RECIPES[os.path.basename(image)[:-len(".sif")]]
 
 
 def test_neuralgcm_has_jax_for_the_gpu():

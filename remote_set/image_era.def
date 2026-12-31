@@ -2,7 +2,7 @@ Bootstrap: docker
 From: python:3.10.19-slim-trixie
 
 # Image for the ERA5 initial conditions and climatologies: runscripts/download_era5.py,
-# build_climatology.py and build_wave_climatology.py, with the AIUQst_lib modules they import.
+# build_climatology.py, build_wave_climatology.py and build_static.py, with the AIUQst_lib modules they import.
 # CPU only. ARCO ERA5 is read anonymously; the ERA5 wave spectra need a CDS key (~/.cdsapirc).
 #
 # Python and package versions are those read on 2026-12-31 in the image in use on FELIPE (built in

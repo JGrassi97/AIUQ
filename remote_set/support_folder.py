@@ -7,8 +7,8 @@ Create and check the AIUQ support folder (PATHS.SUPPORT_FOLDER) on the HPC.
     python3 remote_set/support_folder.py check <SUPPORT_FOLDER> --model neuralgcm --ics era5
 
 setup creates the folder tree and installs what the chosen models, checkpoints and IC sources need: it copies the
-files found in --from, downloads those with a public source and builds the images from the recipes next to this
-script. check only reads. Both use support_files.json, the list of the support files.
+files found in --from, downloads those with a public source, builds the images from the recipes next to this script
+and makes AIUQ-static.nc and aifs_grid.txt with their scripts in runscripts/. check only reads. Both use support_files.json, the list of the support files.
 
 Needs Python 3.8 or newer and nothing else; apptainer or singularity to build images. Exit codes: 0 everything
 needed is there, 1 something is missing or not valid, 2 wrong arguments, 130 interrupted (run it again to resume).
@@ -31,6 +31,7 @@ import urllib.error
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+CODE = os.path.dirname(HERE)
 FILE_LIST = os.path.join(HERE, "support_files.json")
 CHOICES = ("models", "checkpoints", "ics", "forcings")
 OK, MISSING, INVALID = "OK", "MISSING", "INVALID"
@@ -121,6 +122,9 @@ def inspect(entry, path, checksum=False):
         return INVALID, "%d bytes instead of %d" % (size, entry["size"])
     if size == 0:
         return INVALID, "empty file"
+    for bad in entry.get("rejected", ()):               # known wrong versions of the file
+        if size == bad["size"] and digest_of(path, "sha256") == bad["sha256"]:
+            return INVALID, bad["why"]
     published = checksum_of(entry)
     if checksum and published:
         if digest_of(path, published[0]) != published[1]:
@@ -261,10 +265,37 @@ def build(recipe, target, replace):
     put_in_place(part, target, replace)
 
 
+def make(entry, root, replace):
+    """Run the script that makes a file, in one of its images if it needs one. The script checks its result, and
+    writes it to <target>.part before giving it its name."""
+    folder, name = os.path.split(os.path.join(root, entry["path"]))
+    target = os.path.join(os.path.realpath(folder), name)          # a bind mount needs the real folder
+    script = os.path.join(CODE, entry["script"])
+    command = [sys.executable, script]
+    if "images" in entry:
+        image = next((name for name in entry["images"] if inspect({}, os.path.join(root, name))[0] == OK), None)
+        if not image:
+            raise InstallError("it needs one of the images " + ", ".join(entry["images"]))
+        container = container_command()
+        if not container:
+            raise InstallError("neither apptainer nor singularity is in PATH (load its module?)")
+        command = [container, "exec", "--bind", os.path.dirname(target), "--bind", os.path.dirname(script),
+                   os.path.join(root, image), "python3", script]
+    status = subprocess.run(command + ["--output", target] + (["--replace"] if replace else []),
+                            stdin=subprocess.DEVNULL).returncode
+    if status:
+        raise InstallError("%s failed (exit code %d)" % (entry["script"], status))
+    state, detail = inspect(entry, target)
+    if state != OK:
+        raise InstallError("%s did not write a valid file: %s" % (entry["script"], detail or "it is missing"))
+
+
 # Actions ====================================================================================================
 
-def plan(entry, root, args):
-    """What setup does with an entry: (action, explanation, source). It only reads."""
+def plan(entry, root, args, available):
+    """What setup does with an entry: (action, explanation, source). It only reads.
+
+    available: paths of the entries before this one that are there or that setup is going to install."""
     target = os.path.join(root, entry["path"])
     state, detail = inspect(entry, target, args.checksum)
     if state == OK:
@@ -290,6 +321,13 @@ def plan(entry, root, args):
         if args.no_images:
             return "none", rejected + "image not built (--no-images)", None
         return "build", "%sfrom remote_set/%s; can take an hour or more" % (rejected, entry["recipe"]), recipe
+    if "script" in entry:
+        image = next((name for name in entry.get("images", ()) if name in available), None)
+        if "images" in entry and not image:
+            return "none", "%snot made: %s needs one of the images %s" % (
+                rejected, entry["script"], ", ".join(entry["images"])), None
+        return "make", "%swith %s%s; %s" % (rejected, entry["script"], " in " + image if image else "",
+                                            entry["about"]), None
     return "none", rejected + no_source_text(entry, root), None
 
 
@@ -302,6 +340,8 @@ def no_source_text(entry, root):
     target = os.path.join(root, entry["path"])
     if "url" in entry:
         return "setup downloads it (%s)" % human(entry["size"])
+    if "script" in entry:
+        return "setup makes it with %s" % entry["script"]
     if "recipe" in entry:
         if os.path.isfile(os.path.join(HERE, entry["recipe"])):
             return "setup builds it from remote_set/%s" % entry["recipe"]
@@ -359,8 +399,12 @@ def free_space(root):
 
 def setup(entries, credentials, folders, root, args):
     words = {"keep": "present", "refuse": "NOT VALID", "none": "MISSING", "copy": "copy", "download": "download",
-             "build": "build"}
-    steps = [(entry,) + plan(entry, root, args) for entry in entries]
+             "build": "build", "make": "make"}
+    steps, available = [], set()
+    for entry in entries:                               # in the list, the images come before the files made in them
+        steps.append((entry,) + plan(entry, root, args, available))
+        if steps[-1][1] not in ("none", "refuse"):
+            available.add(entry["path"])
     print("Support folder: %s%s" % (root, "  (dry run: nothing is changed)" if args.dry_run else ""))
     for entry, action, detail, _ in steps:
         print("  %-9s %s (%s)" % (words[action], entry["path"], detail))
@@ -372,22 +416,26 @@ def setup(entries, credentials, folders, root, args):
             part = os.path.join(root, entry["path"]) + ".part"
             total += max(0, entry["size"] - (os.path.getsize(part) if os.path.isfile(part) else 0))
     free = free_space(root)
-    print("To download: %s. Free on the file system: %s (your quota can be lower). Not counted: copies, images."
+    print("To download: %s. Free on the file system: %s (your quota can be lower). Not counted: copies, images, files made by a script."
           % (human(total), human(free)))
     if total > free:
         print("WARNING: not enough space for the downloads")
-    builds = [entry["path"] for entry, action, _, _ in steps if action == "build"]
-    if builds and not container_command():
-        print("WARNING: neither apptainer nor singularity is in PATH: the images cannot be built")
+    contained = [entry["path"] for entry, action, _, _ in steps
+                 if action == "build" or action == "make" and "images" in entry]
+    if contained and not container_command():
+        print("WARNING: neither apptainer nor singularity is in PATH: setup cannot make %s" % ", ".join(contained))
     if args.dry_run:
         return 0
 
     for folder in folders:
         os.makedirs(os.path.join(root, folder), exist_ok=True)
     failed = {}
-    # Images last: they take longest, and a failed build must not keep the files from arriving.
-    for entry, action, detail, source in sorted(steps, key=lambda step: step[1] == "build"):
-        if action not in ("copy", "download", "build"):
+    # Images last: they take longest, and a failed build must not keep the files from arriving. Then what runs in them.
+    def turn(step):
+        return 2 if step[1] == "make" and "images" in step[0] else int(step[1] == "build")
+
+    for entry, action, detail, source in sorted(steps, key=turn):
+        if action not in ("copy", "download", "build", "make"):
             continue
         target = os.path.join(root, entry["path"])
         print("\n%s %s" % (words[action], entry["path"]), flush=True)
@@ -397,6 +445,8 @@ def setup(entries, credentials, folders, root, args):
                 copy(entry, source, target, args.replace)
             elif action == "download":
                 download(entry, target, args.replace)
+            elif action == "make":
+                make(entry, root, args.replace)
             else:
                 build(source, target, args.replace)
             print("           done", flush=True)
