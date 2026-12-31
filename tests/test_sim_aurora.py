@@ -1,5 +1,6 @@
 """sim_ms-aurora.py from its configuration to its output files, with a stand-in for the model (tests/standins)."""
 import pickle
+import re
 from datetime import datetime
 
 import numpy as np
@@ -112,3 +113,47 @@ def test_daily_means_on_a_regular_grid(make_job, monkeypatch):
     np.testing.assert_array_equal(ds.latitude, latitude)
     np.testing.assert_array_equal(ds.level, [850, 775])
     np.testing.assert_allclose(ds.v, expected, atol=standins.ATOL)
+
+
+@pytest.mark.parametrize("checkpoint, hours", [("aurora-0.25-v1.5.ckpt", 1), ("aurora-0.25-v1.5.ckpt", 2),
+                                               ("aurora-0.25-v1.5.ckpt", 3), ("aurora-0.25-v1.5-ensemble.ckpt", 3)])
+def test_outputs_within_the_model_step(make_job, monkeypatch, checkpoint, hours):
+    model, job = aurora.install(monkeypatch), make_job(checkpoint)
+    job.run("sim_ms-aurora.py", job.config(out_vars=["t2m", "z", "avg_tprate"], INNER_STEPS=hours))
+    steps = np.arange(hours, 49, hours)
+    times = T0 + steps * standins.HOUR
+    offset = aurora.SEED_OFFSET if "ensemble" in checkpoint else 0.0
+    # assert_output compares valid_time, step and the values, which are those of the valid time.
+    standins.assert_output(job.output("t2m"), "t2m", times, T0, *MODEL_GRID, offset=offset)
+    standins.assert_output(job.output("z"), "z", times, T0, *MODEL_GRID, levels=[850, 500], offset=offset)
+    assert model.rollout == {"steps": 8, "fine_lead_times": list(range(hours, 7, hours))}
+    # The hourly totals refer to the hour before each valid time, whatever the output step.
+    ds = job.output("avg_tprate")
+    np.testing.assert_allclose(ds.avg_tprate[:, 0, 0], steps / 3.6, rtol=1e-6)
+    assert ds.avg_tprate.attrs["cell_methods"] == "valid_time: mean"
+    np.testing.assert_array_equal(ds.valid_time_bnds, np.stack([times - standins.HOUR, times], axis=1))
+
+
+def test_daily_means_of_hourly_outputs(make_job, monkeypatch):
+    aurora.install(monkeypatch)
+    job = make_job("aurora-0.25-v1.5.ckpt")
+    job.run("sim_ms-aurora.py", job.config(out_vars=["t2m"], freq="daily", INNER_STEPS=1))
+    ds = job.output("t2m")
+    assert ds.t2m.attrs["cell_methods"] == "valid_time: mean (interval: 1 hours)"
+    day = ds.t2m.sel(valid_time="2020-01-02").squeeze()     # 00 to 23 UTC: the mean is the value at 11:30
+    expected = truth_array("t2m", ds.latitude, ds.longitude, [np.datetime64("2020-01-02T11:30")])[0]
+    np.testing.assert_allclose(day, expected, atol=standins.ATOL)
+
+
+@pytest.mark.parametrize("checkpoint, value, supported", [
+    *[("aurora-0.25-v1.5.ckpt", value, "1, 2, 3, 6") for value in (12, 7, 4, 5, 0, -1, 1.5, "hourly")],
+    ("aurora-0.25-v1.5-ensemble.ckpt", 12, "1, 2, 3, 6"),
+    *[("aurora-0.25-finetuned.ckpt", value, "6") for value in (1, 3, 12)],
+    ("aurora-0.25-pretrained.ckpt", 3, "6"),
+])
+def test_unsupported_output_steps_stop_before_the_model(make_job, monkeypatch, checkpoint, value, supported):
+    model, job = aurora.install(monkeypatch), make_job(checkpoint)
+    message = f"INNER_STEPS={value} is not supported by {checkpoint}: the hours between outputs can be {supported} ("
+    with pytest.raises(ValueError, match=re.escape(message)):
+        job.run("sim_ms-aurora.py", job.config(out_vars=["t2m"], INNER_STEPS=value))
+    assert model.model is None and not job.files("t2m")

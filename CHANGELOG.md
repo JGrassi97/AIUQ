@@ -5,6 +5,11 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
 ## [1.1.0] - unreleased
 
 ### Fixed
+- **Aurora 1.5 stopped with "StepBuffer is full" when `INNER_STEPS` was below 6** (issue #68): the buffer had one slot
+  per 6 h model step, while the model gives one output every `INNER_STEPS` hours. Aurora 1.5 and 1.5 Ensemble now write
+  every output with `INNER_STEPS` 1, 2 or 3. Any other value except 6, and any value except 6 with Aurora 1.0, stops
+  the job before the model is loaded: values above 6, or below 6 with Aurora 1.0, spaced the output times by
+  `INNER_STEPS` although the model steps 6 h, so outputs written that way have wrong times. The default, 6, is unchanged.
 - **NeuralGCM daily totals on the wrong days** (`tp` with `OUT_FREQ: daily`, issue #67): the zero total at the start of the
   run made an extra day before the start date, and an AMIP run split the last day of every chunk of `CHUNK_STEPS` steps
   between two files (and added a day of NaN to the other variables). Now the steps of an unfinished day are kept, also in
