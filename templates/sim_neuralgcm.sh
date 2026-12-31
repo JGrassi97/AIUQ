@@ -4,6 +4,7 @@ HPCROOTDIR=%HPCROOTDIR%
 EXPID=%DEFAULT.EXPID%
 JOBNAME=%JOBNAME%
 
+source %HPCROOTDIR%/lib/functions.sh
 SIF_PATH=%PATHS.SIF_FOLDER%/image_neuralgcm.sif
 AIUQ_ROOT=$(dirname "$(dirname "$SIF_PATH")")
 
@@ -14,15 +15,12 @@ configfile="${logs_dir}/config_${JOBNAME_WITHOUT_EXPID}"
 # The outputs this job writes are listed here; the STORE job of the start date moves them (templates/store.sh).
 OUTPUT_RECORD="${HPCROOTDIR}/store_pending/%SDATE%/${JOBNAME}.txt"
 
-PLATFORM_NAME=%PLATFORM.NAME%
-
-if [ "$PLATFORM_NAME" = "MARENOSTRUM5" ]; then
-    ml singularity
-fi
+# Modules of the site (SITE.MODULES, conf/jobs/<PLATFORM.NAME>/site.yml)
+load_modules "%SITE.MODULES%" || exit 1
 
 # NVIDIA_TF32_OVERRIDE=0: full float32 matrix products on the GPU. With TF32 (the default on recent NVIDIA
 # cards) JAX rounds their inputs to a 10-bit mantissa, which shifts the global-mean geopotential in steps.
-singularity exec --nv \
+container_exec --nv \
     --bind "$HPCROOTDIR:$HPCROOTDIR" \
     --bind "$AIUQ_ROOT:$AIUQ_ROOT:ro" \
     --env HPCROOTDIR="$HPCROOTDIR" \

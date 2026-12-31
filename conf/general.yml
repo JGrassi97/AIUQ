@@ -70,6 +70,15 @@ OUTPUT_STORE:
   # STORE jobs always remove the outputs they have copied and checked.
   DELETE_SOURCE: true
 
+# Environment of the jobs on the HPC, set per site in conf/jobs/<PLATFORM.NAME>/site.yml (or, for one experiment, in
+# its conf/main.yml). Names of modules separated by spaces, loaded in that order; empty: nothing is loaded. One text,
+# not a list: Autosubmit hands the jobs single values only.
+SITE:
+  # Every job that runs a container: what provides singularity or apptainer.
+  MODULES: ""
+  # AIFS POSTPROCESS only, loaded before MODULES: what provides cdo.
+  MODULES_CDO: ""
+
 JOBS:
   SYNCHRONIZE:
     CHECK: on_submission

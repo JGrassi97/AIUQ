@@ -33,6 +33,14 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   Experiments run before this change with `ICS: eerie` started from `expver 0001`, whatever their outputs say.
 
 ### Added
+- **Job templates for any Slurm site**: nothing in `templates/` checks the platform name any more. The modules of the jobs
+  are a setting of the site, `SITE.MODULES` (container command) and `SITE.MODULES_CDO` (`cdo`, AIFS `POSTPROCESS`), in the
+  new `conf/jobs/<PLATFORM.NAME>/site.yml`; the default is no modules. MareNostrum 5 loads the same modules as before and
+  FELIPE none. Jobs and climatology build scripts run the images with `singularity`, or `apptainer` where that is the only
+  one, and stop with a clear message when neither is found (`load_modules`, `container_command` and `container_exec` in
+  `lib/functions.sh`). `conf/site-template/` has the platforms and the job files of every model and IC source to copy for
+  a new site; see "Running AIUQ at a new site" in the documentation. The templates need the new `lib/functions.sh` on the
+  HPC: after updating the code of an existing experiment, run its `SYNCHRONIZE` job again.
 - **Provenance and checks of the EERIE initial conditions**: the ICs and every output file carry `aiuq_ics_class`,
   `aiuq_ics_expver`, `aiuq_ics_realization`, `aiuq_ics_date`, `aiuq_ics_time`, `aiuq_ics_source` and `aiuq_ics_check`
   (`RunInfo` copies the `aiuq_ics_*` attributes of the ICs of the start date, `ICS_PROVENANCE_PATH`). `PREPARE_ICS`
@@ -138,6 +146,8 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   to the store. The Monitor, the Launcher (new "Output store" field), Compare, Weather and the `aiuq` skill follow it.
 
 ### Changed
+- **Climatology build scripts: no default partition** (`runscripts/build_climatology.sh`, `build_wave_climatology.sh`): it
+  was `felipe`. Without the `PARTITION` argument, or with `""`, Slurm uses its own default; on FELIPE pass `felipe`.
 - **ERA5 climatology by month and UTC hour, 1991-2020** (issue #7; `ICS: eerie`, `eerie-fesom`, `ecmwf-an`,
   `ec-earth3`): `u100`, `v100`, `clwc` and `ciwc` of `CLIMATOLOGY_DATA` varied with the UTC hour only, so every start
   date got the same values whatever the season. The new `runscripts/build_climatology.py`/`.sh` builds all four from

@@ -257,7 +257,7 @@ Aurora static files, [`remote_set/image_aurora.def`](remote_set/image_aurora.def
 [`remote_set/image_anemoi-2.def`](remote_set/image_anemoi-2.def) the one of the anemoi image for the AIFS 2.x checkpoints
 (anemoi-inference 0.8, torch 2.7, FlashAttention; the 1.x checkpoints keep `image_anemoi.sif`).
 The AIFS POSTPROCESS job also needs [CDO](https://code.mpimet.mpg.de/projects/cdo) on the HPC (loaded as a module on
-MareNostrum 5, from the system on FELIPE).
+MareNostrum 5, from the system on FELIPE; `SITE.MODULES_CDO` in `conf/jobs/<PLATFORM>/site.yml`).
 
 ### Execution
 
@@ -274,7 +274,8 @@ autosubmit expid \
 
 Use `--HPC FELIPE` on FELIPE. The platform names are defined in [`conf/platforms.yml`](conf/platforms.yml). Nothing in the
 repository is tied to a user: your HPC user, support folder and output store come from the experiment's `main.yml`
-below. To run on another machine, see
+below. To run on another machine with Slurm, start from
+[`conf/site-template/`](conf/site-template) and follow
 [Running AIUQ at a new site](https://aiuq.readthedocs.io/en/latest/configuration.html#running-aiuq-at-a-new-site).
 
 #### Run the experiment
@@ -534,8 +535,11 @@ hour. Build it once per site, from ARCO ERA5 without an account (about 2 TB of t
 30 GB of temporary files next to it). The command submits one Slurm job per month; run it again to resume:
 
 ```
-bash runscripts/build_climatology.sh <SUPPORT_FOLDER>/climatology/AIUQ-climatology.nc <SUPPORT_FOLDER>/sif/image_era.sif felipe 4
+bash runscripts/build_climatology.sh <SUPPORT_FOLDER>/climatology/AIUQ-climatology.nc <SUPPORT_FOLDER>/sif/image_era.sif <PARTITION> 4
 ```
+
+`<PARTITION>` is a CPU partition with internet access (`""`: the default partition of Slurm). `singularity` or `apptainer`
+must be available where the script is submitted: load the module first where a module provides it.
 
 An existing file is replaced only when the new one is complete, and kept as `AIUQ-climatology.nc.before-<date>.bak`.
 
@@ -564,7 +568,7 @@ CDS key (`~/.cdsapirc`) for the 2D wave spectra and takes one to a few days, set
 again to resume. A store built from the wave partitions has to be moved away and rebuilt.
 
 ```
-bash runscripts/build_wave_climatology.sh <SUPPORT_FOLDER>/climatology/AIUQ-wave-climatology.zarr <SUPPORT_FOLDER>/sif/image_era.sif felipe 4
+bash runscripts/build_wave_climatology.sh <SUPPORT_FOLDER>/climatology/AIUQ-wave-climatology.zarr <SUPPORT_FOLDER>/sif/image_era.sif <PARTITION> 4
 ```
 
 Without the store the wave fields are left out of EERIE ICs (with a warning) and only AIFS ENS 2.0 is affected.
