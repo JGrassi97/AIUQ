@@ -63,7 +63,10 @@ folder on another machine and copy it.
 
 A NeuralGCM forecast from ERA5 needs two images, built from ``remote_set/image_era.def``
 (ERA5 initial conditions and climatologies) and ``remote_set/image_neuralgcm.def``
-(NeuralGCM, JAX with CUDA 12).
+(NeuralGCM, JAX with CUDA 12). The initial conditions from EERIE, the ECMWF analysis and
+EC-Earth3 use ``remote_set/image_eerie.def``. AIFS uses ``remote_set/image_anemoi.def`` for
+the 1.x checkpoints and ``remote_set/image_anemoi-2.def`` for the 2.x ones, Aurora
+``remote_set/image_aurora.def`` and WeatherNext ``remote_set/image_weathernext.def``.
 
 .. list-table:: Options
    :header-rows: 1
@@ -96,9 +99,7 @@ arguments. Credentials are looked for, but their content is never read or printe
 .. important::
 
    Some files have no public source yet: ``AIUQ-static.nc``, ``aifs_grid.txt``, the
-   climatologies, the AMIP forcings and the images without a recipe in ``remote_set/``
-   (``image_eerie``, ``image_anemoi``). The command
-   reports them as missing; copy them from an existing support folder, by hand or with
+   climatologies and the AMIP forcings. The command reports them as missing; copy them from an existing support folder, by hand or with
    ``--from``. The climatologies can also be built, with long jobs that the command suggests
    and never starts. The AIFS POSTPROCESS job also needs
    `CDO <https://code.mpimet.mpg.de/projects/cdo>`_ on the HPC.

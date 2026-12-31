@@ -5,7 +5,7 @@ From: pytorch/pytorch:2.5.0-cuda12.4-cudnn9-devel
     Author Jacopo Grassi (jacopo.grassi@polito.it)
     Project AIUQ
     Model MS-Aurora
-    Description "Aurora v1.0 + v1.5 (GitHub main) + CUDA (torch 2.5.0) + flash-attn + xarray/zarr"
+    Description "Aurora v1.0 + v1.5 (commit 85dd388) + CUDA (torch 2.5.0) + flash-attn + xarray/zarr"
 
 %post
     set -eux
@@ -51,11 +51,16 @@ From: pytorch/pytorch:2.5.0-cuda12.4-cudnn9-devel
     # flash-attn (compiled against CUDA 12.4 / torch 2.5.0 from base image)
     $PIP install --no-cache-dir flash-attn==2.8.3 --no-build-isolation
 
-    # Microsoft Aurora from GitHub main - includes AuroraV1p5 and aurora.insolation (not yet on PyPI)
-    $PIP install --no-cache-dir "git+https://github.com/microsoft/aurora.git"
+    # Microsoft Aurora at a fixed commit (2026-10-14, five commits after release 2.0.1): the one of the image
+    # in use on FELIPE, read on 2026-12-31. It has AuroraV1p5, AuroraV1p5Ensemble and aurora.insolation.
+    $PIP install --no-cache-dir "git+https://github.com/microsoft/aurora.git@85dd3880683f0ac19aa8fe4386c5dcacfec99892"
 
     # Pin numcodecs last: aurora's deps can pull a newer numcodecs incompatible with zarr 2.x
     $PIP install --no-cache-dir "numcodecs==0.12.1" "zarr==2.18.4" --force-reinstall --no-deps
+
+    # sim_ms-aurora.py goes on without the 1.5 classes and fails only at run time: check them here.
+    /opt/conda/bin/python -c "from aurora import Aurora, AuroraPretrained, AuroraV1p5, AuroraV1p5Ensemble, Batch, Metadata, rollout; \
+from aurora.insolation import insolation"
 
 %environment
     export PYTHONUNBUFFERED=1

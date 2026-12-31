@@ -1,0 +1,77 @@
+Bootstrap: docker
+From: pytorch/pytorch:2.5.0-cuda12.4-cudnn9-devel
+
+# Anemoi inference image for the AIFS 1.x checkpoints (aifs-single-mse-1.1.ckpt, aifs-ens-crps-1.0.ckpt):
+# runscripts/warmup_regrid.py, ics_aifs.py, sim_aifs.py and finalize_aifs_output.py, with the modules they
+# import. The 2.x checkpoints use image_anemoi-2.sif; templates/*aifs*.sh choose the image from the
+# checkpoint name.
+#
+# Base image and package versions are those read on 2026-12-31 in the image in use on FELIPE (built in
+# January 2026, mostly without pins). cdsapi and ecmwf-opendata, which these scripts do not use, are left out.
+#
+# Build (unprivileged, on the HPC):
+#   apptainer build image_anemoi.sif image_anemoi.def
+
+%labels
+    Description "Anemoi inference 0.6.0 + torch 2.5.0 (CUDA 12.4) + flash-attn 2.8.3 for AIFS 1.x"
+
+%post
+    set -eux
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y --no-install-recommends ca-certificates curl git build-essential ninja-build
+    rm -rf /var/lib/apt/lists/*
+    update-ca-certificates
+
+    PY=/opt/conda/bin/python
+    $PY -m pip install --no-cache-dir -U pip
+
+    # torch is pinned by the base image: it is listed to keep pip from replacing it. Then the anemoi
+    # packages, the data stack, and the dependencies whose version matters: eccodeslib is the ecCodes
+    # library itself, asciitree and fasteners serve zarr 2. anemoi-graphs needs numpy 1. The full list is
+    # in /opt/anemoi-freeze.txt.
+    $PY -m pip install --no-cache-dir \
+        "torch==2.5.0" \
+        "anemoi-inference[huggingface]==0.6.0" "anemoi-models==0.6.0" "anemoi-graphs==0.6.0" \
+        "anemoi-datasets==0.5.23" "anemoi-transform==0.1.20" "anemoi-utils==0.4.42" \
+        "torch-geometric==2.4.0" "einops==0.8.1" "hydra-core==1.3.2" "omegaconf==2.3.0" \
+        "pydantic==2.12.5" "huggingface-hub==1.3.2" \
+        "earthkit-regrid==0.4.0" "earthkit-data==0.18.4" "earthkit-geo==0.4.0" "earthkit-meteo==0.5.0" \
+        "earthkit-utils==0.1.2" "eccodes==2.45.0" "eccodeslib==2.44.1.8" "eckitlib==1.32.4.8" "fckitlib==0.14.1.8" \
+        "numpy==1.26.4" "xarray==2025.12.0" "dask==2026.1.1" "scipy==1.17.0" "pandas==2.3.3" "python-dateutil==2.9.0.post0" \
+        "zarr==2.18.4" "numcodecs==0.15.1" "asciitree==0.3.3" "fasteners==0.20" \
+        "netCDF4==1.7.3" "cftime==1.6.5" "h5netcdf==1.8.0" "pyyaml==6.0.2"
+
+    # FlashAttention for the torch of the base image. Its setup.py moves files between the temporary and
+    # the build folder, which must be on the same file system ("Invalid cross-device link").
+    mkdir -p /opt/pip-tmp
+    TMPDIR=/opt/pip-tmp $PY -m pip install --no-cache-dir --no-build-isolation "flash-attn==2.8.3"
+    rm -rf /opt/pip-tmp
+
+    $PY -c "import dask.array, earthkit.regrid, flash_attn, netCDF4, numpy, scipy, torch, xarray, yaml, zarr; \
+import anemoi.models; \
+from anemoi.inference.checkpoint import Checkpoint; \
+from anemoi.inference.runners.simple import SimpleRunner; \
+from importlib.metadata import version; \
+assert torch.__version__.startswith('2.5.0') and torch.version.cuda == '12.4', torch.__version__; \
+print('torch', torch.__version__, 'flash_attn', flash_attn.__version__, \
+'anemoi-inference', version('anemoi-inference'), 'anemoi-models', version('anemoi-models'), \
+'earthkit-regrid', version('earthkit-regrid'))"
+    $PY -m pip freeze > /opt/anemoi-freeze.txt
+
+%environment
+    export PYTHONUNBUFFERED=1
+    export PATH="/usr/local/nvidia/bin:/usr/local/cuda/bin:/opt/conda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    # The home folder is bound into the container: packages the user installed there for the host's
+    # Python 3.11 (~/.local/lib/python3.11) would shadow the image's ones.
+    export PYTHONNOUSERSITE=1
+    export HF_HOME=${HF_HOME:-$HOME/.cache/huggingface}
+    export TORCH_HOME=${TORCH_HOME:-$HOME/.cache/torch}
+    # SSL fix for HPC: ignore certificate paths inherited from the host.
+    unset SSL_CERT_FILE
+    unset REQUESTS_CA_BUNDLE
+    export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+    export REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+
+%runscript
+    exec "$@"

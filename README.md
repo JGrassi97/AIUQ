@@ -276,18 +276,20 @@ python3 remote_set/support_folder.py check <SUPPORT_FOLDER> --model neuralgcm --
   again or overwritten; `--replace` installs again those that are not valid.
 - **check** lists each needed file as `OK`, `MISSING` or `INVALID`, and the credentials without their content. The exit
   code is 0 when everything is there and 1 otherwise. Sizes are compared; `--checksum` also reads the files.
-- **Files without a public source yet** are reported as missing: `AIUQ-static.nc`, `aifs_grid.txt`, the climatologies,
-  the AMIP forcings, and the images without a recipe (`image_eerie`, `image_anemoi`).
+- **Files without a public source yet** are reported as missing: `AIUQ-static.nc`, `aifs_grid.txt`, the climatologies
+  and the AMIP forcings.
   Copy them from an existing support folder, by hand or with `setup --from <FOLDER>`. The scripts that build the
   climatologies take long and are only suggested, never started.
 
 The list of the files, with source, size, checksum and what needs them, is
-[`remote_set/support_files.json`](remote_set/support_files.json). The recipes available are
+[`remote_set/support_files.json`](remote_set/support_files.json). The images and their recipes are
 [`image_era.def`](remote_set/image_era.def) (ERA5 initial conditions and climatologies),
+[`image_eerie.def`](remote_set/image_eerie.def) (initial conditions from EERIE, the ECMWF analysis and EC-Earth3),
 [`image_neuralgcm.def`](remote_set/image_neuralgcm.def) (NeuralGCM, JAX with CUDA 12),
-[`image_aurora.def`](remote_set/image_aurora.def), [`image_weathernext.def`](remote_set/image_weathernext.def) and
-[`image_anemoi-2.def`](remote_set/image_anemoi-2.def), the image of the AIFS 2.x checkpoints (anemoi-inference 0.8,
-torch 2.7, FlashAttention; the 1.x checkpoints keep `image_anemoi.sif`). Each recipe also gives its build command.
+[`image_aurora.def`](remote_set/image_aurora.def), [`image_weathernext.def`](remote_set/image_weathernext.def),
+[`image_anemoi.def`](remote_set/image_anemoi.def) (AIFS 1.x checkpoints: anemoi-inference 0.6, torch 2.5) and
+[`image_anemoi-2.def`](remote_set/image_anemoi-2.def) (AIFS 2.x checkpoints: anemoi-inference 0.8, torch 2.7), both with
+FlashAttention. Each recipe also gives its build command.
 
 The AIFS POSTPROCESS job also needs [CDO](https://code.mpimet.mpg.de/projects/cdo) on the HPC (loaded as a module on
 MareNostrum 5, from the system on FELIPE; `SITE.MODULES_CDO` in `conf/jobs/<PLATFORM>/site.yml`).
