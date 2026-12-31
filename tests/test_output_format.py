@@ -1,10 +1,11 @@
 """The AIUQ output convention (runscripts/AIUQst_lib/output.py): one CF-compliant file format for every model.
 
 The files are written from arrays shaped as each model produces them (dimension order, names, directions and
-types all differ) and read back with netCDF4: the result must be the same layout for all. When the IOOS
-compliance checker is installed (``pip install compliance-checker``) the files are also checked against CF-1.8.
+types all differ) and read back with netCDF4: the result must be the same layout for all. The files are also checked
+against CF-1.8 with the IOOS compliance checker (``compliance-checker`` in tests/requirements.txt).
 """
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -245,9 +246,11 @@ def test_jobs_list_the_outputs_they_write(tmp_path, monkeypatch):
     assert len(record.read_text().splitlines()) == 2
 
 
-@pytest.mark.skipif(shutil.which("compliance-checker") is None, reason="IOOS compliance-checker is not installed")
 def test_cf_compliance(tmp_path):
     """No CF-1.8 error in any kind of file; the only warnings are the two that are known and accepted."""
+    # next to this Python first: a virtual environment can be used without activating it
+    checker = shutil.which("compliance-checker", path=os.pathsep.join([str(Path(sys.executable).parent), os.environ["PATH"]]))
+    assert checker, "compliance-checker is not installed (tests/requirements.txt)"
     aurora, aifs = specs("ms-aurora"), specs("aifs")
     days = np.array(["2026-11-21", "2026-11-22"], dtype="datetime64[ns]")
     native = xr.DataArray((280 + RNG.standard_normal((8, 2, 50))).astype("f4"), dims=("valid_time", "level", "ncells"),
@@ -268,8 +271,8 @@ def test_cf_compliance(tmp_path):
     accepted = ("_QuantizeBitRoundNumberOfSignificantBits",        # written by the netCDF library for rounded data
                 "recommended order T, Z, Y, X")                    # a grid with one horizontal dimension has no Y, X
     for path in files:
-        report = tmp_path / "report.json"
-        subprocess.run(["compliance-checker", "-t", "cf:1.8", "-c", "strict", "-f", "json", "-o", str(report), path],
+        report = Path(path).with_suffix(".json")          # one per file: a failed run must not read the previous report
+        subprocess.run([checker, "-t", "cf:1.8", "-c", "strict", "-f", "json", "-o", str(report), path],
                        capture_output=True, text=True, timeout=300)
         result = json.loads(report.read_text())["cf:1.8"]
         problems = [msg for group in ("high_priorities", "medium_priorities", "low_priorities")
