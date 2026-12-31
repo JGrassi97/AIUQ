@@ -25,6 +25,7 @@ HPCROOTDIR: "%HPCROOTDIR%"
 MODEL_CHECKPOINT: "%PATHS.SUPPORT_FOLDER%/models/%MODEL.NAME%/%MODEL.CHECKPOINT_NAME%"
 STATIC_DATA: "%PATHS.SUPPORT_FOLDER%/static/AIUQ-static.nc"
 STATIC_FOLDER: "%PATHS.SUPPORT_FOLDER%/static"
+# ERA5 means of u100, v100, clwc, ciwc by month and UTC hour (1991-2020), built by runscripts/build_climatology.sh
 CLIMATOLOGY_DATA: "%PATHS.SUPPORT_FOLDER%/climatology/AIUQ-climatology.nc"
 # ERA5 ocean-wave climatology for IC sources without wave fields (EERIE), built by runscripts/build_wave_climatology.sh
 WAVE_CLIMATOLOGY_DATA: "%PATHS.SUPPORT_FOLDER%/climatology/AIUQ-wave-climatology.zarr"

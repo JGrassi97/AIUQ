@@ -22,6 +22,24 @@ def align_support_grid(dataset: xr.Dataset, selected: xr.Dataset) -> xr.Dataset:
     return dataset.interp(latitude=selected.latitude, longitude=selected.longitude)
 
 
+def select_climatology(climatology: xr.Dataset, times: xr.DataArray) -> xr.Dataset:
+    """Fields of the climatology at the calendar month (or day) and UTC hour of each of ``times``, in memory.
+
+    ``climatology`` has an ``hour`` dimension and may have ``month`` or ``dayofyear``. Only the selected fields are
+    read: one time after the other, because selecting them all at once makes xarray build index arrays as large as
+    the result.
+    """
+    if "hour" not in climatology.dims:
+        raise ValueError("The ERA5 climatology must have an 'hour' dimension (UTC).")
+    axes = [name for name in ("month", "dayofyear", "hour") if name in climatology.dims]
+    unlabelled = [name for name in axes if name not in climatology.coords]
+    if unlabelled:
+        raise ValueError(f"The ERA5 climatology has no coordinate values for {unlabelled}.")
+    fields = [climatology.sel({name: int(getattr(when.dt, name)) for name in axes}).drop_vars(axes).load()
+              for when in times]
+    return xr.concat(fields, dim="time").assign_coords(time=times.values)
+
+
 def add_fallback(selected: xr.Dataset, missing: dict | None, card: dict,
                  path: str, climatology: bool = False,
                  reason: str | None = None) -> tuple:
@@ -37,19 +55,10 @@ def add_fallback(selected: xr.Dataset, missing: dict | None, card: dict,
     with xr.open_dataset(path) as source:
         absent = set(names.values()) - set(source.data_vars)
         if absent:
-            raise ValueError(f"Missing fallback variables {sorted(absent)} in {path}. "
-                             "Extend the ERA5 climatology with u100/v100 for Aurora 1.5.")
-        fallback = source[list(names.values())].rename(rename).load()
-    if climatology:
-        # Select actual UTC hours, not the first two entries (which may be 00/01).
-        if "month" in fallback.dims:
-            fallback = fallback.sel(month=selected.time.dt.month)
-        if "dayofyear" in fallback.dims:
-            fallback = fallback.sel(dayofyear=selected.time.dt.dayofyear)
-        if "hour" not in fallback.dims:
-            raise ValueError(f"ERA5 climatology {path} must have an 'hour' dimension (UTC).")
-        fallback = fallback.sel(hour=selected.time.dt.hour)
-        fallback = fallback.drop_vars([c for c in ["hour", "month", "dayofyear"] if c in fallback.coords])
+            hint = " Build the ERA5 climatology with runscripts/build_climatology.py." if climatology else ""
+            raise ValueError(f"Missing fallback variables {sorted(absent)} in {path}.{hint}")
+        fallback = source[list(names.values())].rename(rename)
+        fallback = select_climatology(fallback, selected.time) if climatology else fallback.load()
     fallback = align_support_grid(fallback, selected)
     fallback = reassign_long_names_units(fallback, long_names, units)
     for var in fallback.data_vars:

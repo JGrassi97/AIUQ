@@ -33,7 +33,8 @@ Use a shared support directory accessible from the compute nodes. Set
    │                        # image_weathernext.sif
    ├── static/              # AIUQ-static.nc, aurora-0.25-static.pickle,
    │                        # aurora-0.25-v1.5-static.pickle
-   ├── climatology/         # AIUQ-climatology.nc
+   ├── climatology/         # AIUQ-climatology.nc (built by
+   │                        # runscripts/build_climatology.sh)
    ├── amip-forcings/       # <FORCING_VERSION>/, AMIP experiments only
    └── aifs_grid.txt        # AIFS N320 grid, used by the AIFS POSTPROCESS job
 

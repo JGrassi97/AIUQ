@@ -135,6 +135,15 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   to the store. The Monitor, the Launcher (new "Output store" field), Compare, Weather and the `aiuq` skill follow it.
 
 ### Changed
+- **ERA5 climatology by month and UTC hour, 1991-2020** (issue #7; `ICS: eerie`, `eerie-fesom`, `ecmwf-an`,
+  `ec-earth3`): `u100`, `v100`, `clwc` and `ciwc` of `CLIMATOLOGY_DATA` varied with the UTC hour only, so every start
+  date got the same values whatever the season. The new `runscripts/build_climatology.py`/`.sh` builds all four from
+  ARCO ERA5 as means by calendar month and UTC hour (resumable, bounded memory, source and period in the attributes);
+  it replaces `runscripts/update_wind_climatology.py`. Every reader selects the month and the UTC hour of each IC time
+  and loads only those fields; `download_era5.py` and `retrieve_eerie_local.py` took the first two hours of the file.
+  **The file has to be built on each site** (see the README); files without months still work. ICs built with the old
+  file (100 m wind 1980-1990, cloud water of unrecorded period) differ from those built with the new one: the
+  `climatology_period` attribute of the four variables in the ICs tells them apart.
 - **One CF-compliant output format for every model** (`aiuq_output_format` 1.0, described in the new documentation
   page "Output format"). NeuralGCM, Aurora and AIFS used to write their files each in its own way; they now go
   through one writer (`runscripts/AIUQst_lib/output.py`):

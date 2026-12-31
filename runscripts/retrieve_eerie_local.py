@@ -20,6 +20,7 @@ from AIUQst_lib.functions import parse_arguments, read_config
 from AIUQst_lib.pressure_levels import check_pressure_levels
 from AIUQst_lib.cards import read_model_card, read_ic_card, read_std_version
 from AIUQst_lib.variables import reassign_long_names_units, define_ics_mappers
+from AIUQst_lib.support_data import select_climatology
 
 
 
@@ -123,16 +124,14 @@ def main() -> None:
                 missing_vars_static
             )
 
-            climatology_dataset = (
-                xr.open_dataset(_CLIMATOLOGY_DATA)[list(ic_names_climatology.values())]
-                .rename(rename_dict_climatology)
-                .isel(hour=slice(0, 2))
-                .rename({'hour': 'time'})
-                .pipe(reassign_long_names_units, long_names_dict_climatology, units_dict_climatology)
-                .compute()
-            )
-
-            climatology_dataset['time'] = selected['time']
+            # Calendar month and UTC hour of each IC time
+            with xr.open_dataset(_CLIMATOLOGY_DATA) as climatology:
+                climatology_dataset = select_climatology(
+                    climatology[list(ic_names_climatology.values())].rename(rename_dict_climatology),
+                    selected['time'],
+                )
+            climatology_dataset = reassign_long_names_units(
+                climatology_dataset, long_names_dict_climatology, units_dict_climatology)
 
             latitudes = climatology_dataset['latitude'].values
             longitudes = climatology_dataset['longitude'].values

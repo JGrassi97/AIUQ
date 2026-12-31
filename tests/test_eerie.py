@@ -105,7 +105,7 @@ def test_climatology_selects_utc_06_and_aligns_latitude(tmp_path):
 def test_missing_climatology_winds_fail_explicitly(tmp_path):
     path = tmp_path / "climate.nc"
     xr.Dataset().to_netcdf(path)
-    with pytest.raises(ValueError, match="Extend the ERA5 climatology"):
+    with pytest.raises(ValueError, match="Build the ERA5 climatology"):
         add_fallback(target(), winds(), card("climatology"), str(path), True)
 
 

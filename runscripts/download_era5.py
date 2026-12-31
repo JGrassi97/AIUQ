@@ -23,7 +23,7 @@ from AIUQst_lib.cards import read_ic_card, read_model_card, read_std_version
 from AIUQst_lib.variables import reassign_long_names_units, define_ics_mappers, drop_optional_missing
 from AIUQst_lib.waves import wave_period_bands
 from AIUQst_lib.era5_spectra import DEFAULT_TIMEOUT, retrieve_spectrum, spectrum_bands_on_grid
-from AIUQst_lib.support_data import align_support_grid
+from AIUQst_lib.support_data import add_fallback, align_support_grid
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
@@ -211,31 +211,10 @@ def main() -> None:
         selected = (
             xr.merge([selected, static_dataset], join="exact")
         )
-        remaining = missing_vars_static
 
-        # FALLBACK FOR CLIMATOLOGY VARIABLES
-        if missing_vars_static is not None:
-
-            ic_names_climatology, rename_dict_climatology, long_names_dict_climatology, units_dict_climatology, missing_vars_climatology = define_ics_mappers(
-                climatology_card['variables'],
-                missing_vars_static,
-            )
-
-            climatology_dataset = (
-                xr.open_dataset(_CLIMATOLOGY_DATA)[list(ic_names_climatology.values())]
-                .rename(rename_dict_climatology)
-                .isel(hour=slice(0, 2))
-                .rename({'hour': 'time'})
-                .pipe(reassign_long_names_units, long_names_dict_climatology, units_dict_climatology)
-                .compute()
-            )
-
-            climatology_dataset['time'] = selected['time']
-
-            selected = (
-                xr.merge([selected, climatology_dataset], join="exact")
-            )
-            remaining = missing_vars_climatology
+        # FALLBACK FOR CLIMATOLOGY VARIABLES (calendar month and UTC hour of each IC time)
+        selected, remaining = add_fallback(selected, missing_vars_static, climatology_card, _CLIMATOLOGY_DATA,
+                                           climatology=True)
 
     # Optional variables of the standard (wave fields) may have no source; required ones must.
     remaining = drop_optional_missing(remaining, standard_variables)
