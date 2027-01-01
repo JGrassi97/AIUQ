@@ -224,141 +224,18 @@ member range (band).</sub>
 
 ## Quickstart
 
-### Installation
+**[Install AIUQ on a new machine](remote_set/README.md)** is the step-by-step guide, from nothing to a first short forecast:
+Autosubmit, ssh access, the HPC platform, credentials, the support folder (checkpoints, container images, data), and the
+experiment. You need a machine with [Autosubmit](https://autosubmit.readthedocs.io/en/master/) and an HPC with Slurm,
+GPUs and Singularity/Apptainer.
 
-To run the framework you need
-- Autosubmit on the machine that drives the experiments. Please refer to the [official documentation](https://autosubmit.readthedocs.io/en/master/) to install it.
-- An HPC platform with Slurm, Singularity/Apptainer and GPUs for the inference jobs (configured in `conf/platforms.yml`; MareNostrum 5 and FELIPE are included).
-- The supporting files on the HPC, in one folder whose path is given as `PATHS.SUPPORT_FOLDER`:
+If AIUQ is already installed, create an experiment with `autosubmit expid`, write its `conf/main.yml`, then use
+`autosubmit create <EXPID>` and `autosubmit run <EXPID>`
+([commands and a complete example](remote_set/README.md#7-first-experiment)). Every setting is described in
+[Experiment configuration](https://aiuq.readthedocs.io/en/latest/configuration.html), and the content of the support
+folder in the [quickstart](https://aiuq.readthedocs.io/en/latest/quickstart.html#support-folder).
 
-```
-<SUPPORT_FOLDER>/
-├── models/
-│   ├── neuralgcm/       # *.pkl checkpoints
-│   ├── aifs/            # *.ckpt checkpoints
-│   ├── ms-aurora/       # *.ckpt checkpoints
-│   └── weathernext/     # one folder per checkpoint, with the seeds as model1.npz, model2.npz, ...
-├── sif/                 # Singularity images: image_era.sif, image_eerie.sif (also used by ecmwf-an),
-│                        #   image_neuralgcm.sif, image_anemoi.sif (AIFS 1.x), image_anemoi-2.sif (AIFS 2.x),
-│                        #   image_aurora.sif, image_weathernext.sif
-├── static/              # AIUQ-static.nc (1st-level fallback: orography, land-sea mask, soil type, ...)
-│                        #   aurora-0.25-static.pickle, aurora-0.25-v1.5-static.pickle
-├── climatology/         # AIUQ-climatology.nc (2nd-level fallback: 100 m wind and cloud water, ERA5 1991-2020; up to
-│                        #   15 GB, built by runscripts/build_climatology.sh)
-│                        #   AIUQ-wave-climatology.zarr (ocean waves for ICs without them, EERIE; ~4 GB, built by
-│                        #   runscripts/build_wave_climatology.sh)
-├── amip-forcings/       # <FORCING_VERSION>/ forcings, AMIP runs only
-└── aifs_grid.txt        # AIFS N320 grid description, used by the AIFS POSTPROCESS job
-```
-
-Checkpoints are resolved as `<SUPPORT_FOLDER>/models/<MODEL.NAME>/<MODEL.CHECKPOINT_NAME>`, so the file names must match
-the support matrix above.
-
-#### Install and check the supporting files
-
-[`remote_set/support_folder.py`](remote_set/support_folder.py) creates this folder and tells what is missing. Run it on
-the HPC, from a clone of the repository, for the models, checkpoints and IC sources you want to use:
-
-```
-python3 remote_set/support_folder.py setup <SUPPORT_FOLDER> --model neuralgcm --ics era5 --dry-run   # show the plan
-python3 remote_set/support_folder.py setup <SUPPORT_FOLDER> --model neuralgcm --ics era5             # install
-python3 remote_set/support_folder.py check <SUPPORT_FOLDER> --model neuralgcm --ics era5             # only read
-```
-
-- **What it needs:** Python 3.8 or newer (no other package), HTTPS access to `storage.googleapis.com` and
-  `huggingface.co` (with its download hosts), and `apptainer` or `singularity` to build the images. If the login node
-  has no internet access, prepare the folder on another machine and copy it, or pass a copy with `--from`.
-- **Choices:** `--model` (all its checkpoints), `--checkpoint`, `--ics`, `--forcing` (AMIP runs); each can be repeated.
-  `--all` takes everything.
-- **setup** downloads the checkpoints and the Aurora static files, builds the images from the recipes in
-  `remote_set/` (`--no-images` leaves them out) and makes `AIUQ-static.nc` and `aifs_grid.txt` with their scripts. An interrupted download stays in `<file>.part` and is resumed by the
-  next run; a file gets its name only after its size and checksum are verified. Existing files are never downloaded
-  again or overwritten; `--replace` installs again those that are not valid.
-- **check** lists each needed file as `OK`, `MISSING` or `INVALID`, and the credentials without their content. The exit
-  code is 0 when everything is there and 1 otherwise. Sizes are compared; `--checksum` also reads the files.
-- **Files without a public source yet** are reported as missing: the climatologies and the AMIP forcings.
-  Copy them from an existing support folder, by hand or with `setup --from <FOLDER>`. The scripts that build the
-  climatologies take long and are only suggested, never started.
-
-The list of the files, with source, size, checksum and what needs them, is
-[`remote_set/support_files.json`](remote_set/support_files.json). The images and their recipes are
-[`image_era.def`](remote_set/image_era.def) (ERA5 initial conditions and climatologies),
-[`image_eerie.def`](remote_set/image_eerie.def) (initial conditions from EERIE, the ECMWF analysis and EC-Earth3),
-[`image_neuralgcm.def`](remote_set/image_neuralgcm.def) (NeuralGCM, JAX with CUDA 12),
-[`image_aurora.def`](remote_set/image_aurora.def), [`image_weathernext.def`](remote_set/image_weathernext.def),
-[`image_anemoi.def`](remote_set/image_anemoi.def) (AIFS 1.x checkpoints: anemoi-inference 0.6, torch 2.5) and
-[`image_anemoi-2.def`](remote_set/image_anemoi-2.def) (AIFS 2.x checkpoints: anemoi-inference 0.8, torch 2.7), both with
-FlashAttention. Each recipe also gives its build command.
-
-The AIFS POSTPROCESS job also needs [CDO](https://code.mpimet.mpg.de/projects/cdo) on the HPC (loaded as a module on
-MareNostrum 5, from the system on FELIPE; `SITE.MODULES_CDO` in `conf/jobs/<PLATFORM>/site.yml`).
-
-### Execution
-
-#### Create the experiment
-```
-autosubmit expid \
-  --description "AIUQ" \
-  --HPC MareNostrum5ACC \
-  --minimal_configuration \
-  --git_as_conf conf/bootstrap/ \
-  --git_repo https://github.com/JGrassi97/AIUQ.git \
-  --git_branch main
-```
-
-Use `--HPC FELIPE` on FELIPE. The platform names are defined in [`conf/platforms.yml`](conf/platforms.yml). Nothing in the
-repository is tied to a user: your HPC user, support folder and output store come from the experiment's `main.yml`
-below. To run on another machine with Slurm, start from
-[`conf/site-template/`](conf/site-template) and follow
-[Running AIUQ at a new site](https://aiuq.readthedocs.io/en/latest/configuration.html#running-aiuq-at-a-new-site).
-
-#### Run the experiment
-
-Create the file <EXPID>/conf/main.yml. 
-
-```
-# <EXPID>/conf/main.yml
-
-MODEL:
-  # Main settings
-  NAME: aifs                                        # aifs / neuralgcm / ms-aurora
-  CHECKPOINT_NAME: aifs-single-mse-1.1.ckpt         # checkpoint name as written in the table above
-  ICS: eerie                                        # eerie / era5 / ecmwf-an / ec-earth3 / eerie-fesom
-
-EXPERIMENT:
-  RUN_TYPE: "hindcast" # hindcast / amip
-  MEMBERS: "1 2"
-  CHUNKSIZEUNIT: day
-  DATELIST: 20100101
-  CHUNKSIZE: 2
-  NUMCHUNKS: 1
-  CALENDAR: standard
-  OUT_VARS:       
-    - t                                                         # Make sure to use the name provided in the standard
-  OUT_FREQ: daily                                               # original / daily
-  OUT_RES: "1"                                                  # original / 0.25 / 0.5 / 1 / 1.5 / 2
-  OUT_LEVS: [1000, 850, 700, 500, 250, 100, 50, 10]             # List of values in hPa or 'original' - 
-  # Here reported from https://github.com/PCMDI/cmip6-cmor-tables/blob/087fe45d21c082e28723e0f930e4266abe91b853/Tables/CMIP6_coordinate.json#L1640
-
-  FORCING_VERSION: ESA-CCI-v3.0   # ESA-CCI-v3.0/AIMIP
-
-PATHS:
-  SUPPORT_FOLDER: /path/to/AIUQ                     # the AIUQ support folder on the HPC
-  SIF_FOLDER: "%PATHS.SUPPORT_FOLDER%/sif"
-
-PLATFORM:
-  NAME: MARENOSTRUM5  # FELIPE / MARENOSTRUM5
-  USER_CODE: your_hpc_user                          # your user on the HPC
-```
-
-Then run `autosubmit create <EXPID>` and `autosubmit run <EXPID>`.
-
-Note that some ICs require credentials to be retrieved:
-- ERA5  -> Google Cloud Store - No credentials required, except a CDS key (`~/.cdsapirc`) for the wave spectra of AIFS ENS 2.0
-- EERIE -> MARS - ECMWF Web API credentials required ([read here](https://www.ecmwf.int/en/computing/software/ecmwf-web-api))
-- ECMWF analysis (`ecmwf-an`) -> [ECMWF Open Data](https://www.ecmwf.int/en/forecasts/datasets/open-data) - No credentials required
-- EC-Earth3 CMIP6 (`ec-earth3`) -> [ESGF](https://esgf.llnl.gov/) over OPeNDAP - No credentials required
-- EERIE coupled IFS-FESOM2-SR (`eerie-fesom`) -> [DKRZ km-scale cloud](https://easy.gems.dkrz.de/simulations/EERIE/eerie_data-access_online.html) - No credentials required
+### Running experiments
 
 #### Output store
 

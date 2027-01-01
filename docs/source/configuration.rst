@@ -2,7 +2,9 @@ Experiment configuration
 ========================
 
 The experiment's ``conf/main.yml`` connects a model, initial conditions and HPC
-paths. Autosubmit expands these values into the job templates.
+paths. Autosubmit expands these values into the job templates. To install AIUQ and run a first
+experiment, follow the `installation guide
+<https://github.com/JGrassi97/AIUQ/blob/main/remote_set/README.md>`__.
 
 Example: AIFS hindcast
 ----------------------
@@ -285,7 +287,8 @@ Output controls
        and longitudes from 0. ``original`` keeps the model grid (N320 for AIFS).
    * - ``OUT_LEVS``
      - List of pressure levels in hPa, or ``original``
-     - Pressure-level selection.
+     - Pressure-level selection, for example from the `CMIP6 levels
+       <https://github.com/PCMDI/cmip6-cmor-tables/blob/087fe45d21c082e28723e0f930e4266abe91b853/Tables/CMIP6_coordinate.json#L1640>`__.
 
 Every model writes the same CF-compliant NetCDF files, described in :doc:`outputs`.
 
@@ -428,40 +431,19 @@ your machine is set in one of three places:
        from ``PLATFORM.USER_CODE``.
    * - ``conf/platforms.yml``
      - The machines: host, scheduler, queue or partition, scratch folder and project
-       of each platform. ``FELIPE`` and MareNostrum 5 are examples that work as they are
-       for users of those machines; the MareNostrum 5 ``PROJECT`` is the allocation the
-       framework was developed on, replace it with yours.
+       of each platform. ``FELIPE`` works as it is for the users of that machine. The
+       MareNostrum 5 ``PROJECT`` is the allocation the framework was developed on: replace
+       it with yours, also under ``PLATFORMS`` in ``main.yml``.
    * - ``conf/jobs/<PLATFORM.NAME>/``
      - One file per model and per initial-condition source: which platform each job
        runs on, its resources, wall-clock limits and dependencies. ``site.yml`` in the same
        folder holds the modules the jobs load (``SITE``, below).
 
-The new machine needs Slurm. To add it, start from the template in
-``conf/site-template/``:
-
-1. Fork the repository, so that Autosubmit can clone your configuration.
-2. Copy the job files and give them the name of your site (letters, digits and ``_``)
-   in place of ``MYSITE``:
-
-   .. code-block:: bash
-
-      NAME=<your site>
-      cp -r conf/site-template/jobs conf/jobs/$NAME
-      grep -rl MYSITE conf/jobs/$NAME | xargs sed -i "s/MYSITE/$NAME/g"
-
-3. Copy the three platforms of ``conf/site-template/platforms.yml`` into
-   ``conf/platforms.yml``, with the same name in place of ``MYSITE``: a login platform of
-   type ``ps`` for the jobs that need the internet, a Slurm platform for the GPU jobs and
-   one for the CPU jobs. Replace the values marked ``CHANGE``. Keep
-   ``USER: "%PLATFORM.USER_CODE%"`` so that no user name is committed.
-4. Set the modules in ``conf/jobs/<NAME>/site.yml`` (below), and adjust the memory, the
-   wall-clock limits and the GPU request (``CUSTOM_DIRECTIVES``) in
-   ``conf/jobs/<NAME>/models/``.
-5. Prepare the support folder on the HPC (:doc:`quickstart`).
-6. Commit and push, create the experiment with ``--HPC <NAME>`` and
-   ``--git_repo <your fork>``, and set ``PLATFORM.NAME: <NAME>`` in ``main.yml``.
-   ``autosubmit inspect <EXPID>`` writes the job scripts without submitting them: check
-   the ``#SBATCH`` lines and the modules there first.
+The new machine needs Slurm. To add it, copy the template in ``conf/site-template/`` to a fork
+of the repository: the steps are in the `installation guide
+<https://github.com/JGrassi97/AIUQ/blob/main/remote_set/README.md#4b-new-platform>`__. They add
+three platforms: a login platform of type ``ps`` for the jobs that need the internet, a Slurm
+platform for the GPU jobs and one for the CPU jobs.
 
 The template keeps the outputs on the HPC. For an `Output store`_, add the ``STORE`` and
 ``ARCHIVE`` jobs of ``conf/jobs/FELIPE/models/<model>/<model>.yml``, remove ``CLEAN``
