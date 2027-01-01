@@ -56,6 +56,9 @@ All notable changes to AIUQ are listed here. Versions follow [semantic versionin
   Experiments run before this change with `ICS: eerie` started from `expver 0001`, whatever their outputs say.
 
 ### Added
+- **Installation guide** (`remote_set/README.md`, issue #61): from a new machine to a first short forecast (NeuralGCM from
+  ERA5), with the files, images and credentials of the other models and IC sources. The README and the documentation link
+  to it instead of repeating the steps. The recipes and a run on a clean account are still to be tried.
 - **Scripts that make `AIUQ-static.nc` and `aifs_grid.txt`** (issue #59), until now without a source.
   `runscripts/build_static.py` takes `lsm`, `sdor`, `slor`, `z` from ECMWF Open Data (one fixed run) and `slt` from ARCO
   ERA5, anonymously; `runscripts/build_aifs_grid.py` computes the N320 grid with Python only. Both check their result and,

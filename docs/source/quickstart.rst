@@ -1,22 +1,26 @@
 Quickstart
 ==========
 
-Create an AIUQ experiment with Autosubmit and connect it to your HPC resources.
+.. _installation guide: https://github.com/JGrassi97/AIUQ/blob/main/remote_set/README.md
 
-Before you begin
-----------------
+To install AIUQ on a new machine, follow the `installation guide`_: it goes step by step from
+nothing to a first short forecast (Autosubmit, ssh access, HPC platform, credentials, support
+folder, first experiment).
 
-* Install Autosubmit on your local machine using the
-  `Autosubmit installation guide <https://autosubmit.readthedocs.io/en/master/>`_.
-* Set up access to your HPC account and the matching platform configuration. The
-  inference jobs need Slurm, Singularity/Apptainer and GPUs; MareNostrum 5 and FELIPE
-  are configured in ``conf/platforms.yml``. For another machine see *Running AIUQ at a
-  new site* in :doc:`configuration`.
-* Prepare model checkpoints, container images and supporting data on the HPC, as described below.
-* Choose an available combination in :doc:`models`.
+If AIUQ is already installed:
 
-Prepare supporting files
-------------------------
+1. Choose an available combination of model and initial conditions in :doc:`models`.
+2. Check that the support folder has its files, with ``support_folder.py check`` (below).
+3. Create the experiment, write its ``conf/main.yml`` (:doc:`configuration`) and run it: the
+   commands are in `First experiment`_. The :doc:`dashboard` can do the same from a web page.
+
+Some sources of initial conditions need credentials: see `Credentials`_.
+
+.. _First experiment: https://github.com/JGrassi97/AIUQ/blob/main/remote_set/README.md#7-first-experiment
+.. _Credentials: https://github.com/JGrassi97/AIUQ/blob/main/remote_set/README.md#5-credentials
+
+Support folder
+--------------
 
 Use a shared support directory accessible from the compute nodes. Set
 ``PATHS.SUPPORT_FOLDER`` to the **AIUQ directory itself**, as shown below.
@@ -44,29 +48,24 @@ Checkpoints are resolved as ``<SUPPORT_FOLDER>/models/<MODEL.NAME>/<CHECKPOINT_N
 so file names must match :doc:`models`. The remaining runtime paths are defined in
 ``templates/config.yml`` and the job templates.
 
-``remote_set/support_folder.py`` creates the folder and checks it. Run it on the HPC, from a
-clone of the repository, for the models, checkpoints and initial conditions you want to use:
+``remote_set/support_folder.py`` creates the folder (``setup``) and says what is missing
+(``check``); the `installation guide`_ shows how to use it. It needs Python 3.8 or newer and no
+other package, HTTPS access to ``storage.googleapis.com`` and ``huggingface.co`` (with its
+download hosts), and ``apptainer`` or ``singularity`` to build the images.
 
 .. code-block:: bash
 
-   # show files, sizes, credentials and long jobs; nothing is changed
    python3 remote_set/support_folder.py setup <SUPPORT_FOLDER> --model neuralgcm --ics era5 --dry-run
-   # install what is missing
-   python3 remote_set/support_folder.py setup <SUPPORT_FOLDER> --model neuralgcm --ics era5
-   # list what is present and missing; only reads
-   python3 remote_set/support_folder.py check <SUPPORT_FOLDER> --model neuralgcm --ics era5
 
-It needs Python 3.8 or newer and no other package, HTTPS access to
-``storage.googleapis.com`` and ``huggingface.co`` (with its download hosts), and ``apptainer``
-or ``singularity`` to build the images. If the login node has no internet access, prepare the
-folder on another machine and copy it.
+The images are built from the recipes in ``remote_set/``, which have the same names:
 
-A NeuralGCM forecast from ERA5 needs two images, built from ``remote_set/image_era.def``
-(ERA5 initial conditions and climatologies) and ``remote_set/image_neuralgcm.def``
-(NeuralGCM, JAX with CUDA 12). The initial conditions from EERIE, the ECMWF analysis and
-EC-Earth3 use ``remote_set/image_eerie.def``. AIFS uses ``remote_set/image_anemoi.def`` for
-the 1.x checkpoints and ``remote_set/image_anemoi-2.def`` for the 2.x ones, Aurora
-``remote_set/image_aurora.def`` and WeatherNext ``remote_set/image_weathernext.def``.
+* ``image_era.def``: ERA5 initial conditions and climatologies;
+* ``image_eerie.def``: initial conditions from EERIE, the ECMWF analysis and EC-Earth3;
+* ``image_neuralgcm.def``: NeuralGCM, JAX with CUDA 12;
+* ``image_anemoi.def``: AIFS 1.x checkpoints, anemoi-inference 0.6, torch 2.5, FlashAttention;
+* ``image_anemoi-2.def``: AIFS 2.x checkpoints, anemoi-inference 0.8, torch 2.7, FlashAttention;
+* ``image_aurora.def``: Aurora;
+* ``image_weathernext.def``: WeatherNext.
 
 .. list-table:: Options
    :header-rows: 1
@@ -117,50 +116,6 @@ With ``--check <FILE>`` instead of ``--output <FILE>`` they check an existing fi
 The files, with source, size, checksum and what needs them, are listed in
 ``remote_set/support_files.json``. A new checkpoint in ``docs/support-matrix.yml`` must be added
 there too.
-
-Create the experiment
----------------------
-
-The example targets MareNostrum 5; use ``--HPC FELIPE`` on FELIPE:
-
-.. code-block:: bash
-
-   autosubmit expid \
-     --description "AIUQ" \
-     --HPC MareNostrum5ACC \
-     --minimal_configuration \
-     --git_as_conf conf/bootstrap/ \
-     --git_repo https://github.com/JGrassi97/AIUQ.git \
-     --git_branch main
-
-Keep the experiment ID returned by Autosubmit. Create ``<EXPID>/conf/main.yml``
-using the example in :doc:`configuration`, and replace the support directory and
-HPC user with your own values, then run ``autosubmit create <EXPID>`` and
-``autosubmit run <EXPID>``. The :doc:`dashboard` can do the same from a web page.
-
-Data access
------------
-
-.. list-table:: Initial-condition access
-   :header-rows: 1
-   :widths: 20 35 45
-
-   * - Source
-     - Retrieval
-     - Credentials
-   * - ERA5
-     - Google Cloud Storage
-     - None, except a CDS key (``~/.cdsapirc``) for the wave spectra of AIFS ENS 2.0; without
-       it the wave period bands are approximated.
-   * - EERIE
-     - MARS / ECMWF Web API
-     - ECMWF Web API credentials required.
-   * - ECMWF analysis (``ecmwf-an``)
-     - ECMWF Open Data (data.ecmwf.int, Google Cloud mirror)
-     - No credentials required. HTTPS access from the platform running ``PREPARE_ICS``.
-
-See the `ECMWF Web API guide <https://www.ecmwf.int/en/computing/software/ecmwf-web-api>`_
-for credential setup. Never store credentials in a committed experiment file.
 
 Next, review :doc:`configuration` for output controls and AMIP forcing settings.
 To follow running experiments, see :doc:`dashboard`.

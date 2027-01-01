@@ -505,6 +505,8 @@ def test_grid_is_computed_without_images(tool, server, tmp_path, monkeypatch):
 
 
 def test_get_models_is_not_the_current_method():
-    for name in ("README.md", "docs/source/quickstart.rst"):
+    # README.md leaves the installation to the guide (its link: tests/test_installation_guide.py).
+    for name in ("README.md", "remote_set/README.md", "docs/source/quickstart.rst"):
         text = (ROOT / name).read_text(encoding="utf-8")
-        assert "get_models.txt" not in text and "remote_set/support_folder.py setup" in text
+        assert "get_models.txt" not in text
+        assert name == "README.md" or "remote_set/support_folder.py setup" in text
